@@ -9,11 +9,22 @@ model, texture or audio files.
 
 **Manual (日本語):** [取扱説明書](MANUAL.ja.md)
 
+**Skills for making the game:** [`.claude/skills/`](.claude/skills/) — the working instructions Claude follows when it
+changes this game, one folder each, with [`CLAUDE.md`](CLAUDE.md) as the project's rules:
+
+| Skill | What it covers |
+| --- | --- |
+| [`headless-checks`](.claude/skills/headless-checks/SKILL.md) | Checking a change on the built page: stills, measurements and automatic fights |
+| [`add-translations`](.claude/skills/add-translations/SKILL.md) | Adding or changing on-screen text in the five languages |
+| [`film-demo-video`](.claude/skills/film-demo-video/SKILL.md) | Filming the game into a video with sound |
+| [`release-edition`](.claude/skills/release-edition/SKILL.md) | Build, test, change log and publish |
+
 ## Demo video
 
-![Eclipse Tokyo demo: 16 seconds of highlights at 1280x720, playing without sound](docs/media/demo-preview.webp)
+![Eclipse Tokyo demo: five scenes, 20 seconds, at 1280x720, playing without sound](docs/media/demo-preview.webp)
 
-The picture above is a silent 16-second cut of the demo at its full size. The whole 40-second video (English, 1280x720, with sound) is
+The picture above is a silent 20-second cut of the demo at its full size (the title and lobby, then the Mikage, Shizuru, black dragon and
+Astraea scenes, each whole). The whole 40-second video (English, 1280x720, with sound) is
 [docs/media/eclipse-tokyo-demo-en-720p.mp4](docs/media/eclipse-tokyo-demo-en-720p.mp4): GitHub does not play a video
 file kept in a repository, so download it (the "View raw" link on that page), or, with GitHub Pages serving `/docs`,
 open `demo.html` on the site. It was filmed from the game itself with the kit in `tools/film/` (see [Demo film](#demo-film)).
@@ -53,7 +64,7 @@ npm run check:combat       # a regression test of the combat numbers
 | `src/` | The game. `main.js` is the entry; `char/` characters and animation, `game/` combat, modes, HUD and sound, `world/` stages, `fx/` effects, `core/i18n.js` the language layer. |
 | `vendor/three.min.js` | three.js r128 (MIT), inlined into the page by the build. |
 | `docs/index.html` | The built game, for GitHub Pages. |
-| `docs/media/`, `docs/demo.html` | The demo video, its silent 16-second preview (`demo-preview.webp`) and poster, and a page that plays the video on GitHub Pages. These are for this page, not for the game: the game still loads no files. |
+| `docs/media/`, `docs/demo.html` | The demo video, its silent 20-second preview (`demo-preview.webp`) and poster, and a page that plays the video on GitHub Pages. These are for this page, not for the game: the game still loads no files. |
 | `MANUAL.ja.md` | The player's manual, in Japanese. |
 | `tools/i18n/` | The translation sheet (`translations.tsv`) and the script that turns it into `src/core/i18n_data.js`. |
 | `tools/checks/` | Headless probes: stills, measurements and automatic fights used to check a change. |
