@@ -1,0 +1,8 @@
+node_modules/
+dist/
+# what the check tools and the film kit write
+out/
+tools/film/out/
+*.work/
+__pycache__/
+.DS_Store

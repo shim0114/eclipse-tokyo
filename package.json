@@ -1,0 +1,28 @@
+{
+  "name": "eclipse-tokyo",
+  "version": "12.19.0",
+  "private": true,
+  "description": "Eclipse Tokyo (月蝕トーキョー): a 3D sword-action game in one HTML file. three.js r128, every model, texture, motion and sound made in code.",
+  "license": "UNLICENSED",
+  "scripts": {
+    "build": "node build.mjs game",
+    "build:min": "node build.mjs game --minify",
+    "build:all": "node build.mjs",
+    "pages": "node build.mjs game --minify --pages",
+    "check:combat": "node tools/check-fixed-combat.mjs",
+    "i18n": "python3 tools/i18n/build.py --check"
+  },
+  "dependencies": {
+    "esbuild": "^0.28.2",
+    "three": "^0.128.0"
+  },
+  "devDependencies": {
+    "@fontsource/chakra-petch": "^5.3.0",
+    "@fontsource/dela-gothic-one": "^5.3.0",
+    "@fontsource/mochiy-pop-one": "^5.3.0",
+    "@fontsource/yuji-boku": "^5.3.1",
+    "@fontsource/zen-antique": "^5.3.1",
+    "@fontsource/zen-kaku-gothic-new": "^5.3.1",
+    "playwright": "^1.63.0"
+  }
+}
