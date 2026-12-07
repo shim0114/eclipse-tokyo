@@ -6,9 +6,9 @@
 - または、このリポジトリの `docs/index.html` をブラウザーで開く
 - デモ動画（40 秒・英語表示）：[docs/media/eclipse-tokyo-demo-en-720p.mp4](docs/media/eclipse-tokyo-demo-en-720p.mp4)
 
-![デモ動画（40 秒・音なしの見本）](docs/media/demo-preview.webp)
+![デモ動画（16 秒の抜粋・音なしの見本）](docs/media/demo-preview.webp)
 
-上の絵は音なしの見本です。音ありの動画は、リンク先のページの「View raw」から保存して再生してください。
+上の絵は 16 秒の抜粋で、音はありません。音ありの全編（40 秒）は、リンク先のページの「View raw」から保存して再生してください。
 
 ## 目次
 
