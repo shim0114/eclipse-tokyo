@@ -26,7 +26,7 @@ changes this game, one folder each, with [`CLAUDE.md`](CLAUDE.md) as the project
 
 ## Demo video
 
-![Eclipse Tokyo: the title screen, then one signature move of each of the five knights. 21 seconds at 1280x720, playing without sound](docs/media/demo-preview.webp)
+https://github.com/user-attachments/assets/9ca7be07-e622-40c3-9df0-16032e073ed9
 
 The picture above is a silent 21-second cut at full size: the title screen, then one signature move of each of the five
 knights, each scene whole — Mikage's spinning blades, Tsubaki's crystals, Shizuru's mirror images, Nagi's change into
