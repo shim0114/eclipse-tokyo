@@ -1,7 +1,7 @@
 # Eclipse Tokyo (月蝕トーキョー)
 
 <p align="center">
-  <a href="https://claude.ai/artifact/CyjqtkvLjsEodbUcUfVP6B">▶️ Play</a> ·
+  <a href="https://claude.ai/artifact/CyjqtkvLjsEodbUcUfVP6B">▶️ Play Game</a> ·
   <a href="#demo-video">🎥 Full Video</a> ·
   <a href="MANUAL.ja.md">🌐 日本語</a>
 </p>
