@@ -7,6 +7,15 @@ model, texture or audio files.
 **Play it:** <https://claude.ai/artifact/CyjqtkvLjsEodbUcUfVP6B>
 (or open `docs/index.html` from this repository; with GitHub Pages set to serve `/docs`, that file is the site)
 
+**Manual (日本語):** [取扱説明書](MANUAL.ja.md)
+
+## Demo video
+
+[![Eclipse Tokyo demo video (40 seconds)](docs/media/demo-poster.jpg)](docs/media/eclipse-tokyo-demo-en-720p.mp4)
+
+Forty seconds of the game in English, 1280x720, with sound: [docs/media/eclipse-tokyo-demo-en-720p.mp4](docs/media/eclipse-tokyo-demo-en-720p.mp4).
+It was filmed from the game itself with the kit in `tools/film/` (see [Demo film](#demo-film)).
+
 ## The game
 
 - **Kaguya**, the heroine, fights with a katana: cuts, a guard that turns a blow when it is raised on the white glint
@@ -42,6 +51,8 @@ npm run check:combat       # a regression test of the combat numbers
 | `src/` | The game. `main.js` is the entry; `char/` characters and animation, `game/` combat, modes, HUD and sound, `world/` stages, `fx/` effects, `core/i18n.js` the language layer. |
 | `vendor/three.min.js` | three.js r128 (MIT), inlined into the page by the build. |
 | `docs/index.html` | The built game, for GitHub Pages. |
+| `docs/media/` | The demo video and its poster picture. These are for this page, not for the game: the game still loads no files. |
+| `MANUAL.ja.md` | The player's manual, in Japanese. |
 | `tools/i18n/` | The translation sheet (`translations.tsv`) and the script that turns it into `src/core/i18n_data.js`. |
 | `tools/checks/` | Headless probes: stills, measurements and automatic fights used to check a change. |
 | `tools/film/` | The kit that films the game frame by frame, with its sound, into a video. |
