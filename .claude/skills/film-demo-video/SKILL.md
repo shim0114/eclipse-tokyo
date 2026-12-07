@@ -35,6 +35,8 @@ contact sheets), and a built page (`npm run build:min`).
 | `takes.sh` | The list of takes of the current demo, with every setting |
 | `plans/demo-en.json` | The cut: which frames of which take, in what order, and the sound layout |
 | `assemble.py`, `mixaudio.py` | Plan → mp4 |
+| `gif.py`, `plans/gif-en*.json` | Plan → silent looping GIF or animated WebP |
+| `fit.py` | A finished video → a copy under a size limit |
 | `util/` | `sheet.py` contact sheets; `onsets.py`, `envcmp.py`, `wavcmp.py`, `xcorr.py` compare two takes' sound; `getlook.mjs` saves a look for a scene to start from |
 
 ### A scene
@@ -97,6 +99,54 @@ time: a take where she stands and waits looks dead.
    `-c:v copy`. Changing one scene's frames re-encodes only that scene; changing only the sound re-encodes no pictures.
    Loudness is normalised to −15 LUFS, AAC 192 kb/s. Video: x264 `crf 19`, capped at 22 Mb/s (about 2.6 MB per second).
 6. **Check the result** with contact sheets across each join, the duration, and the sound's level at the joins.
+
+## A copy that fits an upload limit
+
+`fit.py` re-encodes a finished video to stay under a size (two-pass, at the bitrate the size allows), scaled down if
+asked:
+
+```sh
+python3 tools/film/assemble.py tools/film/plans/clip-en.json out/clip-en-1080p.mp4
+python3 tools/film/fit.py out/clip-en-1080p.mp4 out/clip-en-720p.mp4 --mb=9.5 --h=720
+```
+
+`plans/clip-en.json` (21 s) and `plans/clip-en-short.json` (13 s) are the title plus the five knights, with one piece of
+music under everything (the bed starts under the first scene; scenes cut from the middle of a take read their sound
+from `start` = first frame / 30). At 720p, 21 s in 9.5 MB leaves about 3.5 Mb/s for the pictures: fine in motion, a
+little soft in the darkest scene. Look up the site's current limit, and aim a little under it.
+
+## A silent looping picture (GIF or animated WebP)
+
+A README shows a GIF or an animated WebP moving without a click; it does not play a video file kept in the repository
+(only one uploaded through the web editor). `gif.py` reads the same kind of plan (take folder + frame range per scene)
+and writes either, by the output's extension.
+
+The moving preview in the README is a WebP at the video's full size:
+
+```sh
+python3 tools/film/gif.py tools/film/plans/gif-en.json docs/media/demo-preview.webp --w=1280 --fps=12 --q=45
+```
+
+That is 253 pictures, 21 s, 8.8 MB, and takes about three minutes to encode (15 fps at `--q=50` is 11.6 MB). Prefer WebP
+whenever the place that shows it accepts it: full colour, and a fraction of a GIF's size. A GIF, for the places that
+only take GIFs:
+
+```sh
+python3 tools/film/gif.py tools/film/plans/gif-en-short.json out/eclipse-tokyo-demo-short.gif \
+  --w=480 --fps=15 --colors=224 --dither=bayer:bayer_scale=5 --pre=hqdn3d=3:2:6:4
+```
+
+- **GIFs of this game are heavy.** Measured on the five highlights (21 s, 15 fps): 640 px wide = 31 MB, 480 px = 16–18 MB,
+  480 px at 10 fps = 11–12 MB. A GIF meant to be embedded should be short: about 13 s at 480 px and 15 fps is 10 MB.
+  The light denoise and a slightly smaller palette each take off roughly a tenth; sword fights at 10 fps look choppy.
+- A `--fps` that divides 30 keeps the pictures evenly spaced (15, 10); 12 alternates steps of 2 and 3 pictures.
+- **Shortening a cinematic: cut at its own camera cuts.** Find them by the difference between neighbouring frames
+  (Nagi's change of form cuts at frames 52, 149 and 180). A range that runs a few frames past a camera cut shows as a
+  flash.
+- `plans/gif-en.json` keeps the demo's full ranges (21 s); `plans/gif-en-short.json` is the tight one. Both start with
+  the `title` take (`ONLY=gif_title tools/film/takes.sh`).
+- Check the result by pulling frames back out of the GIF (`ffmpeg -i x.gif -vf "select='not(mod(n,13))',tile=6x3"`),
+  and its frame count, size and loop flag. Sites that take GIFs have limits on size and frame count; look them up.
 
 ## Sound: one piece of music under several scenes
 
