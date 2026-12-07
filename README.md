@@ -1,3 +1,8 @@
+<p align="center">
+  <a href="#demo-video">Full video</a> ·
+  <a href="MANUAL.ja.md">日本語</a>
+</p>
+
 # Eclipse Tokyo (月蝕トーキョー)
 
 A 3D sword-action game that ships as **one HTML file**. It runs on three.js r128, and everything you see and hear — the
@@ -21,11 +26,14 @@ changes this game, one folder each, with [`CLAUDE.md`](CLAUDE.md) as the project
 
 ## Demo video
 
-![Eclipse Tokyo demo: five scenes, 20 seconds, at 1280x720, playing without sound](docs/media/demo-preview.webp)
+![Eclipse Tokyo: the title screen, then one signature move of each of the five knights. 21 seconds at 1280x720, playing without sound](docs/media/demo-preview.webp)
 
-The picture above is a silent 20-second cut of the demo at its full size (the title and lobby, then the Mikage, Shizuru, black dragon and
-Astraea scenes, each whole). The whole 40-second video (English, 1280x720, with sound) is
-[docs/media/eclipse-tokyo-demo-en-720p.mp4](docs/media/eclipse-tokyo-demo-en-720p.mp4): GitHub does not play a video
+The picture above is a silent 21-second cut at full size: the title screen, then one signature move of each of the five
+knights, each scene whole — Mikage's spinning blades, Tsubaki's crystals, Shizuru's mirror images, Nagi's change into
+the black dragon, and Astraea's lanes.
+
+**Full video** (40 seconds, English, 1280x720, with sound):
+[docs/media/eclipse-tokyo-demo-en-720p.mp4](docs/media/eclipse-tokyo-demo-en-720p.mp4). GitHub does not play a video
 file kept in a repository, so download it (the "View raw" link on that page), or, with GitHub Pages serving `/docs`,
 open `demo.html` on the site. It was filmed from the game itself with the kit in `tools/film/` (see [Demo film](#demo-film)).
 
@@ -64,7 +72,7 @@ npm run check:combat       # a regression test of the combat numbers
 | `src/` | The game. `main.js` is the entry; `char/` characters and animation, `game/` combat, modes, HUD and sound, `world/` stages, `fx/` effects, `core/i18n.js` the language layer. |
 | `vendor/three.min.js` | three.js r128 (MIT), inlined into the page by the build. |
 | `docs/index.html` | The built game, for GitHub Pages. |
-| `docs/media/`, `docs/demo.html` | The demo video, its silent 20-second preview (`demo-preview.webp`) and poster, and a page that plays the video on GitHub Pages. These are for this page, not for the game: the game still loads no files. |
+| `docs/media/`, `docs/demo.html` | The demo video, its silent 21-second preview (`demo-preview.webp`) and poster, and a page that plays the video on GitHub Pages. These are for this page, not for the game: the game still loads no files. |
 | `MANUAL.ja.md` | The player's manual, in Japanese. |
 | `tools/i18n/` | The translation sheet (`translations.tsv`) and the script that turns it into `src/core/i18n_data.js`. |
 | `tools/checks/` | Headless probes: stills, measurements and automatic fights used to check a change. |
@@ -115,10 +123,13 @@ offline, so a slow software renderer still produces a smooth 30 fps video with s
 npm run build:min
 tools/film/takes.sh                                                       # films every take (about an hour)
 python3 tools/film/assemble.py tools/film/plans/demo-en.json out/eclipse-tokyo-demo-en.mp4
+ONLY=gif_title tools/film/takes.sh                                        # the title screen alone, for the preview
+python3 tools/film/gif.py tools/film/plans/gif-en.json docs/media/demo-preview.webp --w=1280 --fps=12 --q=45   # the moving preview on this page
 ```
 
 Needs ffmpeg, Python 3 with numpy, and the dev dependencies above. `.claude/skills/film-demo-video/SKILL.md` explains the
-scenes, the sound stems and the plan file.
+scenes, the sound stems, the plan file, and the short cuts (`gif.py` for a silent looping GIF or WebP, `fit.py` for a
+copy of a video under a size limit).
 
 ## Credits and licence
 

@@ -1,3 +1,8 @@
+<p align="center">
+  <a href="docs/media/eclipse-tokyo-demo-en-720p.mp4">動画（フル）</a> ·
+  <a href="README.md">English</a>
+</p>
+
 # 月蝕トーキョー 取扱説明書
 
 カグヤという剣士を操り、光の刀で戦う 3D の剣戟アクションゲームです。ブラウザーで開くだけで遊べます。インストールは要りません。
@@ -6,9 +11,9 @@
 - または、このリポジトリの `docs/index.html` をブラウザーで開く
 - デモ動画（40 秒・英語表示）：[docs/media/eclipse-tokyo-demo-en-720p.mp4](docs/media/eclipse-tokyo-demo-en-720p.mp4)
 
-![デモ動画（20 秒の抜粋・音なしの見本）](docs/media/demo-preview.webp)
+![デモ動画（21 秒の抜粋・音なしの見本）](docs/media/demo-preview.webp)
 
-上の絵は 20 秒の抜粋で、音はありません。音ありの全編（40 秒）は、リンク先のページの「View raw」から保存して再生してください。
+上の絵は 21 秒の抜粋（タイトル画面と、五人の騎士の技を一つずつ）で、音はありません。音ありの全編（40 秒）は、リンク先のページの「View raw」から保存して再生してください。
 
 ## 目次
 

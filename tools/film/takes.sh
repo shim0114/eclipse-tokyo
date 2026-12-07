@@ -49,4 +49,6 @@ want astraea && take hl5_astraea hl "$SFX" KNIGHT=astraya PHASE=2 MOVE=meridian 
 want outfit       && take s4_outfit    outfit ""       ORDER=knit,leather,santa GAP=26 FIRST=76 SECS=6.47 SEED=7
 want outfit_music && take outfit_music outfit "$MUSIC" ORDER=knit,leather,santa GAP=26 FIRST=76 SECS=10 SEED=7
 want title        && take s5_title     title  ""       SECS=2.6 SEED=7
+# 4. for the GIFs (plans/gif-en*.json): the title screen alone, with the default look, up to just before the press
+want gif_title    && take title        open   "--nosound=1" SEED=1 SECS=1.5
 echo "ALL DONE $(date +%H:%M:%S)"

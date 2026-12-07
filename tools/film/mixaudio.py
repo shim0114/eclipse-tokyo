@@ -33,7 +33,9 @@ for m in plan.get('beds', [plan['music']] if 'music' in plan else []):
     # (when the take before it ends with its music held down by the game, the music comes up from that level instead of jumping)
     if m.get('rise'):
         secs, g0 = m['rise']; k = min(len(x), int((X + secs) * SR)); ramp = np.ones(len(x)); ramp[:k] = np.concatenate([np.full(int(X * SR), g0), np.linspace(g0, 1, k - int(X * SR))]); x = x * ramp[:, None]
-    put(fade(x, X, m.get('fout', 0.35)), a - X)
+    at = a - X
+    if at < 0: x = x[int(round(-at * SR)):]; at = 0.0      # (a bed under the very first scene has nothing before it to overlap)
+    put(fade(x, X, m.get('fout', 0.35)), at)
 mix = mix[:int(round(total * SR))]
 print('peak before limiting', float(np.abs(mix).max()), 'seconds', len(mix) / SR)
 w = wave.open(out, 'w'); w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR)
