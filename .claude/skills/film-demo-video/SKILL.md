@@ -110,6 +110,11 @@ python3 tools/film/assemble.py tools/film/plans/clip-en.json out/clip-en-1080p.m
 python3 tools/film/fit.py out/clip-en-1080p.mp4 out/clip-en-720p.mp4 --mb=9.5 --h=720
 ```
 
+The full video kept in the repository (`docs/media/eclipse-tokyo-demo-en-1080p.mp4`) is made the same way, at full size:
+`fit.py out/eclipse-tokyo-demo-en.mp4 docs/media/eclipse-tokyo-demo-en-1080p.mp4 --mb=48 --audio=192`. The 1080p master
+is 106 MB; GitHub refuses a file over 100 MiB and warns over 50 MiB, so the copy is held to 48 MB (9.3 Mb/s for the
+pictures: a little softer than the master in fine texture, close otherwise).
+
 `plans/clip-en.json` (21 s) and `plans/clip-en-short.json` (13 s) are the title plus the five knights, with one piece of
 music under everything (the bed starts under the first scene; scenes cut from the middle of a take read their sound
 from `start` = first frame / 30). At 720p, 21 s in 9.5 MB leaves about 3.5 Mb/s for the pictures: fine in motion, a

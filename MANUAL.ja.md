@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="docs/media/eclipse-tokyo-demo-en-720p.mp4">動画（フル）</a> ·
+  <a href="docs/media/eclipse-tokyo-demo-en-1080p.mp4">動画（フル）</a> ·
   <a href="README.md">English</a>
 </p>
 
@@ -9,7 +9,7 @@
 
 - 遊ぶ：<https://claude.ai/artifact/CyjqtkvLjsEodbUcUfVP6B>
 - または、このリポジトリの `docs/index.html` をブラウザーで開く
-- デモ動画（40 秒・英語表示）：[docs/media/eclipse-tokyo-demo-en-720p.mp4](docs/media/eclipse-tokyo-demo-en-720p.mp4)
+- デモ動画（40 秒・英語表示・1920×1080）：[docs/media/eclipse-tokyo-demo-en-1080p.mp4](docs/media/eclipse-tokyo-demo-en-1080p.mp4)
 
 ![デモ動画（21 秒の抜粋・音なしの見本）](docs/media/demo-preview.webp)
 

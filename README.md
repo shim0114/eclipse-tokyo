@@ -32,8 +32,8 @@ The picture above is a silent 21-second cut at full size: the title screen, then
 knights, each scene whole — Mikage's spinning blades, Tsubaki's crystals, Shizuru's mirror images, Nagi's change into
 the black dragon, and Astraea's lanes.
 
-**Full video** (40 seconds, English, 1280x720, with sound):
-[docs/media/eclipse-tokyo-demo-en-720p.mp4](docs/media/eclipse-tokyo-demo-en-720p.mp4). GitHub does not play a video
+**Full video** (40 seconds, English, 1920x1080, with sound):
+[docs/media/eclipse-tokyo-demo-en-1080p.mp4](docs/media/eclipse-tokyo-demo-en-1080p.mp4). GitHub does not play a video
 file kept in a repository, so download it (the "View raw" link on that page), or, with GitHub Pages serving `/docs`,
 open `demo.html` on the site. It was filmed from the game itself with the kit in `tools/film/` (see [Demo film](#demo-film)).
 
@@ -123,6 +123,7 @@ offline, so a slow software renderer still produces a smooth 30 fps video with s
 npm run build:min
 tools/film/takes.sh                                                       # films every take (about an hour)
 python3 tools/film/assemble.py tools/film/plans/demo-en.json out/eclipse-tokyo-demo-en.mp4
+python3 tools/film/fit.py out/eclipse-tokyo-demo-en.mp4 docs/media/eclipse-tokyo-demo-en-1080p.mp4 --mb=48 --audio=192   # the copy kept here
 ONLY=gif_title tools/film/takes.sh                                        # the title screen alone, for the preview
 python3 tools/film/gif.py tools/film/plans/gif-en.json docs/media/demo-preview.webp --w=1280 --fps=12 --q=45   # the moving preview on this page
 ```
