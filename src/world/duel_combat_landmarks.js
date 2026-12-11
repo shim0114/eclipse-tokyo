@@ -202,7 +202,8 @@ export function buildCombatLandmarks(kit,id){
  const crystal=id==='astral'?crystalParts():null;
  kit.combatLandmarks=[];const spinners=[];
  for(let i=0;i<8;i++){
-  const angle=(i+.13)*TAU/8,r=25.8+(i%2)*1.0,group=new THREE.Group();
+  const angle=(i+.13)*TAU/8,r=25.8+(i%2)*1.0;if(kit.approach&&Math.cos(angle)<-.9)continue;      // (the one that would stand in the gate)
+  const group=new THREE.Group();
   group.name=`combat-landmark-${id}-${i}`;group.userData.combatLandmark=true;
   group.position.set(Math.sin(angle)*r,-.03,Math.cos(angle)*r);group.rotation.y=angle+Math.PI;
   group.scale.setScalar(.94+(i%3)*.035);group.add(new THREE.Mesh(base.geometry,base.material),new THREE.Mesh(detail.geometry,detail.material));

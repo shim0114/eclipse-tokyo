@@ -21,7 +21,7 @@ const THEMES = {
   moon: { seed: 988, radius: 15.5, floor: 0x656777, line: 0xc7bba8, zen: 0x080b20, hor: 0x252742, glow: 0x252333, accent: 0xd5bac9, sky: [0.33, 0.31, 0.43], ground: [0.12, 0.10, 0.16], type: 4, wet: 0.48, fog: 0.004 },
 };
 
-function floorMesh(theme) {
+function floorMesh(theme, size = 160) {
   const tele = Array.from({ length: 8 }, () => new THREE.Vector4(0, 0, 0, -1));
   const u = Object.assign({}, KU, {
     uTele: { value: tele }, uFloor: { value: new THREE.Color(theme.floor) }, uLine: { value: new THREE.Color(theme.line) },
@@ -163,7 +163,9 @@ function floorMesh(theme) {
           glowM=clamp(geometry*.7+lattice*.3+links*.8+stars,0.0,1.0);
         }
         vec3 N=vec3(0.0,1.0,0.0); vec3 V=normalize(cameraPosition-vW);
-        if(uKind>4.5){float relief=stoneNoise(p*(uKind>7.5?.75:2.8));vec2 grad=vec2(dFdx(relief),dFdy(relief));N=normalize(vec3(-grad.x*.7,1.,-grad.y*.7));}
+        // metres of floor under one pixel: what is finer than that is left out (far water would only glitter with noise)
+        float fwp=max(fwidth(p.x),fwidth(p.y)),nearK=1.0-smoothstep(.10,.42,fwp);
+        if(uKind>4.5){float relief=stoneNoise(p*(uKind>7.5?.75:2.8));vec2 grad=vec2(dFdx(relief),dFdy(relief))*nearK;N=normalize(vec3(-grad.x*.7,1.,-grad.y*.7));}
         if(uGloss>0.0)base*=uDark;
         vec3 lit=toLin(base)*(kitAmbient(N)+kitLights(vW,N,0.35)+vec3(uGloss>0.0&&uDark<.99?0.06:0.19));
         vec3 col=kitTone(lit);
@@ -194,7 +196,14 @@ function floorMesh(theme) {
             vec2 ruv=vRefl.xy/vRefl.w;float wetM=1.0;
             if(uPuddle>0.0)wetM=mix(.38,1.0,smoothstep(.40,.62,stoneNoise(p*.23+3.7)));
             vec2 rip=vec2(0.0);
-            if(uRip>0.0)rip=vec2(stoneNoise(p*1.7+vec2(uTime*.4,0.))-.5,stoneNoise(p*1.7+vec2(0.,7.0-uTime*.35))-.5)*.011*uRip;
+            if(uRip>0.0){
+              // ripples near, a slow swell in the middle distance, long water far out: each takes over as the last grows finer than a pixel
+              float k2=1.0-smoothstep(.42,1.7,fwp),k3=1.0-smoothstep(1.7,7.0,fwp);
+              vec2 r1=vec2(stoneNoise(p*1.7+vec2(uTime*.4,0.))-.5,stoneNoise(p*1.7+vec2(0.,7.0-uTime*.35))-.5);
+              vec2 r2=vec2(stoneNoise(p*.43+vec2(uTime*.2,3.1))-.5,stoneNoise(p*.43+vec2(5.3,-uTime*.17))-.5);
+              vec2 r3=vec2(stoneNoise(p*.105+vec2(uTime*.1,9.1))-.5,stoneNoise(p*.105+vec2(2.3,-uTime*.08))-.5);
+              rip=(r1*nearK+r2*k2*(1.0-nearK)+r3*k3*(1.0-k2))*.011*uRip;
+            }
             float o=uRough*(1.0-wetM*.55)*.0075;
             vec3 refl=texture2D(tRefl,ruv+rip).rgb*.36+(texture2D(tRefl,ruv+rip+vec2(o,0.)).rgb+texture2D(tRefl,ruv+rip-vec2(o,0.)).rgb+texture2D(tRefl,ruv+rip+vec2(0.,o*1.8)).rgb+texture2D(tRefl,ruv+rip-vec2(0.,o*1.8)).rgb)*.16;
             float fres=pow(1.0-max(dot(N,V),0.0),5.0);
@@ -210,7 +219,7 @@ function floorMesh(theme) {
         gl_FragColor=vec4(kitFog(col,vW),1.0);
       }`,
   }));
-  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(160, 160), mat);
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(size, size), mat);
   mesh.rotation.x = -Math.PI / 2; mesh.layers.set(1); mesh.renderOrder = 50;
   return { mesh, u, tele,
     addTele: (x, z, r) => { const t = tele.find((v) => v.w < 0) || tele[0]; t.set(x, z, r, 0); return t; },
@@ -343,8 +352,11 @@ function moon(kit, owned) {
   sign(kit.root,'月 読','MIKAGE / THE FINAL GATE',0,4.7,24.65,5.5,1.35,owned,'#e0ccd7');
 }
 
-export function buildDuelArena(G, id = 'court') {
+// opt (for the worlds made larger than their duel): extend(kit, owned, theme) adds to the same kit before it is built;
+// open: no fence round the floor; floor: its size in metres.
+export function buildDuelArena(G, id = 'court', opt = {}) {
   const theme = THEMES[id] || THEMES.court, kit = new Kit(G, { seed: theme.seed }), root = kit.root, owned = [];
+  kit.approach = !!opt.approach;      // a way in from the south: nothing is built across it
   root.name = 'duel-arena-' + id;
   Object.assign(kit.mood, { zen: theme.zen, hor: theme.hor, glow: theme.glow, ambSky: theme.sky, ambGnd: theme.ground, wet: theme.wet, fog: theme.fog, expo: 1.08, cloudBase: 300, cloudRamp: 100 });
   kit.light(-6,12,7,0xe6e9f3,130,36,{key:3});
@@ -352,6 +364,7 @@ export function buildDuelArena(G, id = 'court') {
   ({court,roof,maple,station,moon,purgatory:buildPurgatory,glass:buildGlassCity,ruins:buildRuinedCastle,astral:buildTranscendentWorld}[id] || court)(kit, owned);
   buildCombatLandmarks(kit, id);
   const look = {}, beauty = beautifyDuelArena(kit, id, look);
+  if (opt.extend) opt.extend(kit, owned, theme, look);
   kit.finish();
   const newSky={
     purgatory:{cloud:.9,cloudGain:1.3,cloudDark:0x484456,moonDir:new THREE.Vector3(-.48,.34,.82),moonSize:.067,moonCol:0xebbc8e,eclipse:.76,hot:[[.2,1,.57,8,0xb15b2d],[-1,-.2,.25,6,0x77464c]]},
@@ -361,7 +374,7 @@ export function buildDuelArena(G, id = 'court') {
   }[id];
   const sky = makeKitSky(newSky ? {...newSky,pillar:0} : { cloud: id==='roof' ? .72 : id==='court' ? .36 : .10, moonDir: new THREE.Vector3(-.32,.45,.84), moonSize: id==='moon' ? .12 : .055, moonCol: id==='maple' ? 0xffd3b4 : 0xe3e5ff, eclipse: 0, pillar: 0 });
   root.add(sky.mesh); look.skyU = sky.u;
-  const ground = floorMesh(theme); root.add(ground.mesh);
+  const ground = floorMesh(theme, opt.floor || 160); root.add(ground.mesh);
   if (look.beautyFloor) {
     const f = look.beautyFloor, U = ground.u;
     U.uGloss.value = f.gloss; U.uDark.value = f.dark; U.uGlowCol.value.set(...f.glow); U.uGlowK.value = f.glowK; U.uF0.value = f.f0; U.uRough.value = f.rough;
@@ -369,7 +382,7 @@ export function buildDuelArena(G, id = 'court') {
     look.floorU = U;
     (f.pools || []).forEach((q, i) => { U.uPool.value[i].set(q[0], q[1], q[2], q[3]); U.uPoolCol.value[i].set(q[4], q[5], q[6]); });
   }
-  const wall = makeBarrierWall(theme.radius + .7, 3.4); root.add(wall.mesh);
+  const wall = opt.open ? null : makeBarrierWall(theme.radius + .7, 3.4); if (wall) root.add(wall.mesh);
   const rain = (id==='roof'||id==='court') ? makeKitRain(id==='roof'?850:260,[35,17,35]) : null;
   if(rain){rain.u.uAlpha.value=id==='roof'?.12:.055;root.add(rain.mesh);}
   let envTex = makeEnvTexture((ctx,w,h)=>{
@@ -380,7 +393,7 @@ export function buildDuelArena(G, id = 'court') {
   let disposed=false;
   const lawState={kind:'wings',progress:0,charge:0,origin:{x:0,z:0}};
   const unit=v=>Number.isFinite(v)?Math.max(0,Math.min(1,v)):0;
-  const st={root,kit,ground,arena:theme.radius,groundY:0,cx:0,cz:0,name:id,duelArena:true,builtQ:G.qname,wet:theme.wet>.3,
+  const st={root,kit,ground,sky,theme,look,arena:theme.radius,groundY:0,cx:0,cz:0,name:id,duelArena:true,builtQ:G.qname,wet:theme.wet>.3,
     tele:ground.tele,addTele:ground.addTele,freeTele:ground.freeTele,clearTele:ground.clearTele,setReflection:ground.setReflection,
     applyMood(){
       kit.apply();GU.uGroundY.value=0;GU.uLightDir.value.set(-.45,.74,.5).normalize();GU.uLightCol.value.setRGB(1.0,.98,1.02);
@@ -400,7 +413,7 @@ export function buildDuelArena(G, id = 'court') {
       lawState.origin.z=Number.isFinite(state.origin?.z)?Math.max(-16,Math.min(16,state.origin.z)):0;
       kit.duelLaw=lawState;
     },
-    update(dt,t){if(disposed)return;if(beauty)beauty.update(dt,t,kit.duelPhase||0);kit.update(dt,t);wall.u.uPlayer.value.copy(G.player.pos);if(rain)rain.u.uCenter.value.copy(G.camera.position);},
+    update(dt,t){if(disposed)return;if(beauty)beauty.update(dt,t,kit.duelPhase||0);kit.update(dt,t);if(wall)wall.u.uPlayer.value.copy(G.player.pos);if(rain)rain.u.uCenter.value.copy(G.camera.position);},
     dispose(){
       if(disposed)return;disposed=true;kit.duelLaw=null;
       const seen=new Set();root.traverse((o)=>{if(o.geometry&&!seen.has(o.geometry)){seen.add(o.geometry);o.geometry.dispose();}const ms=Array.isArray(o.material)?o.material:o.material?[o.material]:[];for(const m of ms)if(!seen.has(m)){seen.add(m);m.dispose();}});for(const t of owned)t.dispose();
@@ -415,7 +428,7 @@ export function buildDuelArena(G, id = 'court') {
   // Legacy arenas deliberately keep their original reflection source.
   if(newSky&&G.renderer?.isWebGLRenderer&&typeof G.renderer.getRenderTarget==='function'){
     st.applyMood();
-    const renderer=G.renderer,hidden=[wall.mesh,...kit.fx];
+    const renderer=G.renderer,hidden=[...(wall?[wall.mesh]:[]),...kit.fx];
     const saved={target:renderer.getRenderTarget(),face:renderer.getActiveCubeFace?.()||0,mip:renderer.getActiveMipmapLevel?.()||0,auto:renderer.autoClear,px:KU.uPx.value,xr:renderer.xr.enabled,visible:hidden.map(o=>o.visible)};
     const temporary=new Map();let captured=false;
     // A narrow renderer view records only targets explicitly bound by this

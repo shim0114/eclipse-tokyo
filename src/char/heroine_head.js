@@ -26,16 +26,18 @@ export function headGroup(rig) {
 // how square the section is (a flat "mask" front with the cheek turning late).
 // [y, half width, z front, z back, exponent]
 const FACE_KEYS = [
-  [1.5285, 0.0078, 0.0728, 0.0580, 2.0],
-  [1.5340, 0.0186, 0.0757, 0.0440, 2.0],
-  [1.5430, 0.0312, 0.0785, 0.0250, 2.05],
-  [1.5533, 0.0432, 0.0806, 0.0040, 2.18],
-  [1.5654, 0.0544, 0.0822, -0.0170, 2.32],
-  [1.5784, 0.0636, 0.0840, -0.0370, 2.52],
-  [1.5934, 0.0702, 0.0848, -0.0540, 2.72],
-  [1.6120, 0.0746, 0.0830, -0.0640, 2.8],
-  [1.6400, 0.0740, 0.0790, -0.0720, 2.4],
-  [1.6680, 0.0680, 0.0700, -0.0780, 2.0],
+  // (月の箱庭) the lower face is rounder and a little shorter than it was: the cheek comes down full and turns in late, to a small
+  // chin that is rounded off, not drawn to a point — the outline is convex all the way (each step in narrows faster than the last).
+  [1.5314, 0.0128, 0.0742, 0.0510, 2.0],
+  [1.5368, 0.0250, 0.0768, 0.0362, 2.0],
+  [1.5450, 0.0364, 0.0790, 0.0170, 2.05],
+  [1.5550, 0.0458, 0.0808, -0.0010, 2.18],
+  [1.5660, 0.0532, 0.0822, -0.0190, 2.32],
+  [1.5790, 0.0604, 0.0840, -0.0375, 2.52],
+  [1.5934, 0.0662, 0.0848, -0.0540, 2.72],
+  [1.6120, 0.0708, 0.0830, -0.0640, 2.8],
+  [1.6400, 0.0714, 0.0790, -0.0720, 2.4],
+  [1.6680, 0.0668, 0.0700, -0.0780, 2.0],
 ];
 function makeLoft(keys, NT = 192) {
   const y0 = keys[0][0], y1 = keys[keys.length - 1][0];
@@ -85,8 +87,12 @@ export function buildHeadSDF() {
   s.fn(faceLoft, [0, 1.59, 0.005], 0.14, { k: 0.014 });
   // eye sockets (very shallow: the painted eyes want a nearly flat bed)
   for (const m of [1, -1]) s.ellipsoid([m * 0.0387, 1.611, 0.0935], [0.031, 0.02, 0.016], { op: 1, k: 0.012 });
-  // nose: a small upturned tip that only reads in profile
-  s.rcone([0, 1.606, 0.0808], [0, 1.5888, 0.0916], 0.0024, 0.0031, { k: 0.011 });
+  // nose: small, but a nose — a narrow bridge that leaves the brow between the eyes and runs out to a tip that stands clear of
+  // the face and turns up a little; under the tip it comes straight back to the lip. (From the front it is all but a point; it is
+  // from the side and at three-quarters that a face needs it.)
+  s.rcone([0, 1.6105, 0.0768], [0, 1.5925, 0.0922], 0.0028, 0.0040, { k: 0.011 });      // (the bridge comes out of the face gradually: no ridge to draw a line down its length)
+  s.sphere([0, 1.5905, 0.0944], 0.0039, { k: 0.004 });
+  s.ellipsoid([0, 1.5858, 0.0885], [0.0058, 0.0030, 0.0042], { k: 0.006 });                // under the tip: its base, a little wider than the tip
   // lips (a hint of volume)
   s.ellipsoid([0, 1.5655, 0.0806], [0.016, 0.0075, 0.0038], { k: 0.014 });
   return s;
@@ -212,17 +218,12 @@ vec3 surfacePost(vec3 col, vec3 p, vec3 N, vec3 V){
   vec2 goff = clamp(uGaze + par, vec2(-0.0068, -0.0034), vec2(0.0068, 0.0034));
   vec2 ic = vec2(sg * ${IRIS_C[0].toFixed(5)}, ${IRIS_C[1].toFixed(5)} - ip.x) + goff;
   vec2 iuv = (q - ic) / (${(2 * IRIS_HALF).toFixed(5)} * ip.y) + 0.5;
-  vec4 ir = texture2D(uIrisTex, iuv) * step(0.0, iuv.x) * step(iuv.x, 1.0) * step(0.0, iuv.y) * step(iuv.y, 1.0);
+  vec4 ir = texture2D(uIrisTex, vec2((clamp(iuv.x, 0.0, 1.0) + step(0.0, sg)) * 0.5, iuv.y)) * step(0.0, iuv.x) * step(iuv.x, 1.0) * step(0.0, iuv.y) * step(iuv.y, 1.0);
   float hl = smoothstep(0.9, 0.99, min(ir.r, min(ir.g, ir.b)));
   // the lid's shadow on the iris: a soft penumbra and, inside it, the hard-edged shade of a cel across its top third
   float lidSh = 0.34 * smoothstep(0.0, 0.55, mk.g) + 0.42 * smoothstep(0.5, 0.6, mk.g);
-  ir.rgb = mix(ir.rgb, vec3(0.063, 0.024, 0.19) * ir.a, lidSh * (1.0 - hl));
+  ir.rgb = mix(ir.rgb, ir.rgb * 0.3 + vec3(0.012, 0.008, 0.03) * ir.a, lidSh * (1.0 - hl));      // the shade keeps the eye's own hue: its deep tone
   te.rgb = te.rgb * (1.0 - ir.a * mk.r) + ir.rgb * mk.r;
-  // a tiny four-point glint that twinkles in each eye
-  vec2 sp = (q - ic - vec2(0.0062, 0.0030) * ip.y) / 0.0015;
-  float star = max(0.0, 1.0 - abs(sp.x) * (1.0 + 9.0 * abs(sp.y))) + max(0.0, 1.0 - abs(sp.y) * (1.0 + 9.0 * abs(sp.x)));
-  float tw = 0.25 + 0.75 * pow(0.5 + 0.5 * sin(uTime * 2.4 + sg * 0.8), 3.0);
-  te.rgb += vec3(clamp(star, 0.0, 1.0) * tw * 0.85 * mk.r * step(0.5, ir.a));
   vec2 m = vec2((p.x - (${MOUTH_RECT[0].toFixed(4)})) / ${MOUTH_RECT[2].toFixed(4)}, (p.y - ${MOUTH_RECT[1].toFixed(4)}) / ${MOUTH_RECT[3].toFixed(4)});
   float mm = front * step(0.0, m.x) * step(m.x, 1.0) * step(0.0, m.y) * step(m.y, 1.0);
   // Keep the nose still while the lip aperture is continuously opened.
@@ -313,9 +314,16 @@ const HAIR_C = [0, 1.652, -0.018];
 const CUFF_Y = 1.5745;
 // Hairstyles. hime: blunt side locks with gold cuffs; nape: how far the back mass comes down (tied-up styles keep it short);
 // bangs: which fringe; back: what the long strands in heroine.js do ('long' curtain, 'bob', two 'twin' tails, one 'pony' tail).
+// (a10) ツバキ's fringe: cut level at the brow (ぱっつん) — kiri's row of rounded bundles. 'crimson' gives back the long
+// tapered locks, parted round the middle, that she had until a9; nothing else needs changing.
+const TSUBAKI_BANGS = 'kiri';
 export const HAIR_STYLES = {
   hime: { hime: 1, nape: 1, bangs: 'straight', back: 'long' },
-  silk: { hime: 0, nape: 1, bangs: 'silk', back: 'long', sideLong: 1, silk: true },
+  // (月の箱庭) her two heads of hair. silk: parted, the fringe falling to a point between the eyes and swept out over each eye,
+  // long and loose. kiri: the fringe cut level at the brow in rounded bundles, the side hair heavy, long and straight.
+  // (silk: the palette and the long hair that begins on the skull; blunt: ends cut and rounded, not grown to a point)
+  silk: { hime: 0, nape: 0.7, bangs: 'silk', back: 'long', sideLong: 1, silk: true },
+  kiri: { hime: 0, nape: 0.7, bangs: 'kiri', back: 'long', sideLong: 1, silk: true, blunt: true },
   twin: { hime: 0, nape: 0.5, bangs: 'parted', back: 'twin', sideLong: 1 },
   pony: { hime: 0, nape: 0.45, bangs: 'swept', back: 'pony', sideLong: 1 },
   bob: { hime: 1, nape: 1, bangs: 'straight', back: 'bob' },
@@ -323,13 +331,30 @@ export const HAIR_STYLES = {
   // remain unchanged. Their tied/long back hair is built by rival_hair.js.
   naval: { hime: 0, nape: 0.66, bangs: 'naval', back: 'rival', sideLong: 1 },
   obsidian: { hime: 0, nape: 0.32, bangs: 'obsidian', back: 'rival', sideLong: 0 },
-  crimson: { hime: 0, nape: 1, bangs: 'crimson', back: 'rival', sideLong: 1 },
+  crimson: { hime: 0, nape: 1, bangs: TSUBAKI_BANGS, back: 'rival', sideLong: 1, fringeUp: 0.003 },
 };
 export const hairStyle = (name) => HAIR_STYLES[name] || HAIR_STYLES.hime;
+// The fringes that end in points, and which way each is combed (-1 to her right … 1 to her left; 0: parted, away from the
+// middle). They get a second, shorter row of locks behind the blades — see hairData — so that no level edge shows between
+// the points. (silk / kiri are laid lock by lock and show none; the blunt fringe of hime / bob is a cut line by design.)
+const UNDER_FRINGE = { parted: 0, swept: 0.8, crimson: 0, naval: 0.5, obsidian: 0.9 };
+const UNDER_JIT = [0.2, 0.9, 0.35, 0.75, 0.1, 0.6, 0.95, 0.3, 0.8, 0.15, 0.55];
 function capPrims(s, st = HAIR_STYLES.hime) {
   s.ellipsoid(HAIR_C, [0.0935, 0.099, 0.11], { k: 0 });
   s.ellipsoid([0, 1.668, 0.028], [0.0875, 0.066, 0.069], { k: 0.03 });
   s.ellipsoid([0, 1.59 + 0.022 * (1 - st.nape), -0.056], [0.084, 0.046 + 0.032 * st.nape, 0.064], { k: 0.04 });
+}
+// A place on the bare cap (before the face window is cut), found along a ray into the middle of the hair: az from the front
+// toward her left, el up from level, lift out from the surface (negative: under it). For hair that lies on the head.
+const capBases = {};
+export function hairCapPoint(style, azDeg, elDeg, lift = 0) {
+  const st = hairStyle(style), key = String(st.nape);
+  const base = capBases[key] || (capBases[key] = (() => { const b = new SDF(); capPrims(b, st); return b; })());
+  const az = azDeg * DEG, el = elDeg * DEG, d = [Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)];
+  const o = [HAIR_C[0] + d[0] * 0.25, HAIR_C[1] + d[1] * 0.25, HAIR_C[2] + d[2] * 0.25];
+  let r = 0;
+  for (let i = 0; i < 120; i++) { const v = base.eval(o[0] - d[0] * r, o[1] - d[1] * r, o[2] - d[2] * r) - lift; if (v < 1e-4) break; r += Math.max(v * 0.8, 2e-4); }
+  return [o[0] - d[0] * r, o[1] - d[1] * r, o[2] - d[2] * r];
 }
 export function buildHairCapSDF(st = HAIR_STYLES.hime) {
   const s = new SDF();
@@ -342,8 +367,10 @@ export function buildHairCapSDF(st = HAIR_STYLES.hime) {
     const ax = Math.abs(x);
     // cuff on each side lock
     if (st.hime && ax > 0.064 && z > 0.008) { const c = Math.abs(y - CUFF_Y); if (c < 0.0072) d -= 0.0013 * Math.min(1, (0.0072 - c) / 0.0012); }
-    // face window: a smooth arch (the sculpted bangs hang in front of it)
-    const top = 1.654 - 0.016 * Math.pow(ax / 0.0705, 2);
+    // face window: a smooth arch (the sculpted bangs hang in front of it). Under a fringe of POINTS the arch showed between
+    // them: one ruled line across the brow, behind the zigzag. There the cap ends higher, out of sight behind a second row
+    // of short locks (UNDER_FRINGE, in hairData), and what shows between the points is more points.
+    const top = (st.silk || st.bangs === 'kiri' ? 1.664 : UNDER_FRINGE[st.bangs] !== undefined ? 1.682 : 1.654) - 0.016 * Math.pow(ax / 0.0705, 2);
     const w = Math.max(ax - 0.0705, y - top, 0.024 - z);
     d = Math.max(d, -w);
     // blunt cut at the bottom of the side locks, slight zigzag
@@ -370,6 +397,12 @@ const LOCK_PROF = (t) => Math.min(1, 0.45 + t * 5.0) * Math.pow(Math.max(0, 1 - 
 // a lock that is cut, not grown out: full width nearly to the end, then a short rounding-in (the notch between two such locks)
 const BLUNT_PROF = (t) => Math.min(1, 0.45 + t * 5.0) * (t < 0.88 ? 1 : 1 - 0.34 * Math.pow((t - 0.88) / 0.12, 2.0));
 
+// a lock as it is drawn: its width kept most of the way, then closed in a curve. (t0: where the closing begins; p, q: how — q
+// under 1 rounds the end, 1 makes a point of it)
+const leaf = (t0, p, q) => (t) => Math.min(1, 0.45 + t * 5.0) * Math.pow(Math.max(0, 1 - Math.pow(Math.max(0, (t - t0) / (1 - t0)), p)), q);
+const SOFT_PROF = leaf(0.62, 2.2, 0.5);      // ends in a soft point, rounded at the very end
+const ROUND_PROF = leaf(0.922, 2.0, 0.46);   // cut, and its corners rounded
+
 // Builds tapered, slightly flattened locks along splines. Returns raw arrays + the bang tips (for the forehead shadow).
 function buildLocks(specs, base, headSdf) {
   const pos = [], data = [], idx = [], inner = [];
@@ -387,15 +420,17 @@ function buildLocks(specs, base, headSdf) {
     // resample the spline at equal arc length
     const fine = []; for (let i = 0; i <= FINE; i++) fine.push(catmull(sp.p, i / FINE));
     const cum = [0]; for (let i = 1; i <= FINE; i++) cum.push(cum[i - 1] + Math.hypot(fine[i][0] - fine[i - 1][0], fine[i][1] - fine[i - 1][1], fine[i][2] - fine[i - 1][2]));
-    const pts = [];
+    const pts = [], ts = [];
     for (let i = 0; i <= seg; i++) {
-      const L = (cum[FINE] * i) / seg; let j = 1; while (j < FINE && cum[j] < L) j++;
+      // (dense: the rings crowd toward the end, where a rounded end needs them)
+      const u = i / seg, tt = sp.dense ? 1 - Math.pow(1 - u, sp.dense) : u; ts.push(tt);
+      const L = cum[FINE] * tt; let j = 1; while (j < FINE && cum[j] < L) j++;
       const f = (L - cum[j - 1]) / Math.max(1e-9, cum[j] - cum[j - 1]);
       pts.push([0, 1, 2].map((c) => fine[j - 1][c] + (fine[j][c] - fine[j - 1][c]) * f));
     }
     // keep the lock riding just above the cap (root buried) and clear of the face
     if (!sp.free) for (let i = 0; i <= seg; i++) {
-      const t = i / seg, q = pts[i];
+      const t = ts[i], q = pts[i];
       const need = -0.005 + 0.0075 * Math.min(1, t / 0.22);
       for (let it = 0; it < 3; it++) {
         const d = base.eval(q[0], q[1], q[2]);
@@ -407,17 +442,20 @@ function buildLocks(specs, base, headSdf) {
     const v0 = pos.length / 3;
     const prof = sp.prof || LOCK_PROF;
     for (let i = 0; i <= seg; i++) {
-      const t = i / seg, q = pts[i];
+      const t = ts[i], q0 = pts[i];
       const a = pts[Math.max(0, i - 1)], b = pts[Math.min(seg, i + 1)];
       let tx = b[0] - a[0], ty = b[1] - a[1], tz = b[2] - a[2];
       let l = Math.hypot(tx, ty, tz) || 1; tx /= l; ty /= l; tz /= l;
       let nx, ny, nz;
-      if (sp.n) { nx = sp.n[0]; ny = sp.n[1]; nz = sp.n[2]; } else { grad(base, q[0], q[1], q[2]); nx = g[0]; ny = g[1]; nz = g[2]; }
+      if (sp.n) { nx = sp.n[0]; ny = sp.n[1]; nz = sp.n[2]; } else { grad(base, q0[0], q0[1], q0[2]); nx = g[0]; ny = g[1]; nz = g[2]; }
       const dn = nx * tx + ny * ty + nz * tz; nx -= tx * dn; ny -= ty * dn; nz -= tz * dn;
       l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
       const bx = ty * nz - tz * ny, by = tz * nx - tx * nz, bz = tx * ny - ty * nx;
       const pr = prof(t);
       const w = Math.max(0.00025, sp.w * pr), th = Math.max(0.00025, (sp.th || 0.006) * Math.pow(pr, 0.6));
+      // hook: as the lock closes its middle moves over to one side, so that edge runs on straight and the other turns in to it
+      let q = q0;
+      if (sp.hook) { const hd = bx * sp.hook[0] + by * sp.hook[1] + bz * sp.hook[2], k = (hd >= 0 ? 1 : -1) * Math.hypot(sp.hook[0], sp.hook[1], sp.hook[2]) * Math.max(0, sp.w * Math.min(1, 0.45 + t * 5.0) - w); q = [q0[0] + bx * k, q0[1] + by * k, q0[2] + bz * k]; }
       for (let j = 0; j < RING; j++) {
         const an = (j / RING) * Math.PI * 2, c = Math.cos(an), s = Math.sin(an);
         const o = s > 0 ? s * th : s * th * 0.4;
@@ -525,16 +563,48 @@ function hairData(style = 'hime', lite = false) {
     bang(0.027, 0.040, 0.051, 1.628, 0.015, 0.006);
     bang(0.045, 0.057, 0.066, 1.613, 0.012, 0.005);
     bang(0.001, 0.006, 0.012, 1.650, 0.0045, 0.002, { th: 0.003 });
-  } else if (st.bangs === 'silk') {
-    // Fine, overlapping locks retain a clean fringe silhouette, with irregular tips and a small natural part.
-    const edge = (t) => Math.min(1, 0.35 + t * 5) * (t < 0.86 ? 1 : 1 - 0.7 * Math.pow((t - 0.86) / 0.14, 1.3));
-    for (let i = 0; i < 11; i++) {
-      const x = (i - 5) * 0.0106;
-      const y = 1.6358 + 0.0038 * (0.5 + 0.5 * Math.sin(i * 2.71)) - 0.0020 * Math.abs(i - 5) / 5;
-      bang(x * 0.77, x * 0.97, x + 0.0018 * Math.sin(i * 1.8), y, 0.0068, x * 0.025, { prof: edge, th: 0.0035 });
+  } else if (st.bangs === 'silk' || st.bangs === 'kiri') {
+    // (月の箱庭) Two fringes, laid lock by lock. Neither is a row of points, and neither shows a cut line: a lock keeps its
+    // width most of its way and then closes in a short curve — one edge running on nearly straight, the other turning in to
+    // meet it, which is how the end of a lock is drawn.
+    const Hf = (x, y, lift) => { let z = 0.2; for (let i = 0; i < 240; i++) { const v = headSdf.eval(x, y, z) - lift; if (v < 1e-4) break; z -= Math.max(v * 0.8, 2e-4); } return [x, y, z]; };
+    const FH = (x, y, lift) => { const a = F(x, y, lift), b = Hf(x, y, lift + 0.0035); return a[2] > b[2] ? a : b; };      // on the hair, or just clear of the skin below its hem
+    // root: [x, z] on top of the head · path: [x, y] down the front, to the lock's end · hook: which way the end leans (+: to her left)
+    const lay = (root, path, w, o = {}) => {
+      const lift = o.lift === undefined ? 0.004 : o.lift, n = path.length;
+      specs.push({ p: [T(root[0], root[1], -0.004)].concat(path.map(([x, y], i) => FH(x, y, lift + 0.0014 * Math.sin((Math.PI * (i + 1)) / (n + 0.6))))),
+        w, th: o.th || 0.0042, tint: o.tint === undefined ? 0.6 : o.tint, shadow: true, seg: o.seg || 22, prof: o.prof || SOFT_PROF, hook: o.hook ? [o.hook, 0, 0] : null, dense: 1.8 });
+    };
+    if (st.bangs === 'silk') {
+      // under: the hairline, as six short rounded locks of the hair's shade — what shows in a gap is hair, never an edge
+      for (const [x1, xt, yt, w] of [[-0.058, -0.064, 1.640, 0.0115], [-0.038, -0.042, 1.652, 0.0125], [-0.013, -0.015, 1.656, 0.0125], [0.012, 0.014, 1.656, 0.0125], [0.036, 0.040, 1.653, 0.0125], [0.056, 0.062, 1.641, 0.0115]])
+        lay([x1 * 0.45, 0.03], [[x1 * 0.8, 1.722], [x1 * 0.98, 1.690], [(x1 + xt) / 2, 1.672], [xt, yt]], w, { lift: 0.0012, th: 0.0034, tint: 0.45, prof: ROUND_PROF, seg: 16 });
+      // the middle: three locks that come together to one point between the eyes
+      lay([-0.012, 0.030], [[-0.020, 1.720], [-0.027, 1.690], [-0.028, 1.662], [-0.024, 1.642], [-0.019, 1.627]], 0.0105, { hook: 0.6 });
+      lay([0.006, 0.032], [[0.008, 1.722], [0.014, 1.692], [0.019, 1.664], [0.019, 1.644], [0.016, 1.630]], 0.0100, { hook: -0.55 });
+      lay([-0.004, 0.034], [[-0.009, 1.722], [-0.012, 1.694], [-0.010, 1.666], [-0.006, 1.640], [-0.003, 1.6145]], 0.0122, { hook: 0.5, lift: 0.0056, prof: leaf(0.55, 2.0, 0.56) });
+      // over her right eye: swept out and down to the corner of the eye; one more down the temple; a fine one laid over where they part
+      lay([-0.018, 0.028], [[-0.030, 1.716], [-0.040, 1.688], [-0.047, 1.662], [-0.051, 1.642], [-0.054, 1.625]], 0.0130, { hook: -0.8 });
+      lay([-0.030, 0.020], [[-0.046, 1.712], [-0.059, 1.684], [-0.066, 1.656], [-0.069, 1.634], [-0.070, 1.614]], 0.0115, { hook: 0.5, lift: 0.003 });
+      lay([-0.012, 0.030], [[-0.022, 1.718], [-0.031, 1.690], [-0.036, 1.666], [-0.038, 1.648], [-0.039, 1.635]], 0.0088, { hook: -0.5, lift: 0.0050, th: 0.0034, tint: 0.64 });
+      lay([-0.006, 0.032], [[-0.013, 1.720], [-0.020, 1.692], [-0.0265, 1.664], [-0.0315, 1.642], [-0.0345, 1.6265]], 0.0022, { lift: 0.0070, th: 0.0018, tint: 0.7, seg: 16 });
+      // over her left eye: the same, a little fuller (the parting sits a little to her right)
+      lay([0.016, 0.028], [[0.030, 1.716], [0.041, 1.688], [0.049, 1.662], [0.053, 1.641], [0.055, 1.623]], 0.0135, { hook: 0.8 });
+      lay([0.030, 0.020], [[0.047, 1.712], [0.060, 1.684], [0.067, 1.656], [0.070, 1.632], [0.071, 1.611]], 0.0115, { hook: -0.5, lift: 0.003 });
+      lay([0.012, 0.030], [[0.020, 1.718], [0.028, 1.692], [0.033, 1.668], [0.035, 1.650], [0.036, 1.638]], 0.0085, { hook: 0.5, lift: 0.0050, th: 0.0034, tint: 0.64 });
+      lay([0.022, 0.026], [[0.036, 1.716], [0.046, 1.690], [0.0515, 1.664], [0.0530, 1.640], [0.0515, 1.6195]], 0.0022, { lift: 0.0070, th: 0.0018, tint: 0.7, seg: 16 });
+    } else {
+      // cut level at the brow: nine bundles side by side, each rounded at its end, alternately over and under their neighbours;
+      // their ends on a line that dips a little toward the temples, with two places where the brow shows between
+      const xs = [-0.0590, -0.0462, -0.0318, -0.0170, -0.0022, 0.0118, 0.0270, 0.0418, 0.0566];
+      const ys = [1.6252, 1.6282, 1.6308, 1.6290, 1.6314, 1.6296, 1.6312, 1.6280, 1.6250];
+      const ws = [0.0096, 0.0112, 0.0094, 0.0116, 0.0090, 0.0108, 0.0114, 0.0094, 0.0098];
+      const up = st.fringeUp || 0;      // (how much higher the line is cut: a face with larger eyes than Kaguya's keeps the same clear space over the lashes)
+      xs.forEach((xt, i) => { const x1 = xt * 0.86; lay([x1 * 0.45, 0.03], [[x1 * 0.82, 1.722], [x1 * 0.98, 1.688], [(x1 + xt) * 0.505, 1.658 + up * 0.5], [xt, ys[i] + up]], ws[i], { prof: ROUND_PROF, hook: i % 2 ? 0.25 : -0.2, lift: i % 2 ? 0.0052 : 0.0036, th: 0.0044, tint: 0.5, seg: 20 }); });
+      // two fine strands that leave the line
+      lay([-0.010, 0.030], [[-0.019, 1.718], [-0.024, 1.690], [-0.0250, 1.660 + up * 0.5], [-0.0242, 1.6240 + up]], 0.0026, { lift: 0.0068, th: 0.002, tint: 0.7, seg: 16 });
+      lay([0.016, 0.030], [[0.029, 1.716], [0.0338, 1.688], [0.0346, 1.658 + up * 0.5], [0.0340, 1.6232 + up]], 0.0024, { lift: 0.0068, th: 0.002, tint: 0.7, seg: 16 });
     }
-    bang(-0.010, -0.016, -0.018, 1.6325, 0.0025, -0.002, { th: 0.002 });
-    bang(0.029, 0.034, 0.035, 1.6318, 0.0023, 0.002, { th: 0.002 });
   } else if (st.bangs === 'swept') {
     // swept across to her left, longest over the right eye
     bang(-0.044, -0.050, -0.040, 1.637, 0.0125, 0.004);
@@ -568,6 +638,16 @@ function hairData(style = 'hime', lite = false) {
     bang(-0.020, -0.023, -0.0205, 1.6330, 0.0040, -0.001, { th: 0.004 });
     bang(0.001, 0.001, 0.0015, 1.6460, 0.0036, 0.0, { th: 0.0035 });
   }
+  // --- under the fringe: eleven short locks behind the blades, across the brow, each ending in a point at a height of its own
+  // (above the blades' own tips: they are what is seen BETWEEN the blades, where the cap's level edge used to be)
+  if (UNDER_FRINGE[st.bangs] !== undefined) {
+    const lean = UNDER_FRINGE[st.bangs], prof = leaf(0.8, 1.7, 1.0);
+    for (let i = -5; i <= 5; i++) {
+      const x = i * 0.0126, h = UNDER_JIT[i + 5], yt = 1.651 - 0.013 * Math.pow(x / 0.0705, 2) + (h - 0.45) * 0.011;
+      const dx = (lean === 0 ? Math.sign(x) : lean) * 0.0045 * (0.4 + h);
+      specs.push({ p: [T(x * 0.45, 0.03, -0.005), F(x, 1.722, 0.0005), F(x, 1.688, 0.001), F(x + dx * 0.5, (1.688 + yt) / 2, 0.0012), F(x + dx, yt, 0.001)], w: 0.0086, th: 0.0034, tint: 0.55, seg: 14, prof });
+    }
+  }
   // --- side bangs: long blades down the temples that turn in towards the cheeks
   for (const m of [1, -1]) specs.push(st.bangs === 'naval' ? {
     p: [T(m * 0.05, 0.012, -0.005), F(m * 0.067, 1.71, 0.002), [m * 0.081, 1.65, 0.043], [m * 0.085, 1.59, 0.048], [m * 0.097, 1.54, 0.035], [m * 0.080, 1.502, 0.045]],
@@ -575,7 +655,7 @@ function hairData(style = 'hime', lite = false) {
   } : st.sideLong ? {
     // without the hime locks the temple strands come down past the jaw and frame the face
     p: [T(m * 0.05, 0.012, -0.005), F(m * 0.066, 1.712, 0.001), F(m * 0.0735, 1.672, 0.002), [m * 0.0765, 1.632, 0.05], [m * 0.0775, 1.595, 0.053], [m * 0.075, 1.56, 0.056], [m * (m > 0 ? 0.069 : 0.0675), m > 0 ? 1.522 : 1.528, 0.058]],
-    w: 0.0125, th: 0.007, tint: 0.7, shadow: true, seg: 22,
+    w: st.blunt ? 0.0168 : st.silk ? 0.0150 : 0.0125, th: st.silk ? 0.0058 : 0.007, tint: 0.7, shadow: true, seg: 22, prof: st.blunt ? leaf(0.8, 2.0, 0.56) : st.silk ? SOFT_PROF : undefined, dense: st.silk ? 1.8 : 0, hook: st.silk ? [-m * (st.blunt ? 0.35 : 0.6), 0, 0] : null,
   } : {
     p: [T(m * 0.05, 0.012, -0.005), F(m * 0.066, 1.712, 0.001), F(m * 0.0735, 1.672, 0.002), [m * 0.0745, 1.632, 0.052], [m * 0.0725, 1.6, 0.056], [m * (m > 0 ? 0.0665 : 0.0655), m > 0 ? 1.5765 : 1.5805, 0.0585]],
     w: 0.0105, th: 0.006, tint: 0.7, shadow: true, seg: 18,
@@ -590,6 +670,10 @@ function hairData(style = 'hime', lite = false) {
     });
   };
   // az is measured from the front (+z) towards her left (+x); 180 = straight back
+  if (st.silk) {
+    // (月の箱庭: no layer of points on the crown. The long hair itself begins on the skull — heroine.js lays it there — and the
+    // crown above it is the smooth cap, with its band of light.)
+  } else {
   crown(180.01, -9, 0.025, 0);
   for (const s of [1, -1]) {
     crown(180 + s * 36, -16, 0.025);
@@ -600,6 +684,7 @@ function hairData(style = 'hime', lite = false) {
     crown(180 + s * 18, 14, 0.016, 9);
     crown(180 + s * 53, 20, 0.015, -7);
     crown(180 + s * 87, 12, 0.015, 8);
+  }
   }
   const locks = buildLocks(specs, base, headSdf);
   const capMesh = meshSDF(buildHairCapSDF(st), [-0.125, 1.5, -0.14], [0.125, 1.765, 0.115], lite ? 0.0046 : 0.003);
@@ -617,6 +702,26 @@ export const HAIR_COLORS = /* glsl */`
 uniform vec3 C_HAIR, C_HAIR_HI, C_HAIR_IN, C_HAIR_IN2;
 uniform float uHairSilk;
 uniform float uOutlineK;      // (toon.js: the lens — here it says how close the eye is)
+// Hair is painted in three clean tones and a line: its colour; its shade, which is deeper and drawn toward the colour of its
+// ends (never the colour greyed); its light; and round it a line a step deeper than the shade — not black, which on fair
+// hair reads as wire.
+vec3 hairShade(vec3 c){ return max(mix(c * c, c * C_HAIR_IN, 0.5), c * 0.45); }
+void hairTones(vec3 c){ gShadeCol = hairShade(c); gShadeK = 1.0; gLine = gShadeCol * 0.6; gLineK = 1.0; }
+// The light on hair, as it is painted: not a toothed band but a run of strokes — each about a lock wide, at a height and of
+// a depth a little its own and a little aslant, rounded off at its two ends, its lower edge broken by a small tooth or two.
+// u: along the run (a stroke to each whole number) · v: across it, in metres from its middle line · k: its scale (1: crown)
+float hairStroke(float u, float v, float k){
+  float i1 = floor(u), f1 = fract(u);
+  float r1 = hash11(i1 * 1.31 + 7.0), r2 = hash11(i1 * 2.17 + 3.0), r3 = hash11(i1 * 3.71 + 1.0);
+  float u2 = u * 4.6 + 0.9 * sin(u * 2.3 + 2.0), f2 = fract(u2), r4 = hash11(floor(u2) * 1.93 + 5.0), r5 = hash11(floor(u2) * 3.11 + 1.0);
+  float c = (0.0045 * (r1 - 0.5) + 0.006 * (f1 - 0.5) * (r2 - 0.5)) * k;
+  float hh = (0.0048 + 0.0042 * r3) * k, tooth = 1.0 - abs(f2 - 0.5) * 2.0;
+  float e = min(f1, 1.0 - f1), endk = sqrt(clamp(e / 0.13, 0.0, 1.0));                      // (rounded ends)
+  float top = c + hh * endk + 0.0016 * k * tooth * step(0.55, r4) * endk;
+  float bot = c - hh * endk - (0.0012 + 0.0042 * r5 * r5) * k * tooth * endk;
+  float open_ = step(0.016 + 0.05 * step(0.6, r2), e);                                       // (a gap between two strokes; wider where two locks part)
+  return smoothstep(bot - 0.0005, bot + 0.0005, v) * (1.0 - smoothstep(top - 0.0005, top + 0.0005, v)) * open_;
+}
 `;
 const HAIR_FACE = FACE_CONTROL_GLSL + /* glsl */`
 uniform sampler2D uEyeMask;
@@ -632,10 +737,10 @@ Surf surface(vec3 p, vec3 N){
   gSelf = 0.6;      // (hair shadowing hair: enough to give the mass its layers, not so much that every strand draws a line)
   float t = vData.x, tint = vData.y, ac = vData.w;
   float ang = atan(p.x, p.z + 0.02);
-  float streak = vnoise(vec2(ang * 34.0 + ac * 2.0, p.y * 9.0));
-  float fine = vnoise(vec2(ang * 120.0 + ac * 9.0, p.y * 14.0));
-  vec3 base = C_HAIR * (0.86 + 0.24 * streak + 0.14 * (fine - 0.5));
-  base *= 0.92 + 0.16 * smoothstep(1.6, 1.75, p.y);
+  // (one broad, soft unevenness of tone and nothing finer: the colour is laid in clean areas, lock by lock)
+  float streak = vnoise(vec2(ang * 7.0 + ac * 0.6, p.y * 5.0));
+  vec3 base = C_HAIR * (0.965 + 0.07 * streak);
+  base *= 0.95 + 0.1 * smoothstep(1.6, 1.75, p.y);
   // lock tips fade into the inner colour
   float tg = smoothstep(0.55, 1.0, t) * tint;
   base = mix(base, mix(C_HAIR_IN, C_HAIR_IN2, smoothstep(0.82, 1.0, t)), tg);
@@ -644,37 +749,23 @@ Surf surface(vec3 p, vec3 N){
   float ends = sideL * smoothstep(1.568, 1.55, p.y);
   base = mix(base, mix(C_HAIR_IN, C_HAIR_IN2, smoothstep(1.562, 1.546, p.y)), ends * 0.85);
   float cuff = sideL * (1.0 - smoothstep(0.0056, 0.0062, abs(p.y - ${CUFF_Y.toFixed(4)})));
-  // Angel ring: a gloss brushed across the strands. Its upper edge runs fairly even; the lower one runs down in tongues of
-  // uneven length. Close to, it breaks up strand by strand — each takes the edges a little differently, ends in a point, and
-  // one in seven carries no light at all — and from further off those merge into the plain band (instead of shimmering).
-  // It follows the light a little and slides with the eye.
+  hairTones(base);
+  // The ring of light round the crown: strokes of light, a lock wide each (hairStroke). It sits a little lower behind, follows
+  // the light a little and slides with the eye. On dark hair it is narrower.
   vec3 Vh = normalize(cameraPosition - vW);
-  float near_ = 1.0 - smoothstep(0.3, 0.85, length(cameraPosition - vW) * uOutlineK * 0.394);      // 1 = close enough to see a strand
+  float fair = smoothstep(0.06, 0.55, dot(C_HAIR, vec3(0.3, 0.5, 0.2)));
   float yc = 1.706 - 0.012 * (1.0 - cos(ang)) - Vh.y * 0.018;
-  float n1 = vnoise(vec2(ang * 7.0 + 2.3, 1.7)), n2 = vnoise(vec2(ang * 19.0 + 5.1, 9.2));
-  float top = yc + 0.0035 + 0.003 * n1, bot = yc - 0.0045 - 0.014 * n1 * n1 - 0.006 * n2;
-  float sa = ang * 30.0 + ac * 1.2, si = floor(sa), sf = fract(sa);
-  float r1 = hash11(si * 1.31 + 7.0), r2 = hash11(si * 2.17 + 3.0), r3 = hash11(si * 3.7 + 1.0);
-  float sTop = top - 0.0018 * r1, sBot = bot + 0.009 * r2 * r2;
-  float inY = smoothstep(sBot - 0.0005, sBot + 0.0005, p.y) * (1.0 - smoothstep(sTop - 0.0005, sTop + 0.0005, p.y));
-  float wd = mix(0.3, 1.06, clamp((p.y - sBot) / 0.003, 0.0, 1.0));                                  // (pointed only at its very end)
-  float slit = mix(1.0, smoothstep(0.0, 0.12, sf) * smoothstep(1.0, 0.88, sf), step(0.72, r1));     // (a hairline of shadow beside some)
-  float stroke = inY * step(0.1, r3) * (1.0 - smoothstep(wd * 0.5 - 0.06, wd * 0.5, abs(sf - 0.5))) * slit;
-  float band = smoothstep(bot + 0.003, bot + 0.007, p.y) * (1.0 - smoothstep(top - 0.001, top + 0.001, p.y));
-  float ring = mix(band * 0.82, stroke, near_);
-  ring *= mix(1.0, 0.62, uHairSilk);
-  float glow = exp(-pow((p.y - yc + 0.004) / 0.013, 2.0)) * (0.4 + 0.6 * n1);
+  float ring = hairStroke(ang * 3.3 + 0.6 * sin(ang * 1.7 + 1.0) + 11.0, p.y - yc, mix(0.72, 1.0, fair));
   float lit = smoothstep(-0.25, 0.3, dot(N, uLightDir));
-  float facing = smoothstep(0.05, 0.45, dot(N, Vh));
-  base = mix(base, C_HAIR_HI, clamp(ring * 0.92 + glow * 0.14, 0.0, 1.0) * (0.3 + 0.6 * lit) * (0.4 + 0.6 * facing));
-  // hairlines: here and there a strand a shade darker, running the way the hair lies
-  float hl = vnoise(vec2(ang * 170.0 + ac * 12.0, p.y * 6.0));
-  base *= 1.0 - 0.17 * smoothstep(0.76, 0.93, hl) * near_;
+  float facing = smoothstep(0.02, 0.4, dot(N, Vh));
+  float glow = exp(-pow((p.y - yc + 0.006) / 0.018, 2.0));
+  base = mix(base, C_HAIR_HI, clamp(ring * mix(0.66, 0.95, fair) + glow * 0.16, 0.0, 1.0) * (0.35 + 0.65 * lit) * (0.3 + 0.7 * facing));
+  s.shadow = 0.25 * ring;      // (the band stays bright a little way into the shade)
   // inner colour on undersides
   float under = smoothstep(-0.2, -0.75, N.y) * step(1.52, p.y);
   base = mix(base, C_HAIR_IN * 0.8, under * 0.6);
   s.emis = base * (tg * 0.3 + ends * 0.3) * mix(1.0, 0.2, uHairSilk);
-  if (cuff > 0.5) { base = vec3(0.95, 0.78, 0.45); gMetal = 1.0; s.spec = 0.8; s.gloss = 50.0; s.emis = vec3(0.1, 0.06, 0.02); }
+  if (cuff > 0.5) { base = vec3(0.95, 0.78, 0.45); gMetal = 1.0; s.spec = 0.8; s.gloss = 50.0; s.emis = vec3(0.1, 0.06, 0.02); gShadeK = 0.0; gLineK = 0.0; }
   s.base = base;
   return s;
 }

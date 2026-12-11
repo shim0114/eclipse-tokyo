@@ -87,6 +87,7 @@ export class RivalBoss extends Enemy {
     this.glow = profile ? pal.trail : COL;
     const Character = this.originalMikage ? OriginalMikage : Heroine;
     this.h = new Character(G.scene, pal, { mask: !profile, faceRes: 512, look: profile ? profile.look : { outfit: 'dress' }, costume: profile?.costume, portrait: profile?.portrait, weapon: 'katana', lite: true });   // the lord of the castle town wears the full skirt
+    if (profile?.scale) { this.h.group.scale.setScalar(profile.scale); this.h.rig.worldScale = profile.scale; }      // (how tall she stands: duel_roster.js)
     this.h.jiggleGain = G.jiggle !== undefined ? G.jiggle : 1;
     this.h.initGhosts(3);
     this.reg = profile ? null : new MikageRegalia(this.h, G.scene);   // halo, blade wings, shoulder guards, crest, odachi

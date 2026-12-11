@@ -75,7 +75,7 @@ UIを隠す	Hide UI	隐藏界面	UI 숨기기
 操作ガイド	Controls guide	操作指南	조작 가이드
 操作	Controls	操作	조작
 キャラクターとプレイモード	Character and play modes	角色与游戏模式	캐릭터와 플레이 모드
-キャラ調整	Character Tuning	角色调整	캐릭터 조정
+キャラ調整	Character	角色调整	캐릭터 조정
 市街戦	Street Battle	街区战	시가전
 通常戦闘 / 3地区	Combat / 3 districts	普通战斗 / 3个地区	일반 전투 / 3개 지구
 無限月蝕：倒れるまで戦い続ける	Endless Eclipse: fight until you fall	无限月蚀：战斗到倒下为止	무한 월식: 쓰러질 때까지 싸운다
@@ -134,7 +134,7 @@ K / 右クリック	K / Right click	K / 右键单击	K / 우클릭
 目の大きさ	Eye size	眼睛大小	눈 크기
 確認用	For review	确认用	확인용
 場面スキップ	Scene skip	场景跳转	장면 건너뛰기
-好きな幕から始められます。「ボス」は各幕の番人との戦いから。	You can start from any act. "Boss" starts from the fight with that act's guardian.	可以从喜欢的一幕开始。“Boss”从各幕守卫者的战斗开始。	원하는 막부터 시작할 수 있습니다. '보스'는 각 막의 수호자와의 싸움부터.
+好きな幕から始められます。「ボス」は各幕の番人との戦いから。	Start from any act. "Boss" begins at that act's guardian.	可以从喜欢的一幕开始。“Boss”从各幕守卫者的战斗开始。	원하는 막부터 시작할 수 있습니다. '보스'는 각 막의 수호자와의 싸움부터.
 剣の足跡	Footprints of the Blade	剑之足迹	검의 발자취
 イナバが今日の分の月片を届けに来ました。七日でひと回り。来なかった日があっても、続きから受け取れます。	Inaba has brought today's Moon Shards. One round takes seven days. Even if you miss a day, you pick up where you left off.	因幡送来了今天份的月片。七天一轮。即使有哪天没来，也可以接着领取。	이나바가 오늘 몫의 월편을 가져왔습니다. 7일에 한 바퀴. 오지 않은 날이 있어도 이어서 받을 수 있습니다.
 受け取る	Receive	领取	받기
@@ -212,11 +212,11 @@ K/右クリック	K / Right click	K/右键单击	K/우클릭
 つり目	Upturned	吊眼	올라간 눈
 の色	color	的颜色	의 색
 肌の色	Skin tone	肤色	피부색
-画質の変更は、次の場面（再挑戦・次の幕）から完全に反映されます。	Graphics changes take full effect from the next scene (a retry or the next act).	画质的更改将从下一个场景（再次挑战·下一幕）开始完全生效。	화질 변경은 다음 장면(재도전·다음 막)부터 완전히 반영됩니다.
+画質の変更は、次の場面（再挑戦・次の幕）から完全に反映されます。	Graphics changes apply fully from the next scene.	画质的更改将从下一个场景（再次挑战·下一幕）开始完全生效。	화질 변경은 다음 장면(재도전·다음 막)부터 완전히 반영됩니다.
 無	Off	无	끔
 小	Low	小	소
 大	High	大	대
-超越者は修羅固定です。選んだ難易度は、ほかの戦闘に適用されます。	The Transcendent is fixed at Asura. The difficulty you chose applies to other fights.	超越者固定为修罗难度。所选难度适用于其他战斗。	초월자는 수라 고정입니다. 선택한 난이도는 다른 전투에 적용됩니다.
+超越者は修羅固定です。選んだ難易度は、ほかの戦闘に適用されます。	The Transcendent is always Asura. Your choice applies to other fights.	超越者固定为修罗难度。所选难度适用于其他战斗。	초월자는 수라 고정입니다. 선택한 난이도는 다른 전투에 적용됩니다.
 選んだ難易度は、次の挑戦から適用されます。	The chosen difficulty applies from your next attempt.	所选难度将从下一次挑战开始生效。	선택한 난이도는 다음 도전부터 적용됩니다.
 切	Off	关	끔
 強	Strong	强	강
@@ -347,15 +347,15 @@ K/右クリック	K / Right click	K/右键单击	K/우클릭
 紅塔守護機 八咫烏	Crimson Tower Guardian Yatagarasu	红塔守护机 八咫乌	홍탑 수호기 야타가라스
 弾きました！ 墜ちます——今です！	Parried! It's falling — now!	弹开了！它要坠落了——就是现在！	튕겨냈어요! 떨어져요——지금이에요!
 過熱で降りました！ 排熱が終わるまで動けません！	It overheated and came down! It can't move until it finishes venting!	它过热降下来了！排热结束之前动不了！	과열로 내려왔어요! 배열이 끝날 때까지 움직이지 못해요!
-出力が跳ね上がりました！ 翼が赤熱してます……大技のあとは必ず降ります、そこを！	Its output just spiked! The wings are glowing red… it always lands after a big attack — strike then!	输出猛增！翅膀烧得通红……大招之后一定会降落，就趁那时！	출력이 치솟았어요! 날개가 붉게 달아올랐어요… 큰 기술 뒤에는 반드시 내려와요, 그때를!
-炉心が剥き出しです……日輪が来ます！ 光条の間へ、止まらないで！	The core is exposed… the Sun Wheel is coming! Get between the rays and don't stop!	炉心裸露了……日轮要来了！到光条之间去，不要停！	노심이 드러났어요… 일륜이 와요! 빛줄기 사이로, 멈추지 마세요!
+出力が跳ね上がりました！ 翼が赤熱してます……大技のあとは必ず降ります、そこを！	Output spiked! The wings glow red… it lands after a big attack — strike then!	输出猛增！翅膀烧得通红……大招之后一定会降落，就趁那时！	출력이 치솟았어요! 날개가 붉게 달아올랐어요… 큰 기술 뒤에는 반드시 내려와요, 그때를!
+炉心が剥き出しです……日輪が来ます！ 光条の間へ、止まらないで！	The core is exposed… the Sun Wheel is coming! Between the rays — keep moving!	炉心裸露了……日轮要来了！到光条之间去，不要停！	노심이 드러났어요… 일륜이 와요! 빛줄기 사이로, 멈추지 마세요!
 全部弾きました！ 立て直す前に！	You parried them all! Before it recovers!	全部弹开了！趁它还没恢复！	전부 튕겨냈어요! 다시 일어서기 전에!
-翼の刃で地面を薙いできます！ 白く光ったら、弾いて撃ち落として！	It's sweeping the ground with its wing blades! When they flash white, parry and knock it down!	它用翼刃横扫地面！泛白光时弹开，把它打下来！	날개 칼날로 지면을 휩쓸어요! 하얗게 빛나면 튕겨내서 떨어뜨리세요!
+翼の刃で地面を薙いできます！ 白く光ったら、弾いて撃ち落として！	Wing blades sweep the ground! On the white flash, parry to knock it down!	它用翼刃横扫地面！泛白光时弹开，把它打下来！	날개 칼날로 지면을 휩쓸어요! 하얗게 빛나면 튕겨내서 떨어뜨리세요!
 日輪・天岩戸	Sun Wheel: Heavenly Rock Cave	日轮·天岩户	일륜·아마노이와토
-日輪です！ 光条は斬れません——光と光の間へ、三度！	The Sun Wheel! The rays can't be cut — get between light and light, three times!	是日轮！光条斩不断——到光与光之间去，三次！	일륜이에요! 빛줄기는 벨 수 없어요——빛과 빛 사이로, 세 번!
+日輪です！ 光条は斬れません——光と光の間へ、三度！	The Sun Wheel! Rays can't be cut — slip between them, three times!	是日轮！光条斩不断——到光与光之间去，三次！	일륜이에요! 빛줄기는 벨 수 없어요——빛과 빛 사이로, 세 번!
 羽根が横一列に……！ 一枚を弾くか、回避で列をくぐって！	The feathers are lined up in a row…! Parry one, or dodge through the line!	羽毛排成一横排……！弹开其中一片，或用闪避穿过去！	깃털이 가로 한 줄로…! 한 장을 튕겨내거나 회피로 줄을 빠져나가세요!
 天照・紅蓮輪	Amaterasu: Crimson Lotus Ring	天照·红莲轮	아마테라스·홍련륜
-炉心直結の照射です！ 光の輪は斬れません——くぐって避けて！	A beam straight from the core! The ring of light can't be cut — duck through it!	炉心直连的照射！光环斩不断——钻过去躲开！	노심 직결 조사예요! 빛의 고리는 벨 수 없어요——빠져나가서 피하세요!
+炉心直結の照射です！ 光の輪は斬れません——くぐって避けて！	A beam from the core! The ring can't be cut — duck through!	炉心直连的照射！光环斩不断——钻过去躲开！	노심 직결 조사예요! 빛의 고리는 벨 수 없어요——빠져나가서 피하세요!
 羽根を弾き返せば、空の上でも届きます！	Parry a feather back and it will reach it even in the sky!	把羽毛弹回去，就算在空中也打得到！	깃털을 되튕기면 하늘 위에도 닿아요!
 上です、カグヤ様！ 塔の守護機……〈八咫烏〉、起動しています！	Above you, Lady Kaguya! The tower's guardian… Yatagarasu is powering up!	在上面，辉夜大人！塔的守护机……〈八咫乌〉启动了！	위예요, 카구야 님! 탑의 수호기… 〈야타가라스〉가 기동하고 있어요!
 烏が三本脚で、塔の番。——羽ごと斬り落とすわ。	A crow on three legs, standing guard over a tower. — I'll cut it down, wings and all.	三足乌鸦，在给塔看门。——连翅膀一起斩落。	까마귀가 세 발로 탑을 지키다니. ——날개째 베어 떨어뜨리겠어.
@@ -367,7 +367,7 @@ K/右クリック	K / Right click	K/右键单击	K/우클릭
 自動回転	Auto-rotate	自动旋转	자동 회전
 画角を戻す	Reset view	重置视角	화각 되돌리기
 ドラッグで回転 · ホイールでズーム	Drag to rotate · Wheel to zoom	拖动旋转 · 滚轮缩放	드래그로 회전 · 휠로 줌
-キャラクター調整	Character Tuning	角色调整	캐릭터 조정
+キャラクター調整	Character	角色调整	캐릭터 조정
 表情・姿勢	Expression / Pose	表情·姿势	표정·자세
 動き・光	Motion / Light	动作·光照	움직임·빛
 外観	Appearance	外观	외관
@@ -633,8 +633,8 @@ JSON 書き出し	Export JSON	导出 JSON	JSON 내보내기
 月読流・終伝	Tsukuyomi Style: Final Teaching	月读流·终传	츠쿠요미류·종전
 原点の剣聖。そのままの真剣勝負。	The original blade saint. A true duel, exactly as it was.	原点的剑圣。原汁原味的真剑对决。	원점의 검성. 그대로의 진검승부.
 原作・最終決戦	The Original Final Battle	原作·最终决战	원작·최종 결전
-最初の姿、最初の衣装、最初の三形態。仮面、鍔迫り合い、皆既蝕まで、原作の決戦にそのまま挑む。	Her first look, first outfit, first three forms. The mask, the blade lock, the total eclipse — take on the original final battle as it was.	最初的姿态、最初的服装、最初的三种形态。面具、拼刀、直到全蚀，原样挑战原作的决战。	최초의 모습, 최초의 의상, 최초의 3형태. 가면, 칼 겨루기, 개기식까지, 원작의 결전에 그대로 도전한다.
-最初のミカゲ戦へ。白い閃きを一太刀ずつ弾き、赤い予兆を回避する。	To the first Mikage fight. Parry each white flash cut by cut, and dodge the red warnings.	前往最初的御影战。一刀一刀弹开白色闪光，闪避红色预兆。	최초의 미카게전으로. 하얀 섬광을 한 칼씩 튕겨내고, 붉은 예고를 회피한다.
+最初の姿、最初の衣装、最初の三形態。仮面、鍔迫り合い、皆既蝕まで、原作の決戦にそのまま挑む。	Her first look, her first three forms. The original final battle, as it was.	最初的姿态、最初的服装、最初的三种形态。面具、拼刀、直到全蚀，原样挑战原作的决战。	최초의 모습, 최초의 의상, 최초의 3형태. 가면, 칼 겨루기, 개기식까지, 원작의 결전에 그대로 도전한다.
+最初のミカゲ戦へ。白い閃きを一太刀ずつ弾き、赤い予兆を回避する。	The first Mikage fight. Parry each white flash; dodge the red warnings.	前往最初的御影战。一刀一刀弹开白色闪光，闪避红色预兆。	최초의 미카게전으로. 하얀 섬광을 한 칼씩 튕겨내고, 붉은 예고를 회피한다.
 おいで、カグヤ。今日は、最後まで付き合うわ。	Come, Kaguya. Today I'll stay with you to the end.	来吧，辉夜。今天，我奉陪到底。	오렴, 카구야. 오늘은 끝까지 어울려 줄게.
 いいわ。ここからが、奥伝。	Good. From here, the Inner Teaching.	很好。从这里开始，是奥传。	좋아. 여기서부터가 오전.
 見せてあげる。月読流・終伝。	I'll show you. Tsukuyomi Style: Final Teaching.	让你见识一下。月读流·终传。	보여 줄게. 츠쿠요미류·종전.
@@ -646,8 +646,8 @@ JSON 書き出し	Export JSON	导出 JSON	JSON 내보내기
 紅晶騎士剣	Crimson Crystal Knight Sword	红晶骑士剑	홍정 기사검
 一条の線で地を裂き、空から紅晶を蒔く。	She splits the ground in a single line and sows crimson crystal from the sky.	以一条直线劈裂大地，从空中播撒红晶。	한 줄기 선으로 땅을 가르고, 하늘에서 홍정을 뿌린다.
 黒焔の煉獄	Purgatory of Black Flame	黑焰炼狱	흑염의 연옥
-薔薇の冠、紅晶の胸甲、儀礼盾と旗を纏う西洋の剣士。一直線に駆け抜けた跡には紅晶が立ち並び、空へ上がれば地に紅晶を蒔いて降ってくる。紅晶の生える場所は毎回違い、しばらく残る。その間も剣を止めない。	A Western swordswoman in a crown of roses, a crimson crystal cuirass, a ceremonial shield and banner. Where she dashes through in a straight line, crimson crystals stand in a row; when she rises into the sky, she sows crystals on the ground and comes down on it. Where the crystals grow differs every time, and they remain for a while. Her sword never stops in the meantime.	头戴蔷薇冠、身披红晶胸甲、礼仪盾与旗帜的西洋剑士。她一条直线冲过的地方会立起一排红晶；升上天空后，会向地面播撒红晶再落下来。红晶生长的位置每次都不同，并且会留存一段时间。其间她的剑也不会停。	장미관, 홍정 흉갑, 의례 방패와 깃발을 두른 서양의 검사. 일직선으로 달려 지나간 자리에는 홍정이 늘어서고, 하늘로 오르면 땅에 홍정을 뿌리고 내려온다. 홍정이 돋는 곳은 매번 다르며 한동안 남는다. 그 사이에도 검을 멈추지 않는다.
-白い閃きを弾き切って体勢を崩す。隙はその時だけで、連撃の後は跳んで離れる。赤い直線は彗星の通り道、横へ外れる。空へ上がったら赤い円の外へ、最後に降りてくる大きな円からも離れる。残った紅晶には触れるな。	Parry every white flash to break her posture. That is the only opening; after a string she leaps away. A red straight line is the comet's path — step off it sideways. When she rises into the sky, get out of the red circles, and away from the big circle she comes down on last. Do not touch the crystals that remain.	把白色闪光全部弹开，击破她的架势。破绽只有那时，连击之后她会跳开。红色直线是彗星的通道，向侧面避开。她升空后要到红圈之外，也要离开她最后落下的大圈。不要碰留下的红晶。	하얀 섬광을 전부 튕겨내 자세를 무너뜨린다. 빈틈은 그때뿐이며, 연격 뒤에는 뛰어서 멀어진다. 붉은 직선은 혜성이 지나는 길, 옆으로 벗어난다. 하늘로 오르면 붉은 원 밖으로, 마지막에 내려오는 큰 원에서도 벗어난다. 남은 홍정에는 닿지 마라.
+薔薇の冠、紅晶の胸甲、儀礼盾と旗を纏う西洋の剣士。一直線に駆け抜けた跡には紅晶が立ち並び、空へ上がれば地に紅晶を蒔いて降ってくる。紅晶の生える場所は毎回違い、しばらく残る。その間も剣を止めない。	A Western swordswoman crowned with roses. Her dashes leave rows of crimson crystal; from the sky she sows more. They linger — and she never stops cutting.	头戴蔷薇冠、身披红晶胸甲、礼仪盾与旗帜的西洋剑士。她一条直线冲过的地方会立起一排红晶；升上天空后，会向地面播撒红晶再落下来。红晶生长的位置每次都不同，并且会留存一段时间。其间她的剑也不会停。	장미관, 홍정 흉갑, 의례 방패와 깃발을 두른 서양의 검사. 일직선으로 달려 지나간 자리에는 홍정이 늘어서고, 하늘로 오르면 땅에 홍정을 뿌리고 내려온다. 홍정이 돋는 곳은 매번 다르며 한동안 남는다. 그 사이에도 검을 멈추지 않는다.
+白い閃きを弾き切って体勢を崩す。隙はその時だけで、連撃の後は跳んで離れる。赤い直線は彗星の通り道、横へ外れる。空へ上がったら赤い円の外へ、最後に降りてくる大きな円からも離れる。残った紅晶には触れるな。	Parry every white flash to break her posture. Step off the red comet line. When she flies, leave the red circles. Don't touch the crystals.	把白色闪光全部弹开，击破她的架势。破绽只有那时，连击之后她会跳开。红色直线是彗星的通道，向侧面避开。她升空后要到红圈之外，也要离开她最后落下的大圈。不要碰留下的红晶。	하얀 섬광을 전부 튕겨내 자세를 무너뜨린다. 빈틈은 그때뿐이며, 연격 뒤에는 뛰어서 멀어진다. 붉은 직선은 혜성이 지나는 길, 옆으로 벗어난다. 하늘로 오르면 붉은 원 밖으로, 마지막에 내려오는 큰 원에서도 벗어난다. 남은 홍정에는 닿지 마라.
 一太刀を、大切に。参ります。	Treasure every cut. Here I come.	珍惜每一刀。我来了。	한 칼을 소중히. 갑니다.
 まだ、早い。	Not yet.	还太早。	아직, 일러.
 剣先から目を逸らさないで。	Don't take your eyes off the point of the sword.	视线不要离开剑尖。	검 끝에서 눈을 떼지 마.
@@ -663,8 +663,8 @@ JSON 書き出し	Export JSON	导出 JSON	JSON 내보내기
 水鏡流・細刃	Water Mirror Style: Thin Blade	水镜流·细刃	수경류·세인
 鏡の向こうから、次の刃が来る。	From beyond the mirror, the next blade comes.	下一刃，从镜子的另一边袭来。	거울 너머에서 다음 칼날이 온다.
 透晶都市	Crystal-Clear City	透晶都市	투정 도시
-白銀の重甲と極細の剣を纏う、水鏡の騎士。初めから五〜六連の速剣で迫り、第二形態では鎧を脱いで七〜八連へ。最終形態は二体の分身が常に傍らに立ち、本体と交互に斬り込む。	A knight of the water mirror in heavy silver armor with a needle-thin sword. She presses from the start with fast strings of five or six cuts, sheds her armor in her second form for seven or eight, and in her final form two reflections stand beside her at all times and cut in turn with her.	身披白银重甲、手持极细之剑的水镜骑士。一开始就以五到六连的快剑逼近，第二形态脱去铠甲变为七到八连。最终形态时两个分身始终立于身旁，与本体交替斩来。	백은의 중갑과 극세검을 두른 수경의 기사. 처음부터 5~6연의 빠른 검으로 몰아붙이고, 제2형태에서는 갑옷을 벗고 7~8연으로. 최종형태는 두 분신이 항상 곁에 서서 본체와 번갈아 베어 온다.
-白く閃いた刃を一太刀ずつ弾いて体勢を削る。連撃の後は水を渡って離れるので、隙は体勢を崩した時だけ。最終形態の分身は、体勢を崩せば一緒に動きを止める。	Parry each white flash to wear down her posture. After a string she crosses the water and is gone, so the only opening is when her posture breaks. In her final form, breaking her posture stops her reflections with her.	一刀一刀弹开白色闪光，削减她的架势。连击之后她会渡水离开，所以破绽只有破势的时候。最终形态的分身，只要击破架势就会一起停止动作。	하얗게 빛난 칼날을 한 칼씩 튕겨내 자세를 깎는다. 연격 뒤에는 물을 건너 멀어지므로, 빈틈은 자세를 무너뜨렸을 때뿐. 최종형태의 분신은 자세를 무너뜨리면 함께 움직임을 멈춘다.
+白銀の重甲と極細の剣を纏う、水鏡の騎士。初めから五〜六連の速剣で迫り、第二形態では鎧を脱いで七〜八連へ。最終形態は二体の分身が常に傍らに立ち、本体と交互に斬り込む。	Knight of the water mirror. Fast strings of five or six; seven or eight once the armor comes off. In her final form two reflections cut with her.	身披白银重甲、手持极细之剑的水镜骑士。一开始就以五到六连的快剑逼近，第二形态脱去铠甲变为七到八连。最终形态时两个分身始终立于身旁，与本体交替斩来。	백은의 중갑과 극세검을 두른 수경의 기사. 처음부터 5~6연의 빠른 검으로 몰아붙이고, 제2형태에서는 갑옷을 벗고 7~8연으로. 최종형태는 두 분신이 항상 곁에 서서 본체와 번갈아 베어 온다.
+白く閃いた刃を一太刀ずつ弾いて体勢を削る。連撃の後は水を渡って離れるので、隙は体勢を崩した時だけ。最終形態の分身は、体勢を崩せば一緒に動きを止める。	Parry each white flash to wear her down. She opens only when her posture breaks — and her reflections stop with her.	一刀一刀弹开白色闪光，削减她的架势。连击之后她会渡水离开，所以破绽只有破势的时候。最终形态的分身，只要击破架势就会一起停止动作。	하얗게 빛난 칼날을 한 칼씩 튕겨내 자세를 깎는다. 연격 뒤에는 물을 건너 멀어지므로, 빈틈은 자세를 무너뜨렸을 때뿐. 최종형태의 분신은 자세를 무너뜨리면 함께 움직임을 멈춘다.
 一本、お願いしましょう。焦らず、あなたの間合いで。	One bout, if you please. No hurry — at your own distance.	请赐教一局。不必着急，按你的间合来。	한 판, 부탁드리겠습니다. 서두르지 말고, 당신의 간격으로.
 そこにも、流れがあります。	There is a current there, too.	那里，也有水流。	그곳에도 흐름이 있습니다.
 まだ、追えますか。	Can you still follow?	还追得上吗。	아직, 따라올 수 있습니까.
@@ -678,12 +678,12 @@ JSON 書き出し	Export JSON	导出 JSON	JSON 내보내기
 ナギ	Nagi	凪	나기
 黒冠の剣王	Sword King of the Black Crown	黑冠剑王	흑관의 검왕
 黒曜流・破城	Obsidian Style: Castle Breaker	黑曜流·破城	흑요류·파성
-黒いドレスから重甲冑へ。封じた力が、やがて黒龍へ至る。	From a black dress to heavy plate. The power she sealed away becomes, in time, a black dragon.	从黑色礼裙到重甲。被封印的力量，终将化为黑龙。	검은 드레스에서 중갑주로. 봉인한 힘이 이윽고 흑룡에 이른다.
+黒いドレスから重甲冑へ。封じた力が、やがて黒龍へ至る。	Black dress to heavy plate — and in time, a black dragon.	从黑色礼裙到重甲。被封印的力量，终将化为黑龙。	검은 드레스에서 중갑주로. 봉인한 힘이 이윽고 흑룡에 이른다.
 白灰の廃城	Ruined Castle of White Ash	白灰废城	백회의 폐성
-淡金の髪を下ろし、赤紫を差した黒いドレスで迎える剣王。第二形態では縁の擦れた重い黒甲冑に黒い冠、片肩に外套を掛け、第三形態で黒龍となる。重剣から爪、尾、息吹へ、封じた力を解き放つ。	A sword king who greets you with pale gold hair worn down and a black dress touched with red-violet. In her second form she wears heavy black plate with worn edges, a black crown and a cloak over one shoulder; in her third she becomes a black dragon. From greatsword to claw, tail and breath, she lets loose the power she sealed.	披散着淡金色长发、身着点缀紫红的黑色礼裙迎战的剑王。第二形态身披边缘磨损的沉重黑甲、头戴黑冠、单肩披着斗篷，第三形态化为黑龙。从重剑到爪、尾、吐息，释放被封印的力量。	옅은 금발을 풀어 내리고, 적자색을 곁들인 검은 드레스로 맞이하는 검왕. 제2형태에서는 가장자리가 닳은 무거운 검은 갑주에 검은 관, 한쪽 어깨에 외투를 걸치고, 제3형태에서 흑룡이 된다. 중검에서 발톱, 꼬리, 숨결로, 봉인한 힘을 풀어놓는다.
-剣の形態の隙は、弾いて体勢を崩した時だけ。弾かれても一跳びで離れて構え直す。黒龍は双爪を弾き切ると大きな隙が生まれ、体勢を崩して伏せた胸元へ斬り込める。息吹は赤い扇の横へ抜ける。	In her sword forms the only opening is when a parry breaks her posture. Even parried, she bounds away and resets. The black dragon leaves a big opening when you parry both claws through; break its posture and cut into its chest as it lies down. Slip out to the side of the red fan to avoid its breath.	剑之形态的破绽，只有弹反击破架势的时候。即使被弹开，她也会一跃拉开距离重整架势。黑龙的双爪全部弹开后会出现大破绽，击破架势后可以斩向它伏下的胸口。吐息要从红色扇形的侧面避开。	검의 형태의 빈틈은 튕겨내 자세를 무너뜨렸을 때뿐. 튕겨져도 한 번 뛰어 멀어져 자세를 다시 잡는다. 흑룡은 쌍조를 전부 튕겨내면 큰 빈틈이 생기며, 자세를 무너뜨려 엎드린 가슴께로 베어 들어갈 수 있다. 숨결은 붉은 부채꼴의 옆으로 빠져나간다.
+淡金の髪を下ろし、赤紫を差した黒いドレスで迎える剣王。第二形態では縁の擦れた重い黒甲冑に黒い冠、片肩に外套を掛け、第三形態で黒龍となる。重剣から爪、尾、息吹へ、封じた力を解き放つ。	A sword king in a black dress. Form 2: heavy black plate and a crown. Form 3: a black dragon — claw, tail, breath.	披散着淡金色长发、身着点缀紫红的黑色礼裙迎战的剑王。第二形态身披边缘磨损的沉重黑甲、头戴黑冠、单肩披着斗篷，第三形态化为黑龙。从重剑到爪、尾、吐息，释放被封印的力量。	옅은 금발을 풀어 내리고, 적자색을 곁들인 검은 드레스로 맞이하는 검왕. 제2형태에서는 가장자리가 닳은 무거운 검은 갑주에 검은 관, 한쪽 어깨에 외투를 걸치고, 제3형태에서 흑룡이 된다. 중검에서 발톱, 꼬리, 숨결로, 봉인한 힘을 풀어놓는다.
+剣の形態の隙は、弾いて体勢を崩した時だけ。弾かれても一跳びで離れて構え直す。黒龍は双爪を弾き切ると大きな隙が生まれ、体勢を崩して伏せた胸元へ斬り込める。息吹は赤い扇の横へ抜ける。	Sword forms: she opens only when a parry breaks her posture. Dragon: parry both claws, then cut its chest. Sidestep the red fan.	剑之形态的破绽，只有弹反击破架势的时候。即使被弹开，她也会一跃拉开距离重整架势。黑龙的双爪全部弹开后会出现大破绽，击破架势后可以斩向它伏下的胸口。吐息要从红色扇形的侧面避开。	검의 형태의 빈틈은 튕겨내 자세를 무너뜨렸을 때뿐. 튕겨져도 한 번 뛰어 멀어져 자세를 다시 잡는다. 흑룡은 쌍조를 전부 튕겨내면 큰 빈틈이 생기며, 자세를 무너뜨려 엎드린 가슴께로 베어 들어갈 수 있다. 숨결은 붉은 부채꼴의 옆으로 빠져나간다.
 ……この距離で、いい。始めよう。	…This distance is fine. Let's begin.	……这个距离，就好。开始吧。	…이 거리면, 좋다. 시작하자.
-カグヤ様、ナギは高エネルギーを蓄えています。剣は見た目より遠くまで届きます！	Lady Kaguya, Nagi is storing high energy. Her sword reaches farther than it looks!	辉夜大人，凪积蓄着高能量。她的剑比看起来够得更远！	카구야 님, 나기는 고에너지를 축적하고 있어요. 검은 보이는 것보다 멀리까지 닿아요!
+カグヤ様、ナギは高エネルギーを蓄えています。剣は見た目より遠くまで届きます！	Nagi stores high energy. Her sword reaches farther than it looks!	辉夜大人，凪积蓄着高能量。她的剑比看起来够得更远！	카구야 님, 나기는 고에너지를 축적하고 있어요. 검은 보이는 것보다 멀리까지 닿아요!
 届くよ。	It reaches.	够得到。	닿아.
 次は、後ろ。	Next, behind you.	接下来，是背后。	다음은, 뒤.
 ……いい反応だ。	…Good reaction.	……反应不错。	…좋은 반응이다.
@@ -698,10 +698,10 @@ JSON 書き出し	Export JSON	导出 JSON	JSON 내보내기
 天律・界外	Heaven's Law: Beyond the World	天律·界外	천율·계외
 世界そのものが、敵になる。	The world itself becomes your enemy.	世界本身，将成为敌人。	세계 그 자체가 적이 된다.
 界外の星廊	Star Corridor Beyond the World	界外星廊	계외의 성랑
-天球儀と光環を纏う、時空の支配者。翼から世界へ波動を走らせ、記録した位置への斬撃を凍結し、順序を変えて解放する。転移する本人と、切り裂かれる世界の両方を読む三形態の決戦。	A ruler of spacetime clad in an armillary sphere and rings of light. She sends waves from her wings across the world, freezes cuts at positions she has recorded, and releases them in a different order. A three-form duel in which you read both her as she warps and the world as it is cut apart.	身披天球仪与光环的时空支配者。从翅膀向世界放出波动，冻结对所记录位置的斩击，再改变顺序释放。一场既要读懂瞬移的本人、又要读懂被切开的世界的三形态决战。	천구의와 광환을 두른 시공의 지배자. 날개에서 세계로 파동을 내보내고, 기록한 위치로의 참격을 동결했다가 순서를 바꿔 해방한다. 전이하는 본인과 갈라지는 세계 양쪽을 읽어야 하는 3형태의 결전.
-修羅固定。光の切断線は一撃必殺、翼の波動は3発で敗北。翼の収束を見て波の境界を回避し、転移後の白い閃きは弾く。	Fixed at Asura. The cutting lines of light kill in one hit; three wing waves and you lose. Watch the wings converge and dodge across the wave's edge, and parry the white flash after she warps.	固定为修罗难度。光之切断线一击必杀，翼之波动中三发即败。看准翅膀的收束，闪避穿过波的边界，瞬移后的白色闪光要弹开。	수라 고정. 빛의 절단선은 일격필살, 날개의 파동은 3발에 패배. 날개의 수렴을 보고 파동의 경계를 회피하며, 전이 후의 하얀 섬광은 튕겨낸다.
+天球儀と光環を纏う、時空の支配者。翼から世界へ波動を走らせ、記録した位置への斬撃を凍結し、順序を変えて解放する。転移する本人と、切り裂かれる世界の両方を読む三形態の決戦。	Ruler of spacetime. She sends waves from her wings, freezes cuts in place and frees them out of order. Read her warps and the splitting world.	身披天球仪与光环的时空支配者。从翅膀向世界放出波动，冻结对所记录位置的斩击，再改变顺序释放。一场既要读懂瞬移的本人、又要读懂被切开的世界的三形态决战。	천구의와 광환을 두른 시공의 지배자. 날개에서 세계로 파동을 내보내고, 기록한 위치로의 참격을 동결했다가 순서를 바꿔 해방한다. 전이하는 본인과 갈라지는 세계 양쪽을 읽어야 하는 3형태의 결전.
+修羅固定。光の切断線は一撃必殺、翼の波動は3発で敗北。翼の収束を見て波の境界を回避し、転移後の白い閃きは弾く。	Asura only. Light lines kill in one hit; three wing waves end it. Dodge the wave's edge; parry the white flash after a warp.	固定为修罗难度。光之切断线一击必杀，翼之波动中三发即败。看准翅膀的收束，闪避穿过波的边界，瞬移后的白色闪光要弹开。	수라 고정. 빛의 절단선은 일격필살, 날개의 파동은 3발에 패배. 날개의 수렴을 보고 파동의 경계를 회피하며, 전이 후의 하얀 섬광은 튕겨낸다.
 さあ。あなたの剣で、天の理を越えて。	Now. With your sword, go beyond the law of heaven.	来吧。用你的剑，越过天之理。	자. 당신의 검으로, 하늘의 이치를 넘어서세요.
-カグヤ様、アストレアは時を司ります。体勢を崩しても時を巻き戻されて、ダウンは取れません！	Lady Kaguya, Astraea commands time. Even if you break her posture she rewinds it — you can't put her down!	辉夜大人，阿斯特莱亚掌管时间。即使击破她的架势，时间也会被回卷，无法让她倒地！	카구야 님, 아스트레아는 시간을 관장해요. 자세를 무너뜨려도 시간을 되감아서, 다운시킬 수 없어요!
+カグヤ様、アストレアは時を司ります。体勢を崩しても時を巻き戻されて、ダウンは取れません！	Astraea commands time. Break her posture and she rewinds — she can't be downed!	辉夜大人，阿斯特莱亚掌管时间。即使击破她的架势，时间也会被回卷，无法让她倒地！	카구야 님, 아스트레아는 시간을 관장해요. 자세를 무너뜨려도 시간을 되감아서, 다운시킬 수 없어요!
 その場所は、もう安全ではありません。	That place is no longer safe.	那个地方，已经不安全了。	그곳은 이제 안전하지 않습니다.
 次は、時間の隙間から。	Next, from a gap in time.	接下来，从时间的缝隙。	다음은, 시간의 틈새에서.
 まだ、膝をつかないのですね。	So you still will not kneel.	你还是，不肯屈膝呢。	아직, 무릎을 꿇지 않는군요.
@@ -721,7 +721,7 @@ JSON 書き出し	Export JSON	导出 JSON	JSON 내보내기
 すべて三形態。超越者は修羅固定。	All have three forms. The Transcendent is fixed at Asura.	全部为三形态。超越者固定为修罗难度。	모두 3형태. 초월자는 수라 고정.
 この相手に挑む	Challenge this opponent	挑战这位对手	이 상대에게 도전한다
 剣の記録	Sword Records	剑之记录	검의 기록
-現在の技構成の戦績を難易度別に記録。旧版の記録は端末に保持しています。ミカゲは原作決戦のクリア回数。一時停止中は計測しません。	Results with the current move sets are recorded per difficulty. Records from older versions are kept on this device. Mikage counts clears of the original final battle. Time is not counted while paused.	按难度记录当前招式配置下的战绩。旧版的记录保留在此设备上。御影为原作决战的通关次数。暂停期间不计时。	현재 기술 구성의 전적을 난이도별로 기록. 구버전 기록은 기기에 보존됩니다. 미카게는 원작 결전의 클리어 횟수. 일시정지 중에는 측정하지 않습니다.
+現在の技構成の戦績を難易度別に記録。旧版の記録は端末に保持しています。ミカゲは原作決戦のクリア回数。一時停止中は計測しません。	Records are kept per difficulty. Older records stay on this device. Paused time isn't counted.	按难度记录当前招式配置下的战绩。旧版的记录保留在此设备上。御影为原作决战的通关次数。暂停期间不计时。	현재 기술 구성의 전적을 난이도별로 기록. 구버전 기록은 기기에 보존됩니다. 미카게는 원작 결전의 클리어 횟수. 일시정지 중에는 측정하지 않습니다.
 弾き	Parry	弹反	튕겨내기
 見切り	Read	看破	간파
 もう一度	Again	再来一次	한 번 더
@@ -753,8 +753,8 @@ JSON 書き出し	Export JSON	导出 JSON	JSON 내보내기
 これで	That makes	这样就是	이것으로
 勝。次の一太刀へ。	wins. On to the next cut.	胜。向下一刀迈进。	승. 다음 한 칼로.
 指揮機撃破	Command Unit Destroyed	击破指挥机	지휘기 격파
-自爆蜂です！ 赤い円に突っ込んできます——先に斬るか、円から出て！	Suicide wasps! They dive at the red circle — cut them first or get out of the circle!	是自爆蜂！它们会冲向红圈——先斩掉，或者离开红圈！	자폭벌이에요! 붉은 원으로 돌진해 와요——먼저 베거나 원 밖으로 나가세요!
-重装機の大槌は受けられません！ 赤い円の外へ——槌が埋まった時が好機です！	The heavy unit's hammer can't be blocked! Get outside the red circle — when the hammer is stuck is your chance!	重装机的大锤无法招架！到红圈之外——锤子陷进地里时就是好机会！	중장기의 큰 망치는 막을 수 없어요! 붉은 원 밖으로——망치가 박혔을 때가 기회예요!
+自爆蜂です！ 赤い円に突っ込んできます——先に斬るか、円から出て！	Suicide wasps! They dive at the red circle — cut them first or step out!	是自爆蜂！它们会冲向红圈——先斩掉，或者离开红圈！	자폭벌이에요! 붉은 원으로 돌진해 와요——먼저 베거나 원 밖으로 나가세요!
+重装機の大槌は受けられません！ 赤い円の外へ——槌が埋まった時が好機です！	The heavy's hammer can't be blocked! Leave the red circle — strike when it's stuck!	重装机的大锤无法招架！到红圈之外——锤子陷进地里时就是好机会！	중장기의 큰 망치는 막을 수 없어요! 붉은 원 밖으로——망치가 박혔을 때가 기회예요!
 機動盾兵	Mobile Shield Trooper	机动盾兵	기동 방패병
 盾打ちを弾いて、構えを崩す	Parry the shield bash to break its stance	弹开盾击，破坏其架势	방패 치기를 튕겨내 자세를 무너뜨린다
 狙撃機	Sniper Unit	狙击机	저격기
@@ -767,20 +767,20 @@ JSON 書き出し	Export JSON	导出 JSON	JSON 내보내기
 二太刀目は遅れてくる。二度、弾く	The second cut comes late. Parry twice	第二刀会迟来。弹反两次	두 번째 칼은 늦게 온다. 두 번 튕겨낸다
 結界灯籠	Barrier Lantern	结界灯笼	결계 등롱
 味方を守る結界機。真っ先に壊す	A barrier unit that shields its allies. Break it first	保护友军的结界机。最先破坏它	아군을 지키는 결계기. 가장 먼저 부순다
-忍機が消えます！ 二太刀目は遅れて来ます——光るまで待って、二度弾いて！	The ninja unit vanishes! Its second cut comes late — wait for the flash and parry twice!	忍机消失了！第二刀会迟来——等到发光，弹反两次！	닌자기가 사라져요! 두 번째 칼은 늦게 와요——빛날 때까지 기다렸다가 두 번 튕겨내세요!
-盾は正面からは斬れません！ 盾打ちを弾くか、溜め斬り、でなければ背後へ！	The shield can't be cut from the front! Parry the shield bash, use a charged slash, or get behind it!	盾牌从正面斩不开！弹开盾击，或用蓄力斩，不然就绕到背后！	방패는 정면에서 벨 수 없어요! 방패 치기를 튕겨내거나 모아베기, 아니면 뒤로!
+忍機が消えます！ 二太刀目は遅れて来ます——光るまで待って、二度弾いて！	The ninja vanishes! Its second cut comes late — wait for the flash, parry twice!	忍机消失了！第二刀会迟来——等到发光，弹反两次！	닌자기가 사라져요! 두 번째 칼은 늦게 와요——빛날 때까지 기다렸다가 두 번 튕겨내세요!
+盾は正面からは斬れません！ 盾打ちを弾くか、溜め斬り、でなければ背後へ！	Shields can't be cut head-on! Parry the bash, charge a slash, or get behind!	盾牌从正面斩不开！弹开盾击，或用蓄力斩，不然就绕到背后！	방패는 정면에서 벨 수 없어요! 방패 치기를 튕겨내거나 모아베기, 아니면 뒤로!
 盾崩し	Shield Break	破盾	방패 붕괴
 狙撃機です！ 赤い照準が白く光ったら、弾いて撃ち返せます！	A sniper unit! When the red sight flashes white, you can parry the shot back!	是狙击机！红色准星泛白光时，可以弹反射回去！	저격기예요! 붉은 조준이 하얗게 빛나면 튕겨내 되쏠 수 있어요!
 結界で守られています！ 先に、後ろの灯籠を壊してください！	They're protected by a barrier! Break the lantern behind them first!	它们被结界保护着！请先破坏后面的灯笼！	결계로 보호받고 있어요! 먼저 뒤쪽의 등롱을 부숴 주세요!
 結界消失	Barrier Down	结界消失	결계 소실
-西暦二一九九年。月面帝政〈ルナリア〉は軌道エレベーター〈天ノ柱〉を制圧し、東京を封鎖した。	The year 2199. The Lunar Empire, Lunaria, seized the orbital elevator "Pillar of Heaven" and locked down Tokyo.	西历二一九九年。月面帝政〈露娜利亚〉控制了轨道电梯〈天之柱〉，封锁了东京。	서기 2199년. 월면 제정 〈루나리아〉는 궤도 엘리베이터 〈하늘의 기둥〉을 제압하고 도쿄를 봉쇄했다.
-柱の足元は「城下町」と呼ばれ、近衛剣聖ミカゲとその配下が治めている。機兵が路地を巡り、ネオンだけが昔のまま灯る。	The ground at the pillar's foot is called the "Castle Town", ruled by Imperial Blade Saint Mikage and those under her. Machine soldiers patrol the alleys, and only the neon still glows as it once did.	柱子脚下被称为“城下町”，由近卫剑圣御影及其部下统治。机兵在巷弄间巡逻，只有霓虹灯还像从前一样亮着。	기둥의 발치는 '성하 마을'이라 불리며, 근위 검성 미카게와 그 휘하가 다스리고 있다. 기병이 골목을 돌고, 네온만이 옛날 그대로 켜져 있다.
-——その夜。月から堕ちてきた一振りの光が、封鎖線を斬り裂いた。城代ミカゲの妹、元・第二皇女カグヤである。	— That night, a single blade of light fell from the moon and cut through the lockdown line. It was Kaguya, former Second Princess and younger sister of the castle warden Mikage.	——那一夜，从月亮坠落的一道光，斩开了封锁线。那是城代御影的妹妹、前第二皇女辉夜。	——그날 밤. 달에서 떨어진 한 줄기 빛이 봉쇄선을 베어 갈랐다. 성주 대리 미카게의 여동생, 전 제2황녀 카구야였다.
-夜明け前。城下の関所は三つとも開き、提灯とネオンのあいだに、人の足音が戻りはじめた。	Before dawn. All three checkpoints of the castle town stood open, and between the lanterns and the neon, footsteps began to return.	黎明之前。城下的三道关卡全部打开，在灯笼与霓虹之间，人们的脚步声开始回来了。	동트기 전. 성하의 관문 세 곳이 모두 열리고, 제등과 네온 사이로 사람들의 발소리가 돌아오기 시작했다.
+西暦二一九九年。月面帝政〈ルナリア〉は軌道エレベーター〈天ノ柱〉を制圧し、東京を封鎖した。	2199. The Lunar Empire, Lunaria, seized the orbital elevator — the Pillar of Heaven — and locked down Tokyo.	西历二一九九年。月面帝政〈露娜利亚〉控制了轨道电梯〈天之柱〉，封锁了东京。	서기 2199년. 월면 제정 〈루나리아〉는 궤도 엘리베이터 〈하늘의 기둥〉을 제압하고 도쿄를 봉쇄했다.
+柱の足元は「城下町」と呼ばれ、近衛剣聖ミカゲとその配下が治めている。機兵が路地を巡り、ネオンだけが昔のまま灯る。	The town at its foot is the "Castle Town", ruled by Blade Saint Mikage. Machine soldiers patrol the alleys; only the neon glows as before.	柱子脚下被称为“城下町”，由近卫剑圣御影及其部下统治。机兵在巷弄间巡逻，只有霓虹灯还像从前一样亮着。	기둥의 발치는 '성하 마을'이라 불리며, 근위 검성 미카게와 그 휘하가 다스리고 있다. 기병이 골목을 돌고, 네온만이 옛날 그대로 켜져 있다.
+——その夜。月から堕ちてきた一振りの光が、封鎖線を斬り裂いた。城代ミカゲの妹、元・第二皇女カグヤである。	— That night, a blade of light fell from the moon and cut the lockdown line: Kaguya, former Second Princess, Mikage's younger sister.	——那一夜，从月亮坠落的一道光，斩开了封锁线。那是城代御影的妹妹、前第二皇女辉夜。	——그날 밤. 달에서 떨어진 한 줄기 빛이 봉쇄선을 베어 갈랐다. 성주 대리 미카게의 여동생, 전 제2황녀 카구야였다.
+夜明け前。城下の関所は三つとも開き、提灯とネオンのあいだに、人の足音が戻りはじめた。	Before dawn. All three checkpoints stood open, and footsteps began to return between the lanterns and the neon.	黎明之前。城下的三道关卡全部打开，在灯笼与霓虹之间，人们的脚步声开始回来了。	동트기 전. 성하의 관문 세 곳이 모두 열리고, 제등과 네온 사이로 사람들의 발소리가 돌아오기 시작했다.
 電脳街では銃姫が再戦の点数表を書き直し、提灯街では鬼姫が祝いの樽を開け、紅ノ塔の灯は静かに消えた。	In Electric Town the gun princess rewrote her score sheet for a rematch; on Lantern Street the oni princess opened a cask to celebrate; and the light of the Crimson Tower quietly went out.	在电脑街，铳姬重写了再战的计分表；在灯笼街，鬼姬打开了庆祝的酒桶；红之塔的灯光静静地熄灭了。	전뇌가에서는 총희가 재전의 점수표를 다시 쓰고, 제등 거리에서는 귀희가 축하의 술통을 열었으며, 붉은 탑의 불빛은 조용히 꺼졌다.
-——〈天ノ柱〉の天頂、帝の玉座まで、あと一太刀。月を斬る旅は、まだ終わらない。	— To the zenith of the Pillar of Heaven, to the Emperor's throne: one more cut. The journey to cut down the moon is not over.	——距〈天之柱〉的天顶、帝的宝座，还差一刀。斩月之旅，尚未结束。	——〈하늘의 기둥〉의 천정, 황제의 옥좌까지, 앞으로 한 칼. 달을 베는 여정은 아직 끝나지 않았다.
+——〈天ノ柱〉の天頂、帝の玉座まで、あと一太刀。月を斬る旅は、まだ終わらない。	— One more cut to the Emperor's throne atop the Pillar of Heaven. The journey isn't over.	——距〈天之柱〉的天顶、帝的宝座，还差一刀。斩月之旅，尚未结束。	——〈하늘의 기둥〉의 천정, 황제의 옥좌까지, 앞으로 한 칼. 달을 베는 여정은 아직 끝나지 않았다.
 秋葉原・電脳街	Akihabara · Electric Town	秋叶原·电脑街	아키하바라·전뇌가
-ここが秋葉原……〈天ノ柱〉の城下、一番外側の「電脳街」です。	This is Akihabara… the outermost part of the castle town below the Pillar of Heaven, the "Electric Town".	这里是秋叶原……〈天之柱〉的城下，最外侧的“电脑街”。	여기가 아키하바라… 〈하늘의 기둥〉의 성하, 가장 바깥쪽의 '전뇌가'예요.
+ここが秋葉原……〈天ノ柱〉の城下、一番外側の「電脳街」です。	Akihabara… the outer ring of the castle town: Electric Town.	这里是秋叶原……〈天之柱〉的城下，最外侧的“电脑街”。	여기가 아키하바라… 〈하늘의 기둥〉의 성하, 가장 바깥쪽의 '전뇌가'예요.
 看板だらけね。……ねえイナバ、あの手配書。わたしの耳、あんなに長い？	So many signs. …Hey, Inaba, that wanted poster. Are my ears that long?	到处都是招牌呢。……喂，因幡，那张通缉令。我的耳朵，有那么长吗？	간판투성이네. …있지 이나바, 저 수배서. 내 귀, 저렇게 길어?
 に、似ていると思います……！	I, I think it looks like you…!	我、我觉得挺像的……！	다, 닮았다고 생각해요…!
 ごっこじゃないよ、姫ちゃん。師匠に「通すな」って言われてるの。——だから、遊ぼ？	It's not playing, Princess. Master told me, "Don't let her through." — So, let's play?	才不是游戏呢，公主酱。师父说了“不许放她过去”。——所以，来玩吧？	놀이가 아니야, 공주님. 스승님이 "통과시키지 마"라고 했거든. ——그러니까 놀자?
@@ -788,7 +788,7 @@ JSON 書き出し	Export JSON	导出 JSON	JSON 내보내기
 関所、一つ。——次は浅草。あの人が待っているわね。	One checkpoint down. — Next is Asakusa. She'll be waiting for me.	关卡，过了一个。——接下来是浅草。那个人在等着呢。	관문, 하나. ——다음은 아사쿠사. 그 사람이 기다리고 있겠네.
 電脳街、突破	Electric Town Cleared	电脑街，突破	전뇌가, 돌파
 浅草・提灯街	Asakusa · Lantern Street	浅草·灯笼街	아사쿠사·제등 거리
-浅草、提灯街。帝政の紋を入れた提灯が、通り一面に……。	Asakusa, Lantern Street. Lanterns bearing the Empire's crest, all along the street….	浅草，灯笼街。印着帝政纹章的灯笼，挂满了整条街……。	아사쿠사, 제등 거리. 제정의 문장을 넣은 제등이 거리 가득….
+浅草、提灯街。帝政の紋を入れた提灯が、通り一面に……。	Asakusa, Lantern Street. Imperial crests on every lantern…	浅草，灯笼街。印着帝政纹章的灯笼，挂满了整条街……。	아사쿠사, 제등 거리. 제정의 문장을 넣은 제등이 거리 가득….
 祭りの夜みたい。——主が誰か、灯りを見ればわかるわ。	Like a festival night. — You can tell who rules here by the lights.	像祭典之夜一样。——看灯火就知道这里的主人是谁。	축제의 밤 같네. ——주인이 누구인지, 불빛을 보면 알 수 있어.
 はは、あの泣き虫が言うようになった。——ほな、この金棒、受けてみい！	Haha, that crybaby's learned to talk big. — Then take this iron club!	哈哈，那个爱哭鬼也会说这种话了。——那就接我这根金棒试试！	하하, 그 울보가 말은 잘하게 됐구먼. ——그럼 이 쇠몽둥이, 받아 봐라!
 太鼓の拍子で来ます、白く光る一撃ごとに弾いて！ 赤い円と地割れは外へ、衝撃波は回避でくぐって——連撃の最後を弾けば崩れます！	She comes on the beat of the drum — parry each blow that flashes white! Get out of the red circles and ground cracks, dodge through the shockwaves — parry the last blow of a string and she breaks!	她会按太鼓的节拍攻来，每一击泛白光时都要弹开！红圈和地裂要避到外面，冲击波用闪避穿过去——弹开连击的最后一击她就会崩溃！	북 장단에 맞춰 와요, 하얗게 빛나는 일격마다 튕겨내세요! 붉은 원과 땅 갈라짐은 밖으로, 충격파는 회피로 빠져나가고——연격의 마지막을 튕겨내면 무너져요!
@@ -796,9 +796,9 @@ JSON 書き出し	Export JSON	导出 JSON	JSON 내보내기
 カグヤ様、紅ノ塔はもう見えています。——行きましょう！	Lady Kaguya, the Crimson Tower is already in sight. — Let's go!	辉夜大人，已经能看到红之塔了。——走吧！	카구야 님, 붉은 탑이 벌써 보여요. ——가요!
 提灯街、突破	Lantern Street Cleared	灯笼街，突破	제등 거리, 돌파
 東京タワー・紅ノ塔	Tokyo Tower · The Crimson Tower	东京塔·红之塔	도쿄 타워·붉은 탑
-東京タワー。今は城下を閉ざす結界の炉心、「紅ノ塔」です。	Tokyo Tower. Now it is the core of the barrier that seals the castle town: the "Crimson Tower".	东京塔。现在是封闭城下的结界炉心，“红之塔”。	도쿄 타워. 지금은 성하를 닫는 결계의 노심, '붉은 탑'이에요.
-あの赤い塔を落とせば、〈天ノ柱〉への道が開く。——行くわよ。	Bring down that red tower and the way to the Pillar of Heaven opens. — Let's go.	只要打掉那座红塔，通往〈天之柱〉的路就会打开。——走吧。	저 붉은 탑을 떨어뜨리면 〈하늘의 기둥〉으로 가는 길이 열려. ——가자.
-白く光る急降下と翼の刃は、弾けば撃ち落とせます！ 爪は二度、拍子を変えて来ます。赤い光条は間を走り抜けて！	Its white-flashing dives and wing blades can be parried to knock it down! The claws come twice, on a changed beat. Run through the gaps between the red rays!	泛白光的俯冲和翼刃，弹开就能把它打下来！爪击会来两次，而且节拍不同。红色光条要从间隙中跑过去！	하얗게 빛나는 급강하와 날개 칼날은 튕겨내면 떨어뜨릴 수 있어요! 발톱은 두 번, 박자를 바꿔서 와요. 붉은 빛줄기는 사이를 달려서 빠져나가세요!
+東京タワー。今は城下を閉ざす結界の炉心、「紅ノ塔」です。	Tokyo Tower — now the core of the barrier that seals the town: the "Crimson Tower".	东京塔。现在是封闭城下的结界炉心，“红之塔”。	도쿄 타워. 지금은 성하를 닫는 결계의 노심, '붉은 탑'이에요.
+あの赤い塔を落とせば、〈天ノ柱〉への道が開く。——行くわよ。	Bring down that red tower and the Pillar of Heaven opens. — Let's go.	只要打掉那座红塔，通往〈天之柱〉的路就会打开。——走吧。	저 붉은 탑을 떨어뜨리면 〈하늘의 기둥〉으로 가는 길이 열려. ——가자.
+白く光る急降下と翼の刃は、弾けば撃ち落とせます！ 爪は二度、拍子を変えて来ます。赤い光条は間を走り抜けて！	Parry its white dives and wing blades to knock it down! The claws come twice, off-beat. Run between the red rays!	泛白光的俯冲和翼刃，弹开就能把它打下来！爪击会来两次，而且节拍不同。红色光条要从间隙中跑过去！	하얗게 빛나는 급강하와 날개 칼날은 튕겨내면 떨어뜨릴 수 있어요! 발톱은 두 번, 박자를 바꿔서 와요. 붉은 빛줄기는 사이를 달려서 빠져나가세요!
 結界、消失！ 〈天ノ柱〉への道が開きました！	Barrier down! The way to the Pillar of Heaven is open!	结界，消失！通往〈天之柱〉的路打开了！	결계, 소실! 〈하늘의 기둥〉으로 가는 길이 열렸어요!
 ……待っていて、姉さま。	…Wait for me, Sister.	……等着我，姐姐大人。	…기다려 줘, 언니.
 紅ノ塔、陥落	The Crimson Tower Has Fallen	红之塔，陷落	붉은 탑, 함락
@@ -847,21 +847,21 @@ JSON 書き出し	Export JSON	导出 JSON	JSON 내보내기
 雨の渋谷・第七封鎖区	Shibuya in the Rain · Lockdown Zone 7	雨中的涩谷·第七封锁区	비 내리는 시부야·제7 봉쇄구
 ……これが、地上の雨。悪くないわ。	…So this is rain on the ground. Not bad.	……这就是，地上的雨。不坏呢。	…이것이, 지상의 비. 나쁘지 않네.
 カグヤ様、のんびりしてる場合じゃないです！ 機兵反応、四方から！	Lady Kaguya, this is no time to relax! Machine soldier signals, from all sides!	辉夜大人，现在不是悠闲的时候！机兵反应，来自四面八方！	카구야 님, 한가하게 있을 때가 아니에요! 기병 반응, 사방에서!
-上空に大型反応……多脚戦機です！ 落ちてきます、離れて！	A large signal overhead… a multi-legged war machine! It's coming down — get clear!	上空有大型反应……是多足战机！要掉下来了，快离开！	상공에 대형 반응… 다각 전투기예요! 떨어져요, 떨어지세요!
+上空に大型反応……多脚戦機です！ 落ちてきます、離れて！	Large signal overhead… a walker! It's dropping — get clear!	上空有大型反应……是多足战机！要掉下来了，快离开！	상공에 대형 반응… 다각 전투기예요! 떨어져요, 떨어지세요!
 大きいだけの鉄屑ね。——脚から落とす。	Just a big heap of scrap. — I'll take its legs first.	不过是一堆大铁屑。——先从腿开始砍。	크기만 한 고철이네. ——다리부터 떨어뜨리겠어.
-白く光る脚突きは弾いて！ 刺さって抜けない脚が弱点です。赤い円と光線からは離れて、真下に長居は禁物です！	Parry the leg stabs that flash white! A leg that is stuck and can't pull free is its weak point. Keep away from the red circles and the beams, and don't linger right under it!	泛白光的腿部突刺要弹开！扎进去拔不出来的腿就是弱点。远离红圈和光线，不要在正下方久留！	하얗게 빛나는 다리 찌르기는 튕겨내세요! 박혀서 빠지지 않는 다리가 약점이에요. 붉은 원과 광선에서 떨어지고, 바로 아래에 오래 머무는 건 금물이에요!
+白く光る脚突きは弾いて！ 刺さって抜けない脚が弱点です。赤い円と光線からは離れて、真下に長居は禁物です！	Parry the white leg stabs! A stuck leg is its weak point. Stay out of the red circles and beams — and from under it!	泛白光的腿部突刺要弹开！扎进去拔不出来的腿就是弱点。远离红圈和光线，不要在正下方久留！	하얗게 빛나는 다리 찌르기는 튕겨내세요! 박혀서 빠지지 않는 다리가 약점이에요. 붉은 원과 광선에서 떨어지고, 바로 아래에 오래 머무는 건 금물이에요!
 封鎖線、一つ。——この先が、姉さまの城下町ね。	One lockdown line down. — Beyond here is my sister's castle town.	封锁线，过了一道。——再往前，就是姐姐大人的城下町了。	봉쇄선, 하나. ——이 앞이, 언니의 성하 마을이구나.
-秋葉原、浅草、紅ノ塔……関所を三つ抜けないと、〈天ノ柱〉には入れません！	Akihabara, Asakusa, the Crimson Tower… unless you pass all three checkpoints, you can't enter the Pillar of Heaven!	秋叶原、浅草、红之塔……不通过三道关卡，就进不了〈天之柱〉！	아키하바라, 아사쿠사, 붉은 탑… 관문 세 곳을 지나지 않으면 〈하늘의 기둥〉에는 들어갈 수 없어요!
+秋葉原、浅草、紅ノ塔……関所を三つ抜けないと、〈天ノ柱〉には入れません！	Akihabara, Asakusa, the Crimson Tower… three checkpoints stand before the Pillar of Heaven!	秋叶原、浅草、红之塔……不通过三道关卡，就进不了〈天之柱〉！	아키하바라, 아사쿠사, 붉은 탑… 관문 세 곳을 지나지 않으면 〈하늘의 기둥〉에는 들어갈 수 없어요!
 第七封鎖区、突破	Lockdown Zone 7 Cleared	第七封锁区，突破	제7 봉쇄구, 돌파
 昇降リフト、上昇開始。天頂デッキまで九十秒……迎撃機、来ます！	The lift is going up. Ninety seconds to the zenith deck… interceptors incoming!	升降梯，开始上升。距天顶甲板九十秒……迎击机，来了！	승강 리프트, 상승 개시. 천정 데크까지 90초… 요격기, 와요!
 天頂デッキ	Zenith Deck	天顶甲板	천정 데크
-天頂デッキです。……あれが〈天ノ柱〉の本丸、城代ミカゲの居城——	The zenith deck. …That is the keep of the Pillar of Heaven, the castle of the warden Mikage —	这里是天顶甲板。……那就是〈天之柱〉的本丸，城代御影的居城——	천정 데크예요. …저것이 〈하늘의 기둥〉의 본성, 성주 대리 미카게의 거성——
+天頂デッキです。……あれが〈天ノ柱〉の本丸、城代ミカゲの居城——	The zenith deck. …There: the keep of the Pillar of Heaven, Mikage's castle —	这里是天顶甲板。……那就是〈天之柱〉的本丸，城代御影的居城——	천정 데크예요. …저것이 〈하늘의 기둥〉의 본성, 성주 대리 미카게의 거성——
 ——そこまでよ、カグヤ。	— That's far enough, Kaguya.	——到此为止，辉夜。	——거기까지야, 카구야.
 ……姉さま。城下の関所は、三つとも抜けてきたわ。	…Sister. I've come through all three checkpoints of the castle town.	……姐姐大人。城下的三道关卡，我都过来了。	…언니. 성하의 관문은 세 곳 모두 지나왔어.
 知っている。ヒバナも、ホオズキも、よく務めたわ。——最後の関所は、この私。	I know. Hibana and Hozuki both served well. — The last checkpoint is me.	我知道。火花和鬼灯，都尽职了。——最后一道关卡，就是我。	알고 있어. 히바나도, 호오즈키도 잘해 주었어. ——마지막 관문은, 바로 나.
 その剣が月に届くかどうか。姉の刃で、確かめてあげる。	Whether that sword can reach the moon — let your sister's blade find out.	那把剑能否到达月亮。就让姐姐的刀，来替你确认。	그 검이 달에 닿을지 어떨지. 언니의 칼날로 확인해 줄게.
-剣筋はカグヤ様と同じ流派……！ 姉君の太刀に、連打や早押しは通じません。閃きを見て、一太刀ずつ弾いて！	Her swordsmanship is the same school as yours, Lady Kaguya…! Mashing and early presses won't work on your sister's blade. Watch for the flash and parry cut by cut!	剑路与辉夜大人是同一流派……！对姐姐大人的太刀，连打和抢按都没用。看准闪光，一刀一刀弹开！	검로가 카구야 님과 같은 유파…! 언니분의 태도에는 연타나 미리 누르기가 통하지 않아요. 섬광을 보고 한 칼씩 튕겨내세요!
-溜めに釣られないで——連撃の最後を弾いた時だけ、隙が生まれます！	Don't fall for the wind-ups — an opening appears only when you parry the last cut of a string!	不要被蓄力骗到——只有弹开连击的最后一刀时，才会出现破绽！	모으기에 낚이지 마세요——연격의 마지막을 튕겨냈을 때만 빈틈이 생겨요!
+剣筋はカグヤ様と同じ流派……！ 姉君の太刀に、連打や早押しは通じません。閃きを見て、一太刀ずつ弾いて！	The same school as yours, Lady Kaguya…! Mashing won't work on your sister. Watch the flash; parry cut by cut!	剑路与辉夜大人是同一流派……！对姐姐大人的太刀，连打和抢按都没用。看准闪光，一刀一刀弹开！	검로가 카구야 님과 같은 유파…! 언니분의 태도에는 연타나 미리 누르기가 통하지 않아요. 섬광을 보고 한 칼씩 튕겨내세요!
+溜めに釣られないで——連撃の最後を弾いた時だけ、隙が生まれます！	Ignore the wind-ups — she opens only when you parry the last cut of a string!	不要被蓄力骗到——只有弹开连击的最后一刀时，才会出现破绽！	모으기에 낚이지 마세요——연격의 마지막을 튕겨냈을 때만 빈틈이 생겨요!
 月は、斬り落とされた	The Moon Has Been Cut Down	月亮，已被斩落	달은 베어 떨어졌다
 月読流 奥義	Tsukuyomi Style: Ultimate	月读流 奥义	츠쿠요미류 오의
 朧月・千刃繚乱	Oborozuki: A Thousand Blades in Bloom	胧月·千刃缭乱	오보로즈키·천인요란
@@ -1059,7 +1059,7 @@ J 攻撃 / K 弾き / Space 回避	J attack / K parry / Space dodge	J 攻击 / K
 右クリック	Right click	右键单击	우클릭
 スキップ [TAB]	Skip [TAB]	跳过 [TAB]	건너뛰기 [TAB]
 イナバの特別講習	Inaba's Special Lesson	因幡的特别讲习	이나바의 특별 강습
-カグヤ様、地上での実戦は初めてですよね。出撃の前に、戦い方をひととおり確認しましょう！	Lady Kaguya, this is your first real fight on the ground, isn't it? Before you sortie, let's go over how to fight!	辉夜大人，这是您第一次在地上实战吧。出击之前，先把战斗方法过一遍吧！	카구야 님, 지상에서의 실전은 처음이시죠. 출격 전에 싸우는 법을 한 번 확인해요!
+カグヤ様、地上での実戦は初めてですよね。出撃の前に、戦い方をひととおり確認しましょう！	Lady Kaguya, this is your first fight on the ground. Let's go over the basics!	辉夜大人，这是您第一次在地上实战吧。出击之前，先把战斗方法过一遍吧！	카구야 님, 지상에서의 실전은 처음이시죠. 출격 전에 싸우는 법을 한 번 확인해요!
 移動と視点	Movement and Camera	移动与视角	이동과 시점
 光の柱まで走る。	Run to the pillar of light.	跑到光柱那里。	빛의 기둥까지 달린다.
 視点はマウス（画面をクリックで操作開始・ESCで解除）	Camera: mouse (click the screen to take control, ESC to release)	视角用鼠标（单击画面开始操作，ESC 解除）	시점은 마우스 (화면을 클릭해 조작 시작·ESC로 해제)
@@ -1080,13 +1080,13 @@ J 攻撃 / K 弾き / Space 回避	J attack / K parry / Space dodge	J 攻击 / K
 紙一重回避「月影」	Hair's-Breadth Dodge "Moon Shadow"	千钧一发闪避“月影”	아슬아슬 회피 '월영'
 攻撃が当たる瞬間に回避する。	Dodge at the instant the attack would land.	在攻击命中的瞬间闪避。	공격이 맞는 순간에 회피한다.
 まずは合図に合わせて	First, on the signal	首先，跟着信号来	우선 신호에 맞춰서
-ここからは機兵が斬りかかってきます。当たる寸前で止めますから、合図で回避を！	From here the machine will come at you. I'll stop it just before it lands, so dodge on the signal!	从现在开始机兵会砍过来。我会在命中前一刻让它停下，请跟着信号闪避！	여기서부터는 기병이 베어 와요. 맞기 직전에 멈출 테니, 신호에 회피를!
+ここからは機兵が斬りかかってきます。当たる寸前で止めますから、合図で回避を！	Now the machine attacks. I'll stop it short — dodge on the signal!	从现在开始机兵会砍过来。我会在命中前一刻让它停下，请跟着信号闪避！	여기서부터는 기병이 베어 와요. 맞기 직전에 멈출 테니, 신호에 회피를!
 今だ！ 回避	Now! Dodge	就是现在！闪避	지금! 회피
 それが「月影」です！ 時が遅くなっている間は、斬り放題ですよ。	That is "Moon Shadow"! While time is slowed, cut as much as you like.	这就是“月影”！时间变慢的期间，可以尽情地斩哦。	그것이 '월영'이에요! 시간이 느려진 동안은 마음껏 벨 수 있어요.
 今度は合図なし。	This time, no signal.	这次没有信号。	이번에는 신호 없이.
 敵の武器が光りきって、振り下ろす瞬間に回避	Dodge the instant the enemy's weapon is fully lit and comes down	在敌人的武器亮到最亮、挥下的瞬间闪避	적의 무기가 완전히 빛나고 내려치는 순간에 회피
 完璧です！ もう教えることがありません！	Perfect! I have nothing left to teach you!	完美！我已经没什么可教的了！	완벽해요! 더 가르칠 게 없어요!
-大丈夫、実戦で身体が覚えます。早めに避けるだけでも十分ですよ。	Don't worry, your body will learn it in real fights. Just dodging early is enough, too.	没关系，实战中身体会记住的。只是早点闪避也足够了。	괜찮아요, 실전에서 몸이 기억해요. 일찍 피하기만 해도 충분해요.
+大丈夫、実戦で身体が覚えます。早めに避けるだけでも十分ですよ。	Don't worry — it comes with practice. Dodging early is enough.	没关系，实战中身体会记住的。只是早点闪避也足够了。	괜찮아요, 실전에서 몸이 기억해요. 일찍 피하기만 해도 충분해요.
 押し続けて、敵の攻撃を刃で受け止める	Hold it down to catch the enemy's attack on your blade	持续按住，用刀刃接住敌人的攻击	계속 눌러서 적의 공격을 칼날로 받아낸다
 受けている間は、ほとんど傷を負いません。	While guarding you take almost no damage.	招架期间几乎不会受伤。	받고 있는 동안은 거의 상처를 입지 않아요.
 敵の刃が白く光ったら、受け流しを押す。	When the enemy's blade flashes white, press Parry.	敌人的刀刃泛白光时，按下招架。	적의 칼날이 하얗게 빛나면 받아넘기기를 누른다.
@@ -1100,14 +1100,14 @@ J 攻撃 / K 弾き / Space 回避	J attack / K parry / Space dodge	J 攻击 / K
 難しければ、押し続けて受けるだけでも大丈夫です。	If it's hard, just holding to guard is fine too.	觉得难的话，只是按住招架也没关系。	어려우면 계속 눌러서 받기만 해도 괜찮아요.
 弾丸返し	Bullet Return	弹丸反射	탄환 되돌리기
 弾が届く瞬間に受け流しを押すと、撃った相手へ跳ね返る。	Press Parry at the instant a shot arrives and it bounces back at the shooter.	在子弹到达的瞬间按下招架，它就会反弹回射击者。	탄이 닿는 순간에 받아넘기기를 누르면 쏜 상대에게 튕겨 돌아간다.
-銃兵の弾は、受け流しを押しっぱなしだと「受ける」だけ。届く瞬間に押すと、撃ち返せます！	Hold Parry against a gun trooper's shots and you only "block" them. Press at the instant they arrive and you shoot them back!	铳兵的子弹，一直按住招架只是“接住”而已。在到达的瞬间按，就能射回去！	총병의 탄은 받아넘기기를 계속 누르고 있으면 '받기'만 해요. 닿는 순간에 누르면 되쏠 수 있어요!
+銃兵の弾は、受け流しを押しっぱなしだと「受ける」だけ。届く瞬間に押すと、撃ち返せます！	Holding Parry only blocks shots. Press as they arrive and you send them back!	铳兵的子弹，一直按住招架只是“接住”而已。在到达的瞬间按，就能射回去！	총병의 탄은 받아넘기기를 계속 누르고 있으면 '받기'만 해요. 닿는 순간에 누르면 되쏠 수 있어요!
 押しっぱなしでは返せません。	Holding it down won't return them.	一直按住是弹不回去的。	계속 누르고 있으면 되돌릴 수 없어요.
 一度離して、合図が出たら押す	Let go once, and press when the signal appears	先松开一次，出现信号时再按	한 번 떼고, 신호가 나오면 누른다
-お見事！ 三連射の残りも、構えたまま弾き返せます。	Well done! You can return the rest of the three-shot burst while holding your stance.	漂亮！三连射剩下的子弹，保持架势也能弹回去。	훌륭해요! 3연사의 나머지도 자세를 잡은 채 되튕길 수 있어요.
+お見事！ 三連射の残りも、構えたまま弾き返せます。	Well done! Hold your stance and the rest of the burst comes back too.	漂亮！三连射剩下的子弹，保持架势也能弹回去。	훌륭해요! 3연사의 나머지도 자세를 잡은 채 되튕길 수 있어요.
 今度は合図なし。銃口が光ったら、すぐ押す。	This time, no signal. Press as soon as the muzzle flashes.	这次没有信号。枪口一亮，马上按。	이번에는 신호 없이. 총구가 빛나면 바로 누른다.
 早く構えすぎると、受けるだけになる	Raise your guard too early and you will only block	架得太早，就只会变成接住	너무 일찍 자세를 잡으면 받기만 하게 된다
 完璧です！ 銃兵はもう怖くありませんね。	Perfect! Gun troopers aren't scary anymore, are they?	完美！铳兵已经不可怕了吧。	완벽해요! 총병은 이제 무섭지 않죠.
-「撃たれた瞬間に押す」と覚えておけば大丈夫。弾は斬撃で斬り払うこともできますよ。	Just remember "press the instant they shoot". You can also cut shots down with a slash.	只要记住“被射击的瞬间按下”就没问题。子弹也可以用斩击斩落哦。	'쏜 순간에 누른다'고 기억해 두면 괜찮아요. 탄은 참격으로 베어 낼 수도 있어요.
+「撃たれた瞬間に押す」と覚えておけば大丈夫。弾は斬撃で斬り払うこともできますよ。	Just remember: press the instant they fire. A slash also cuts shots down.	只要记住“被射击的瞬间按下”就没问题。子弹也可以用斩击斩落哦。	'쏜 순간에 누른다'고 기억해 두면 괜찮아요. 탄은 참격으로 베어 낼 수도 있어요.
 敵陣を駆け抜ける突進斬り。	A dashing slash that runs through the enemy line.	穿过敌阵的突进斩。	적진을 꿰뚫는 돌진 베기.
 使ったあとは少しの間、再使用できない	After using it, you can't use it again for a short while	使用后短时间内无法再次使用	사용한 뒤 잠시 동안은 다시 사용할 수 없다
 囲まれたときの切り札です！	It's your trump card when you're surrounded!	这是被包围时的王牌！	포위됐을 때의 비장의 카드예요!
@@ -1117,21 +1117,21 @@ J 攻撃 / K 弾き / Space 回避	J attack / K parry / Space dodge	J 攻击 / K
 訓練完了	Training Complete	训练完成	훈련 완료
 以上です！ いつでも復習に来てくださいね。	That's all! Come back to review any time.	以上就是全部内容！随时欢迎回来复习。	이상이에요! 언제든 복습하러 오세요.
 準備は万全ですね。——来ます、本物の機兵です！	You're fully prepared. — Here they come, real machine soldiers!	准备万全了呢。——来了，是真正的机兵！	준비는 만전이네요. ——와요, 진짜 기병이에요!
-斬撃は連打で五連撃。回避は紙一重で——成功すれば、時が遅くなります。	Mash Slash for a five-hit combo. Dodge by a hair — if you succeed, time slows down.	斩击连打可打出五连击。闪避要千钧一发——成功的话，时间会变慢。	참격은 연타로 5연격. 회피는 아슬아슬하게——성공하면 시간이 느려져요.
-銃兵が来ます。弾は「受け流し」で。当たる瞬間なら、弾き返せます！	Gun troopers are coming. Meet their shots with Parry. At the instant of impact, you can send them back!	铳兵来了。子弹用“招架”应对。在命中的瞬间，就能弹回去！	총병이 와요. 탄은 '받아넘기기'로. 맞는 순간이라면 되튕길 수 있어요!
-機動盾兵！ 盾の正面は斬れません。盾打ちを弾くか、溜め斬りで崩して！	A mobile shield trooper! You can't cut the front of the shield. Parry the shield bash, or break it with a charged slash!	机动盾兵！盾的正面斩不开。弹开盾击，或用蓄力斩击破！	기동 방패병! 방패의 정면은 벨 수 없어요. 방패 치기를 튕겨내거나 모아베기로 무너뜨리세요!
-近衛機〈望月〉！ 正面は固いです。弾いて体勢を崩すか、朧一閃で背後へ！	Imperial guard unit "Mochizuki"! Its front is solid. Parry to break its posture, or get behind it with Hazy Flash!	近卫机〈望月〉！正面很坚固。用弹反击破架势，或用胧一闪绕到背后！	근위기 〈모치즈키〉! 정면은 단단해요. 튕겨내 자세를 무너뜨리거나 농일섬으로 뒤로!
+斬撃は連打で五連撃。回避は紙一重で——成功すれば、時が遅くなります。	Tap Slash for a five-hit combo. Dodge at the last instant and time slows.	斩击连打可打出五连击。闪避要千钧一发——成功的话，时间会变慢。	참격은 연타로 5연격. 회피는 아슬아슬하게——성공하면 시간이 느려져요.
+銃兵が来ます。弾は「受け流し」で。当たる瞬間なら、弾き返せます！	Gun troopers. Parry at the instant of impact to send shots back!	铳兵来了。子弹用“招架”应对。在命中的瞬间，就能弹回去！	총병이 와요. 탄은 '받아넘기기'로. 맞는 순간이라면 되튕길 수 있어요!
+機動盾兵！ 盾の正面は斬れません。盾打ちを弾くか、溜め斬りで崩して！	Shield trooper! The front can't be cut. Parry the bash, or break it with a charged slash!	机动盾兵！盾的正面斩不开。弹开盾击，或用蓄力斩击破！	기동 방패병! 방패의 정면은 벨 수 없어요. 방패 치기를 튕겨내거나 모아베기로 무너뜨리세요!
+近衛機〈望月〉！ 正面は固いです。弾いて体勢を崩すか、朧一閃で背後へ！	Guard unit "Mochizuki"! Solid in front. Parry to break it, or Hazy Flash behind it!	近卫机〈望月〉！正面很坚固。用弹反击破架势，或用胧一闪绕到背后！	근위기 〈모치즈키〉! 정면은 단단해요. 튕겨내 자세를 무너뜨리거나 농일섬으로 뒤로!
 銃兵が多い街です！ 弾は、撃ち返してやりましょう！	This town is full of gun troopers! Let's send their shots right back at them!	这条街铳兵很多！把子弹给他们射回去吧！	총병이 많은 거리예요! 탄은 되쏘아 줘요!
-奥に狙撃機！ 赤い照準が白く光ったら、弾いて撃ち返せます！	A sniper unit at the back! When the red sight flashes white, you can parry the shot back!	后方有狙击机！红色准星泛白光时，可以弹反射回去！	안쪽에 저격기! 붉은 조준이 하얗게 빛나면 튕겨내 되쏠 수 있어요!
+奥に狙撃機！ 赤い照準が白く光ったら、弾いて撃ち返せます！	Sniper at the back! When the red sight flashes white, parry the shot back!	后方有狙击机！红色准星泛白光时，可以弹反射回去！	안쪽에 저격기! 붉은 조준이 하얗게 빛나면 튕겨내 되쏠 수 있어요!
 自爆蜂の群れです！ 四十秒、持ちこたえてください！	A swarm of suicide wasps! Hold out for forty seconds!	是自爆蜂群！请坚持四十秒！	자폭벌 떼예요! 40초, 버텨 주세요!
-旗を背負ったのが指揮機です！ あれを倒せば、敵陣が崩れます！	The one carrying a banner is the command unit! Take it down and the enemy line collapses!	背着旗帜的就是指挥机！打倒它，敌阵就会崩溃！	깃발을 멘 것이 지휘기예요! 저것을 쓰러뜨리면 적진이 무너져요!
-灯籠型の結界機です！ 守られた機兵は斬れません——先に灯籠を！	A lantern-type barrier unit! Shielded machines can't be cut — take the lantern first!	是灯笼型结界机！被保护的机兵斩不动——先打灯笼！	등롱형 결계기예요! 보호받는 기병은 벨 수 없어요——먼저 등롱을!
-重装機！ 赤い大槌は受けられません。避けて、槌が地面に埋まった隙を！	A heavy unit! The red hammer can't be blocked. Dodge it, and strike while the hammer is stuck in the ground!	重装机！红色大锤无法招架。闪避，趁锤子陷进地里的破绽！	중장기! 붉은 큰 망치는 막을 수 없어요. 피하고, 망치가 땅에 박힌 틈을!
+旗を背負ったのが指揮機です！ あれを倒せば、敵陣が崩れます！	The one with the banner commands! Drop it and their line breaks!	背着旗帜的就是指挥机！打倒它，敌阵就会崩溃！	깃발을 멘 것이 지휘기예요! 저것을 쓰러뜨리면 적진이 무너져요!
+灯籠型の結界機です！ 守られた機兵は斬れません——先に灯籠を！	A lantern barrier unit! Shielded machines can't be cut — lantern first!	是灯笼型结界机！被保护的机兵斩不动——先打灯笼！	등롱형 결계기예요! 보호받는 기병은 벨 수 없어요——먼저 등롱을!
+重装機！ 赤い大槌は受けられません。避けて、槌が地面に埋まった隙を！	A heavy! The red hammer can't be blocked. Dodge, then hit while it's stuck!	重装机！红色大锤无法招架。闪避，趁锤子陷进地里的破绽！	중장기! 붉은 큰 망치는 막을 수 없어요. 피하고, 망치가 땅에 박힌 틈을!
 近衛機が混じってます！ 白く光ったら、弾いてください！	Guard units are mixed in! When they flash white, parry!	里面混着近卫机！泛白光时，请弹开！	근위기가 섞여 있어요! 하얗게 빛나면 튕겨내세요!
-結界の中に指揮機……！ 灯籠、盾、それから大物の順です！	A command unit inside the barrier…! Lantern, shields, then the big one, in that order!	结界里有指挥机……！顺序是灯笼、盾、然后是大家伙！	결계 안에 지휘기…! 등롱, 방패, 그다음 큰 놈 순서예요!
+結界の中に指揮機……！ 灯籠、盾、それから大物の順です！	A commander inside the barrier…! Lantern, shields, then the big one!	结界里有指挥机……！顺序是灯笼、盾、然后是大家伙！	결계 안에 지휘기…! 등롱, 방패, 그다음 큰 놈 순서예요!
 塔の守備隊、総出です！ 囲まれないで！	The tower garrison is out in full! Don't get surrounded!	塔的守备队全体出动了！不要被包围！	탑의 수비대, 총출동이에요! 포위당하지 마세요!
 忍機が二機……！ 落ち着いて、一太刀ずつ弾いてください！	Two ninja units…! Stay calm and parry cut by cut!	忍机有两台……！冷静下来，一刀一刀弹开！	닌자기가 2기…! 침착하게, 한 칼씩 튕겨내세요!
-……変です。この結界、外ではなく〈天ノ柱〉の内側を向いています。まるで、誰かを閉じ込める檻みたいに……	…That's odd. This barrier faces not outward but in, toward the inside of the Pillar of Heaven. Like a cage to keep someone in…	……奇怪。这道结界不是朝外，而是朝着〈天之柱〉的内侧。简直就像，关着某个人的牢笼……	…이상해요. 이 결계, 바깥이 아니라 〈하늘의 기둥〉 안쪽을 향하고 있어요. 마치 누군가를 가두는 우리처럼…
+……変です。この結界、外ではなく〈天ノ柱〉の内側を向いています。まるで、誰かを閉じ込める檻みたいに……	…Odd. This barrier faces inward, toward the Pillar. Like a cage to keep someone in…	……奇怪。这道结界不是朝外，而是朝着〈天之柱〉的内侧。简直就像，关着某个人的牢笼……	…이상해요. 이 결계, 바깥이 아니라 〈하늘의 기둥〉 안쪽을 향하고 있어요. 마치 누군가를 가두는 우리처럼…
 ……雲を抜けた。星が近いわね。	…We're through the clouds. The stars are close.	……穿过云层了。星星好近呢。	…구름을 빠져나왔어. 별이 가깝네.
 迎撃の群れです！ リフトが雲の上に出るまで、持ちこたえて！	A swarm of interceptors! Hold out until the lift is above the clouds!	是迎击机群！坚持到升降梯升到云层之上！	요격 떼예요! 리프트가 구름 위로 나올 때까지 버텨 주세요!
 近衛機が二機！ 挟まれないで！	Two guard units! Don't get pinned between them!	近卫机有两台！不要被夹击！	근위기가 2기! 협공당하지 마세요!
@@ -1175,3 +1175,155 @@ J 攻撃 / K 弾き / Space 回避	J attack / K parry / Space dodge	J 攻击 / K
 キャラクター設定を読み込み	Load character settings	读取角色设定	캐릭터 설정 불러오기
 logo:月蝕	ECLIPSE	月蝕	월식
 logo:トーキョー	TOKYO	東京	도쿄
+月蝕トーキョー Alpha	Eclipse Tokyo Alpha	月蚀东京 Alpha	월식 도쿄 Alpha
+ゲームスタート	Start Game	开始游戏	게임 시작
+プレイモード	Play modes	游玩模式	플레이 모드
+ストーリーモード	Story	故事模式	스토리 모드
+無限モード	Endless	无限模式	무한 모드
+無限モード：倒れるまで戦い続ける	Endless: fight until you fall	无限模式：战斗到倒下	무한 모드: 쓰러질 때까지 싸운다
+1 vs 1 モード	1 vs 1	1 vs 1 模式	1 vs 1 모드
+騎士と一騎討ち	Duel a knight	与骑士单挑	기사와 일대일 승부
+髪・瞳・剣・服	Hair, eyes, blade, outfit	发型·瞳色·剑·服装	머리·눈·검·의상
+剣の光	Blade light	剑光	검의 빛
+cu:服	Outfit	服装	의상
+スーツの色	Suit color	战衣颜色	슈트 색
+ドラッグで回せます。触れると、カグヤが応えます。	Drag to turn her. Touch her and she answers.	拖动可以旋转。触碰她，辉夜会回应。	드래그로 돌릴 수 있습니다. 만지면 카구야가 반응합니다.
+これでいい	Done	就这样	이대로 좋아
+顔を見る	Face	看脸	얼굴 보기
+全身を見る	Full body	看全身	전신 보기
+元に戻す	Reset	恢复默认	되돌리기
+期間限定	Seasonal	期间限定	기간 한정
+どこか、変えたいところがあるの？	Something you'd like to change?	有哪里想换一换吗？	어딘가 바꾸고 싶은 곳이 있어?
+cu:流し	Swept	斜刘海	옆으로 넘김
+cu:ぱっつん	Blunt	齐刘海	일자 앞머리
+cu:宵	Dusk	宵	밤
+cu:銀	Silver	银	은
+cu:金	Gold	金	금
+cu:紅	Crimson	红	홍
+cu:水×桃	Aqua × Pink	水蓝×桃	물빛×복숭아
+cu:菫	Violet	堇	제비꽃
+cu:蒼	Blue	苍蓝	푸른빛
+cu:真紅	Scarlet	真红	진홍
+cu:翠	Green	翠	비취
+cu:黒	Black	黑	검정
+cu:紅×蒼	Scarlet × Blue	真红×苍蓝	진홍×푸른빛
+cu:金×菫	Gold × Violet	金×堇	금×제비꽃
+cu:橙	Orange	橙	주황
+cu:白	White	白	하양
+cu:紺	Navy	藏青	감색
+cu:臙脂	Burgundy	胭脂红	연지색
+cu:刻印	Sigil	刻印	각인
+cu:流線	Streamline	流线	유선
+cu:華紋	Blossom	华纹	화문
+cu:チャイナ	Qipao	旗袍	치파오
+cu:波紋	Ripple	波纹	파문
+cu:着物	Kimono	和服	기모노
+cu:弧光	Arclight	弧光	호광
+cu:私服	Casual	便服	사복
+cu:レザー	Leather	皮衣	레더
+cu:トレーニング	Training	训练服	트레이닝
+cu:サンタ	Santa	圣诞装	산타
+っ……後ろから触れるのは、不意打ちよ。	Hey… a touch from behind is an ambush.	呀……从背后碰我，可是偷袭哦。	읏…… 뒤에서 만지는 건 기습이야.
+……そこは、鞘を提げる場所でもないわ。	…That's no place to hang a scabbard, either.	……那里也不是挂刀鞘的地方。	……거긴 칼집을 차는 곳도 아니야.
+背を預けたのは、信じているからよ。……手は引きなさい。	I turned my back because I trust you. …Hands off.	把后背交给你，是因为信任你。……把手拿开。	등을 맡긴 건 믿기 때문이야. ……손은 떼.
+この姿、似合っているかしら。	Does this suit me?	这身打扮，合适吗？	이 모습, 어울릴까?
+もう。——そんなに構ってほしいなら、月を斬りに行きましょう。	Really. — If you want my attention that much, let's go cut the moon.	真是的。——那么想让我理你，就去斩月吧。	정말. ——그렇게 관심받고 싶으면, 달을 베러 가자.
+前髪ひとつで、顔つきも変わるものね。	A fringe alone changes a face.	只是换个刘海，神情就不一样了呢。	앞머리 하나로 인상도 달라지네.
+……どう？ こういうのも、悪くないでしょう。	…Well? Not bad like this, is it?	……怎么样？这样也不坏吧。	……어때? 이런 것도 나쁘지 않지?
+……髪の色ひとつで、気分も変わるものね。	…A new hair color changes the mood.	……只是换个发色，心情也会变呢。	……머리색 하나로 기분도 달라지네.
+どうかしら。月の下で映える？	What do you think? Does it catch the moonlight?	怎么样？在月下好看吗？	어떨까. 달빛 아래서 돋보여?
+目を、よく見て。……そんなに近くなくていいわ。	Look at my eyes. …Not that close.	好好看我的眼睛。……不用凑那么近。	눈을 잘 봐. ……그렇게 가까이는 아니어도 돼.
+この色の瞳も、悪くないでしょう。	This color isn't bad either, is it?	这个颜色的眼睛也不错吧。	이 색의 눈동자도 나쁘지 않지?
+〈朧月〉の光が変わったわ。——斬れ味は、同じよ。	Oborozuki's light has changed. — It cuts the same.	〈胧月〉的光变了。——锋利还是一样。	〈오보로즈키〉의 빛이 바뀌었어. ——베는 맛은 같아.
+いい光。夜の街に、よく通るわ。	A good light. It carries in the night streets.	好光。在夜晚的街上很醒目。	좋은 빛. 밤거리에 잘 통해.
+月鋼は、どの色でも私の鎧よ。	Moonsteel is my armor in any color.	月钢无论什么颜色，都是我的铠甲。	월강은 어떤 색이든 내 갑옷이야.
+動きやすいわ。……見すぎよ。	Easy to move in. …You're staring.	很方便活动。……你看太久了。	움직이기 편해. ……너무 쳐다보잖아.
+線が増えると、少し気恥ずかしいわね。	More lines make me a little self-conscious.	线条多了，有点难为情呢。	선이 늘어나니 조금 쑥스럽네.
+立ち襟は、背筋が伸びるわね。	A standing collar straightens the back.	立领让人挺直腰背呢。	선 깃은 등을 펴게 하네.
+裾が長いと、歩き方まで変わるものね。	A long hem changes how you walk.	下摆一长，连走路的样子都变了。	옷자락이 길면 걸음걸이까지 달라지네.
+帯を締めると、気も締まるわ。	Tying the obi steadies the mind.	系紧腰带，心也跟着收紧。	오비를 조이면 마음도 조여져.
+左前にはしていないわ。……確かめなくていいの。	It's wrapped the right way. …No need to check.	没有穿成左衽。……不用确认。	왼쪽 여밈으로 입지 않았어. ……확인 안 해도 돼.
+背中の線……あなたの目が追う場所、ということ？	The lines on my back… where your eyes go, is that it?	背上的线……是你的目光追着的地方，对吧？	등의 선…… 네 눈이 좇는 곳이라는 거야?
+走ると光が尾を引くわ。悪くないでしょう。	The light trails when I run. Not bad, is it?	跑起来光会拖出尾迹。不错吧。	달리면 빛이 꼬리를 끌어. 나쁘지 않지?
+鍛錬は裏切らないわ。……見物は構わないけれど。	Training never betrays you. …Watch if you like.	锻炼不会背叛人。……想看就看吧。	단련은 배신하지 않아. ……구경은 상관없지만.
+軽いわね、これ。よく動ける。	This is light. I can move well.	这个真轻。活动起来很自如。	가볍네, 이거. 잘 움직일 수 있어.
+普段着よ。……これで月を取り返しに行くの？	Everyday clothes. …Am I taking back the moon in these?	是便服。……要穿这身去夺回月亮吗？	평상복이야. ……이걸로 달을 되찾으러 가는 거야?
+落ち着くわ、この服。	These clothes put me at ease.	这身衣服让人安心。	편안하네, 이 옷.
+風が通るわね、これは。	The wind gets through this one.	这件挺透风的。	바람이 잘 통하네, 이건.
+季節ものよ。……笑ったら斬るわ。	It's seasonal. …Laugh and I'll cut you.	是应季的。……敢笑就斩了你。	계절 한정이야. ……웃으면 벨 거야.
+今だけよ。似合うかどうかは、聞かないで。	Only for now. Don't ask whether it suits me.	只有现在。合不合适，别问。	지금뿐이야. 어울리는지는 묻지 마.
+移動（タッチ：左のスティック）	Move (touch: left stick)	移动（触屏：左侧摇杆）	이동 (터치: 왼쪽 스틱)
+斬る。連打で五連撃、長押しで溜め斬り	Slash. Tap for a five-hit combo; hold to charge.	斩击。连按五连击，长按蓄力斩	베기. 연타로 5연격, 길게 눌러 모아 베기
+受け流し。刃が白く光った瞬間に押すと弾く。赤い予兆は弾けない	Parry. Press as the blade flashes white. Red can't be parried.	招架。刀刃闪白光的瞬间按下即可弹反。红色预兆无法弹反	받아넘기기. 칼날이 하얗게 빛나는 순간 누르면 튕겨낸다. 붉은 예고는 튕겨낼 수 없다
+回避。紙一重で避けると、時が遅くなる	Dodge. A last-instant dodge slows time.	闪避。千钧一发地闪开，时间会变慢	회피. 아슬아슬하게 피하면 시간이 느려진다
+朧一閃：突進して斬る	Hazy Flash: dash through and cut.	胧一闪：突进斩击	농일섬: 돌진해 벤다
+奥義：ゲージが満ちたら	Ultimate: when the gauge is full.	奥义：能量槽蓄满时	오의: 게이지가 가득 차면
+一時停止・戻る	Pause / back	暂停·返回	일시정지·뒤로
+X 斬る A 回避 B 受け流し Y 朧一閃 RB 奥義	X Slash  A Dodge  B Parry  Y Flash  RB Ultimate	X 斩击 A 闪避 B 招架 Y 胧一闪 RB 奥义	X 베기  A 회피  B 받아넘기기  Y 농일섬  RB 오의
+弾いた直後の一太刀は、深く入る	The cut right after a parry bites deeper.	弹反后的第一刀，伤害更深	튕겨낸 직후의 한 칼은 깊게 들어간다
+ストーリー	Story	故事	스토리
+無限	Endless	无限	무한
+キャラクター	Character	角色	캐릭터
+電脳街では紅晶の騎士が剣を鞘に納め、提灯街では水鏡の剣姫が灯籠を川へ流し、紅ノ塔の灯は静かに消えた。	In Electric Town the crimson knight sheathed her sword; on Lantern Street the mirror princess set a lantern on the river; the Crimson Tower went dark.	电脑街上，红晶骑士收剑入鞘；灯笼街上，水镜剑姬将灯笼放入河中；红之塔的灯火悄然熄灭。	전뇌가에서는 홍정의 기사가 검을 칼집에 넣고, 제등 거리에서는 수경의 검희가 등롱을 강에 띄웠으며, 붉은 탑의 불빛은 조용히 꺼졌다.
+……見事です、姫君。関所は、開けましょう。	…Well fought, Princess. The gate is yours.	……漂亮，公主殿下。关卡，为您打开。	……훌륭합니다, 공주님. 관문은 열어 드리지요.
+城代は、柱の上でお待ちです。——その剣を、どうか曇らせぬよう。	The Castellan waits atop the Pillar. — Keep that blade clear.	城代在天柱之上等候。——愿您的剑，永不蒙尘。	성주 대리께서는 기둥 위에서 기다리십니다. ——그 검이 부디 흐려지지 않기를.
+……水面が、静まりました。お見事です、姫様。	…The water is still. Well done, Princess.	……水面，平静了。漂亮，公主。	……수면이 잔잔해졌습니다. 훌륭하십니다, 공주님.
+紅ノ塔の結界は、烏が守っています。——どうか、お気をつけて。	A crow guards the Crimson Tower's barrier. — Take care.	红之塔的结界，由乌鸦守护。——请务必小心。	붉은 탑의 결계는 까마귀가 지키고 있습니다. ——부디 조심하시길.
+そこまでです。電脳街の関所は、この先へは通せません。	That is far enough. None pass the Electric Town gate.	到此为止。电脑街的关卡，不能再往前了。	거기까지입니다. 전뇌가 관문은 이 앞으로 지나갈 수 없습니다.
+……紅晶の騎士、ツバキ。姉さまの盾が、門番をしているの？	…Tsubaki, the Crimson Knight. My sister's shield, on gate duty?	……红晶骑士，椿。姐姐大人的盾，在当守门人？	……홍정의 기사, 츠바키. 언니의 방패가 문지기를 하고 있어?
+城代の命です、姫君。——一太刀を、大切に。参ります。	The Castellan's order, Princess. — Treasure every cut. Here I come.	这是城代的命令，公主殿下。——珍惜每一刀。我来了。	성주 대리의 명입니다, 공주님. ——한 칼을 소중히. 갑니다.
+白い閃きは一太刀ずつ弾いて、体勢を崩して！ 赤い直線は彗星の通り道、横へ外れて——残った紅晶には触れないで！	Parry each white flash to break her stance! Step off the red lines — and don't touch the crystals!	白色闪光要一刀一刀弹开，击溃她的架势！红色直线是彗星的轨道，向旁边闪开——别碰残留的红晶！	흰 섬광은 한 칼씩 튕겨내 자세를 무너뜨리세요! 붉은 직선은 혜성의 길, 옆으로 피하고——남은 홍정에는 닿지 마세요!
+関所、一つ。——次は浅草。水鏡の剣姫が待っているわね。	One gate down. — Next, Asakusa. The mirror princess is waiting.	关卡，过了一个。——接下来是浅草。水镜剑姬在等着呢。	관문, 하나. ——다음은 아사쿠사. 수경의 검희가 기다리고 있겠네.
+ようこそ、提灯街へ。——祭りの灯は、お気に召しましたか。	Welcome to Lantern Street. — Do the festival lights please you?	欢迎来到灯笼街。——祭典的灯火，还合您的心意吗？	제등 거리에 오신 것을 환영합니다. ——축제의 등불은 마음에 드셨습니까.
+シズル。稽古の続きを、しに来たわ。	Shizuru. I've come to finish our lesson.	静流。我来继续我们的修行了。	시즈루. 수련을 이어서 하러 왔어.
+大きくなられましたね、姫様。……一本、お願いしましょう。焦らず、あなたの間合いで。	You have grown, Princess. …One bout, then. No hurry — at your own distance.	您长大了呢，公主。……请赐教一局。不必着急，按您的间合来。	많이 크셨군요, 공주님. ……한 판, 부탁드리겠습니다. 서두르지 말고, 당신의 간격으로.
+速い連撃です、白く閃いた刃を一太刀ずつ弾いて！ 鎧を脱ぐと手数が増えます——分身は、本体の体勢を崩せば一緒に止まります！	Fast strings — parry each white flash! Without her armour she strikes more. Break her stance and her reflections stop too!	是快速连击，把闪白光的刀一刀一刀弹开！脱下铠甲后出手更多——只要击溃本体的架势，分身也会一起停下！	빠른 연격입니다, 희게 번뜩이는 칼날을 한 칼씩 튕겨내세요! 갑옷을 벗으면 수가 늘어납니다——분신은 본체의 자세를 무너뜨리면 함께 멈춥니다!
+……ええ。任せて、シズル。	…Yes. Leave it to me, Shizuru.	……嗯。交给我吧，静流。	……응. 맡겨 둬, 시즈루.
+知っている。ツバキも、シズルも、よく務めたわ。——最後の関所は、この私。	I know. Tsubaki and Shizuru served well. — The last gate is me.	我知道。椿和静流，都尽职了。——最后一道关卡，就是我。	알고 있어. 츠바키도, 시즈루도 잘해 주었어. ——마지막 관문은, 바로 나.
+はじめから	From the start	从头开始	처음부터
+場面を選ぶ	Choose a scene	选择场景	장면 선택
+たどり着いた場面から、もう一度	Replay from any place you have reached	从已到达的场景重新开始	도달한 장면부터 다시
+まだ着いていない場面も選べるようにする	Also open the scenes not reached yet	未到达的场景也可选择	아직 도달하지 않은 장면도 선택 가능
+はじめ	Start	开头	처음
+番人	Keeper	守关者	문지기
+第{n}幕	Act {n}	第{n}幕	제{n}막
+cu:薄め	Faint	淡	옅게
+cu:ふつう	Normal	普通	보통
+cu:濃いめ	Deep	浓	진하게
+cu:なし	None	无	없음
+cu:亜麻	Flaxen	亚麻	아마색
+cu:栗	Chestnut	栗	밤색
+cu:桜	Cherry pink	樱	벚꽃
+cu:藍	Indigo	蓝	쪽빛
+cu:翡翠	Jade	翡翠	비취색
+cu:墨×紅	Ink × Crimson	墨×红	먹×홍
+cu:銀×藤	Silver × Wisteria	银×藤	은×등나무
+cu:琥珀	Amber	琥珀	호박
+cu:茶	Brown	茶	갈색
+cu:桃	Pink	桃	복숭아
+cu:藤	Wisteria	藤	등나무
+cu:水	Aqua	水蓝	물빛
+cu:若葉	Leaf green	嫩叶	연두
+cu:翠×金	Green × Gold	翠×金	비취×금
+……頬が赤い？ 気のせいよ。	…My cheeks are red? You are imagining it.	……脸红了？是你的错觉。	……볼이 빨갛다고? 기분 탓이야.
+顔色ひとつで、印象は変わるものね。	A little colour changes the whole impression, doesn't it.	只是脸色不同，印象就变了呢。	안색 하나로 인상이 달라지는 법이네.
+最初の姿、最初の衣装のまま。原作の最終決戦に、そのまま挑む。	Her first form and her first outfit, unchanged. Face the original final duel exactly as it was.	最初的姿态，最初的装束。原封不动地挑战原作的最终决战。	최초의 모습, 최초의 의상 그대로. 원작의 최종 결전에 그대로 도전한다.
+駆けた跡に、紅い晶が咲く。	Where she has run, crimson crystal blooms.	她奔过之处，绽放红晶。	달려간 자리에 붉은 수정이 핀다.
+薔薇の冠、紅晶の胸甲、儀礼盾と旗を纏う西洋の剣士。その剣が通った跡には、紅い晶が残るという。——薔薇は、散り際がいちばん紅い。	A western swordswoman in a rose crown and a crimson-crystal cuirass, with a ceremonial shield and banner. They say crimson crystal is left wherever her sword has passed. — A rose is reddest as it falls.	头戴蔷薇之冠，身披红晶胸甲、仪礼盾与旗帜的西洋剑士。据说她的剑所过之处，会留下红色的晶体。——蔷薇，凋落之时最为鲜红。	장미 왕관과 홍정의 흉갑, 의례용 방패와 깃발을 두른 서양의 검사. 그 검이 지나간 자리에는 붉은 수정이 남는다고 한다. ——장미는 질 때가 가장 붉다.
+白銀の重甲と極細の剣を纏う、水鏡の騎士。水面に映る剣筋は、数えるたびに増えていく。——鏡に映るのは、ひとりとは限らない。	A knight of the water mirror in heavy silver-white armour, with the thinnest of blades. The sword lines on the water grow every time you count them. — What a mirror shows is not always one.	身披白银重甲、手执极细之剑的水镜骑士。映在水面上的剑路，每数一次便多一道。——镜中所映，未必只有一人。	백은의 중갑과 극세의 검을 두른 수경의 기사. 수면에 비치는 검의 궤적은 셀 때마다 늘어난다. ——거울에 비치는 것이 한 사람뿐이라는 법은 없다.
+静かな剣ほど、重いものを封じている。	The quieter the sword, the heavier what it seals.	剑越是安静，所封之物越是沉重。	고요한 검일수록 무거운 것을 봉하고 있다.
+淡金の髪を下ろし、赤紫を差した黒いドレスで迎える剣王。廃城の玉座に、ただひとり。——彼女がまだ剣しか抜いていないことを、忘れないで。	The sword king who receives you with pale gold hair let down, in a black dress touched with red-violet. Alone on the throne of a ruined castle. — Do not forget that she has drawn nothing but her sword yet.	披散淡金长发，身着点缀紫红的黑色礼裙相迎的剑王。独坐于废城的王座之上。——别忘了，她至今拔出的还只有剑。	옅은 금발을 늘어뜨리고, 적자색을 더한 검은 드레스로 맞이하는 검왕. 폐성의 옥좌에 홀로. ——그녀가 아직 검밖에 뽑지 않았다는 것을 잊지 말 것.
+天球儀と光環を纏う、時空の支配者。彼女の前では、斬撃の順序さえ約束されない。——読むべきは剣ではなく、世界のほう。	A ruler of space and time, wearing an armillary sphere and a halo. Before her, not even the order of the cuts is promised. — What must be read is not the sword but the world.	身披浑天仪与光环的时空支配者。在她面前，连斩击的先后都无从保证。——该读的不是剑，而是世界。	천구의와 광환을 두른 시공의 지배자. 그녀 앞에서는 참격의 순서조차 약속되지 않는다. ——읽어야 할 것은 검이 아니라 세계다.
+一対一 / 基礎能力	One-on-one / base stats	一对一 / 基础能力	1대1 / 기초 능력
+超越者は修羅固定。	The Transcendent is fixed at Asura.	超越者固定为修罗难度。	초월자는 수라 고정.
+原作の決戦	The original duel	原作的决战	원작의 결전
+白い閃きは弾ける。赤い予兆は、避けるしかない。	A white flash can be parried. A red warning can only be dodged.	白色闪光可以弹反。红色预兆只能闪避。	흰 섬광은 튕겨낼 수 있다. 붉은 예고는 피할 수밖에 없다.
+cu:普通	Normal	普通	보통
+第二形態 · ボーナスステージ	Second Form · Bonus Stage	第二形态 · 奖励关	제2형태 · 보너스 스테이지
+最終形態 · ラストステージ	Final Form · Last Stage	最终形态 · 最终关	최종형태 · 라스트 스테이지
+第二形態 · 鬼火	Second Form · Oni Fire	第二形态 · 鬼火	제2형태 · 도깨비불
+最終形態 · 鬼神	Final Form · Oni God	最终形态 · 鬼神	최종형태 · 귀신
+ボーナスステージ	Bonus Stage	奖励关	보너스 스테이지
+ラストステージ	Last Stage	最终关	라스트 스테이지
+鬼火	Oni Fire	鬼火	도깨비불
+鬼神	Oni God	鬼神	귀신

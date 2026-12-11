@@ -6,7 +6,7 @@
 import { shown } from './hud.js';
 
 // topmost first — the same order the stylesheet stacks them in
-const LAYERS = ['p-how', 'p-opt', 'p-pause', 'p-shop', 'p-gift', 'p-boon', 'p-endless', 'p-over', 'p-result', 'duel-records', 'duel-result', 'duel-select', 'skirmish-result', 'skirmish-select', 'viewerui', 'title'];
+const LAYERS = ['p-how', 'p-opt', 'p-story', 'p-pause', 'p-shop', 'p-gift', 'p-boon', 'p-endless', 'p-over', 'p-result', 'duel-records', 'duel-result', 'duel-select', 'skirmish-result', 'skirmish-select', 'viewerui', 'title'];
 const DIRS = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0], KeyW: [0, -1], KeyS: [0, 1], KeyA: [-1, 0], KeyD: [1, 0] };
 const OK = { Enter: 1, NumpadEnter: 1, Space: 1 };      // (not J: the key most hammered in a fight must not take a boon when its panel comes up)
 
@@ -48,7 +48,7 @@ export class UiNav {
   first(layer, list) {
     const a = document.activeElement;
     if (a && list.includes(a)) return a;
-    return list.find((b) => b.matches('.boon, .sortie')) || list.find((b) => b.matches('.mbtn')) || list[0] || null;
+    return list.find((b) => b.matches('.boon, .sortie, .st-go')) || list.find((b) => b.matches('.mbtn')) || list[0] || null;
   }
   current(layer, list) {
     if (this.cur && list.includes(this.cur)) return this.cur;

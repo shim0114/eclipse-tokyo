@@ -1,7 +1,15 @@
 // 月蝕トーキョー — boot, main loop, shared game services.
+import { DuelForms } from './game/duel_forms.js';
 import { DEFAULT_LOOK, START_LOOK, LOOK_PRESETS, SKINS, randomLook, normalizeOutfit, selectOutfitLook, migrateLookV11, outfitColourway, selectOutfitColourway } from './char/palettes.js';
 import { GU, TOON_AUX } from './char/toon.js';
-import { initI18n, setLang, getLang, LANGS, t as tr } from './core/i18n.js';
+import { ensureModelArt, modelArtStep, modelArtCount, studioShot, keyVisualStep, keyVisualsLeft } from './world/model_art.js';
+import { URBAN, paintUrbanLive, setUrbanPhoto } from './world/urban_art.js';
+import { trunkOf } from './char/rival_atelier.js';
+import { frameBodyGeometry } from './char/frame_suit.js';
+import { heroineBodyGeometry } from './char/heroine_body.js';
+import { RIVAL_SHAPE, setNewFigure } from './char/rival_costumes.js';
+import { HibanaModel, HozukiModel } from './char/boss_models.js';
+import { initI18n, setLang, getLang, onLang, LANGS, t as tr } from './core/i18n.js';
 import { setDynamic, BODY_MODE } from './char/body_mode.js';
 import { SelfShadow } from './char/selfshadow.js';
 const _auxHid = [];
@@ -13,6 +21,7 @@ import { Hud, showPanel, shown, $ } from './game/hud.js';
 import { UiNav } from './game/uinav.js';
 import { Lobby } from './game/lobby.js';
 import { CharacterStudio } from './game/character_studio.js';
+import { loadSel, Custom, lookOf, DEFAULT_SEL } from './game/custom.js';
 import { DuelMode } from './game/duels.js';
 import { SkirmishMode } from './game/skirmish.js';
 import { GameCamera } from './game/camera.js';
@@ -58,7 +67,7 @@ function progress(p, text) { const l = $('loading'); l.style.setProperty('--p', 
 
 async function boot(hot) {
   progress(0.05, '月光を集めています…');
-  try { await Promise.race([Promise.all([document.fonts.load('400 40px "Zen Antique"'), document.fonts.load('700 40px "Zen Kaku Gothic New"'), document.fonts.load('600 20px "Chakra Petch"'), document.fonts.load('400 40px "Yuji Boku"')]), sleep(2200)]); } catch (e) { /* fonts optional */ }
+  try { await Promise.race([Promise.all([document.fonts.load('400 40px "Zen Antique"'), document.fonts.load('700 40px "Zen Kaku Gothic New"'), document.fonts.load('600 20px "Chakra Petch"'), document.fonts.load('400 40px "Dela Gothic One"'), document.fonts.load('700 20px "Chakra Petch"'), document.fonts.load('400 40px "Yuji Boku"')]), sleep(2200)]); } catch (e) { /* fonts optional */ }
   let renderer;
   try { renderer = new THREE.WebGLRenderer({ antialias: false, alpha: false, stencil: true, powerPreference: 'high-performance' }); } catch (e) { $('load-t').textContent = 'この端末ではWebGLを開始できませんでした。別のブラウザでお試しください。'; return; }
   const isTouch = matchMedia('(pointer: coarse)').matches;
@@ -84,7 +93,7 @@ async function boot(hot) {
   if (isTouch) G.input.touch = true;
   G.cam = new GameCamera(G.camera);
   resize();
-  window.addEventListener('resize', resize);
+  window.addEventListener('resize', resize); window.addEventListener('resize', () => G.fitModes && G.fitModes());
   await sleep(30);
   progress(0.2, '東京を封鎖しています…');
   G.flow = new Flow(G);
@@ -108,6 +117,8 @@ async function boot(hot) {
   G.skirmish = new SkirmishMode(G);
   G.lobby = new Lobby(G);
   G.studio = new CharacterStudio(G);
+  G.custom = new Custom(G, store);
+  G.custom.onClose = () => showModes(true);
   wireUI();
   renderPortraits();
   // compile shaders with one hidden frame
@@ -165,7 +176,18 @@ const DIFFS = {
 G.setDiff = (k) => { const d = DIFFS[k] || DIFFS.normal; G.diff = Object.assign({}, d, { name: DIFFS[k] ? k : 'normal' }); };
 G.setDiff(store.get('diff', 'normal'));
 // progress: the act she last reached is remembered, and the title offers to go on from there
-G.saveAct = (n) => { store.set('act', n >= 2 && n <= 5 ? n : 1); };
+G.saveAct = (n) => { store.set('act', n >= 2 && n <= 5 ? n : 1); G.markProg('reach', n); };
+// How far the story has been taken, ever: reach — the furthest act entered; boss — the furthest act whose keeper was met;
+// clear — the furthest act won. (The act to go on from, above, goes back to 1 after the ending; this never goes back.)
+// The story's chooser offers every place this covers. An older save had only the act to go on from: what lies before it counts.
+G.prog = (() => {
+  const p = Object.assign({ reach: 1, boss: 0, clear: 0 }, store.get('prog', {})), a = +store.get('act', 1) || 1;
+  for (const k of ['reach', 'boss', 'clear']) p[k] = Math.max(0, Math.min(5, p[k] | 0));
+  p.reach = Math.max(1, p.reach, a); p.boss = Math.max(p.boss, a - 1); p.clear = Math.max(p.clear, a - 1);
+  return p;
+})();
+G.markProg = (k, n) => { n |= 0; if (G.mode || !(n >= 1 && n <= 5) || G.prog[k] >= n) return; G.prog[k] = n; if (k !== 'reach') G.prog.reach = Math.max(G.prog.reach, n); if (k === 'clear') G.prog.boss = Math.max(G.prog.boss, n); store.set('prog', G.prog); };
+G.sceneOpen = (act, from) => !!store.get('skip', false) || (from === 'boss' ? act <= G.prog.boss : act <= G.prog.reach);
 G.refreshTitle = () => {
   const a = +store.get('act', 1), cont = a >= 2 && a <= 5;
   G.resumeAct = cont ? a : 0;
@@ -180,16 +202,27 @@ G.eyeKey = store.get('eyeSize', 0); if (!EYE_SIZES[G.eyeKey]) G.eyeKey = 0;
 G.eyeSize = EYE_SIZES[G.eyeKey];
 G.setEyeSize = (k) => { if (!EYE_SIZES[k]) return; G.eyeKey = k; G.eyeSize = EYE_SIZES[k]; store.set('eyeSize', k); if (G.player) G.player.h.setEyeSize(G.eyeSize[0], G.eyeSize[1]); };
 // the player's chosen look (customiser); a new player starts in START_LOOK (palettes.js), and 「初期の姿に戻す」 puts it back
-G.look = store.get('look', null) || { ...START_LOOK };
-// Retired player garments migrate without replacing colours or body edits.
-if (store.get('lookV', 0) < 6) { G.look = migrateLookV11(G.look); store.set('look', G.look); }
-const savedOutfit = normalizeOutfit(G.look.outfit);
-if (G.look.outfit !== savedOutfit) { G.look = { ...G.look, outfit: savedOutfit }; store.set('look', G.look); }
-store.set('lookV', 6);
+// (Alpha: her look is what キャラクター調整 holds — game/custom.js; the first game's wardrobe and studio are not offered)
+G.sel = loadSel(store);
+G.look = lookOf(G.sel);
 G.dynamic = store.get('dynamic', true) !== false;
 G.setDynamic = (on) => { G.dynamic = !!on; store.set('dynamic', G.dynamic); setDynamic(G.dynamic); document.body.classList.toggle('dyn-off', !G.dynamic); };
 document.body.classList.toggle('dyn-off', !G.dynamic);
 G.t = tr; G.setLang = setLang; G.getLang = getLang; G.bodyMode = BODY_MODE;
+G.lab = { trunkOf, frameBodyGeometry, heroineBodyGeometry, RIVAL_SHAPE, setNewFigure, ensureModelArt, modelArtCount, studioShot, URBAN, paintUrbanLive, setUrbanPhoto, keyVisualsLeft,
+  keyVisuals() { let k, n = 0; while ((k = keyVisualStep(G))) { n++; if (G.stage && G.stage.kvRefresh) G.stage.kvRefresh(k); } return n; },
+  // one of Mikage's two retainers stands where Kaguya stands in the lobby, to be looked at ('hibana' | 'hozuki' | nothing: she leaves)
+  retainer(kind, clip, yaw = 0) {
+    if (this.ret) { if (this.ret.forms) this.ret.forms.dispose(); this.ret.dispose(); this.ret = null; this.retTick = null; }
+    G.player.h.setVisible(!kind); if (G.companion) G.companion.setVisible(!kind);
+    if (!kind) return null;
+    const m = this.ret = new (kind === 'hozuki' ? HozukiModel : HibanaModel)(G.scene, { faceRes: 1024, lite: this.retLite, shape: this.retShape }), pos = G.player.pos.clone();      // (to compare — retLite: true / false forces the coarse or the full build; retShape: another build, e.g. { thigh: 0.8 })
+    m.anim.play(clip || (kind === 'hozuki' ? 'hzStand' : 'hbEasy'), { blend: 0, force: true });
+    this.retTick = (dt) => { G.player.h.setVisible(false); if (G.companion) G.companion.setVisible(false); m.place(pos, G.player.yaw + yaw); m.pose(dt); m.h.update(dt, pos.y); if (m.forms) m.forms.update(dt); };
+    return m;
+  },
+  // her later forms, on the one standing there (0 | 1 | 2)
+  retForm(n) { const m = this.ret; if (!m) return -1; if (!m.forms) m.forms = new DuelForms({ h: m.h, m, G, pos: G.player.pos, alive: true }, m instanceof HozukiModel ? 'oni' : 'neon'); m.forms.setPhase(n); return m.forms.phase; } };      // (measuring and comparing, from the console and the headless checks)
 G.setJiggle = (v) => { G.jiggle = v; store.set('jiggle', v); if (G.player) G.player.h.jiggleGain = v; for (const e of G.enemies) if (e.h && e.h.jiggles) e.h.jiggleGain = v; };
 G.hitStop = (d) => { G.hitStopT = Math.max(G.hitStopT, d); };
 G.slowMo = (scale, dur) => { G.slowScale = scale; G.slowT = dur; };
@@ -320,6 +353,7 @@ function frame(now) {
   if (G.worldFreeze) dt = 0;
   G.time += dt; G.dt = dt;
   GU.uTime.value = G.rawTime;
+  if (G.state !== frame.st) { frame.st = G.state; document.body.classList.toggle('playing', G.state === 'play'); }      // (the page knows when a fight is on: the top-right bar makes room for the pause button)
   // flow / scripted events use unscaled time
   if (G.duels) G.duels.update(raw);
   if (G.skirmish) G.skirmish.update(raw);
@@ -334,6 +368,7 @@ function frame(now) {
     if (G.state === 'play') G.dir.update(dt);
     G.meta.update(raw);
     if (G.state === 'title' && G.lobby) G.lobby.update(raw);
+    if (G.custom && G.custom.on) G.custom.update(raw);
     for (let i = G.enemies.length - 1; i >= 0; i--) {
       const e = G.enemies[i];
       e.update(dt);
@@ -361,6 +396,7 @@ function frame(now) {
   G.pxScale = post.h / (2 * Math.tan(G.camera.fov * Math.PI / 360));
   G.vfx.update(frozen ? raw * 0.3 : (G.worldFreeze ? raw : dt), G.time, G.camera, G.stage ? G.stage.groundY : 0, G.pxScale);
   G.hud.update(raw, G.camera, G.w, G.h);
+  if (G.lab.retTick) G.lab.retTick(dt);
   if (G.audio.frame) G.audio.frame(G, raw);   // adaptive audio reads the game state once a frame (stage, fight, boss phase, slow motion)
   G.hud.target(G.state === 'play' ? G.curTarget : null, G.camera, G.w, G.h);
   // post fx decay
@@ -437,12 +473,14 @@ function render(raw) {
 const _selfC = new THREE.Vector3();
 // post.js portrait: 0 — her (and her companion) out of the picture; 1 — only them in it; 2 — as it was
 const _pfHid = [];
-let _pfC = true;
+let _pfC = true, _pfH = true;
 function portraitSplit(k) {
   const h = G.player.h, c = G.companion;
-  if (k === 0) { h.setVisible(false); if (c && c.group) { _pfC = c.group.visible; c.group.visible = false; } return; }
+  // (she is put back as she WAS: the focus takes a second to fade when the lobby is left, and while it faded this used to
+  //  show her again on a screen that had just hidden her — she stood behind the knight on the 1 vs 1 page)
+  if (k === 0) { _pfH = h.group.visible; h.setVisible(false); if (c && c.group) { _pfC = c.group.visible; c.group.visible = false; } return; }
   if (k === 1) {
-    h.setVisible(true); if (c && c.group) c.group.visible = _pfC;
+    h.setVisible(_pfH); if (c && c.group) c.group.visible = _pfC;
     const keep = new Set([h.group]); for (const s of h.softs) keep.add(s.mesh); if (c && c.group) keep.add(c.group);
     for (const o of G.scene.children) if (o.visible && !keep.has(o)) { o.visible = false; _pfHid.push(o); }
     return;
@@ -466,8 +504,10 @@ function togglePause(force, why) {
 }
 // Esc / P / the pad's start button: whatever lies on top closes; with nothing open, the fight pauses
 function uiBack() {
+  if (!$('tb-lang-menu').classList.contains('hidden')) { $('tb-lang-menu').classList.add('hidden'); return; }
+  if (G.custom && G.custom.on) { G.custom.close(); return; }
   if (G.studio && G.studio.isOpen) { G.studio.close(); return; }
-  for (const id of ['p-how', 'p-opt']) if (shown(id)) { showPanel(id, false); G.audio.sfx('ui'); return; }
+  for (const id of ['p-how', 'p-opt', 'p-story']) if (shown(id)) { showPanel(id, false); G.audio.sfx('ui'); return; }
   if (shown('p-gift')) { showPanel('p-gift', false); return; }
   if (G.state === 'title' && $('title').classList.contains('bare')) { G.lobby.bare(false); return; }
   if (shown('p-shop')) { G.meta.closeShop(); G.audio.sfx('ui'); return; }
@@ -477,6 +517,27 @@ function uiBack() {
   if (G.state === 'viewer') { G.flow.closeViewer(); G.audio.sfx('ui'); return; }
   if (G.state === 'play') togglePause(true);
 }
+// the lobby's four buttons (they stand there from the moment the lobby opens: no button comes before them)
+function showModes(on) {
+  $('lb-modes').classList.toggle('hidden', !on);
+  $('title').classList.toggle('modes', on);
+  if (on && G.fitModes) G.fitModes();
+}
+// The last guard of those four: no label is ever cut short. Where a label — in the language now showing — is wider than its
+// button leaves it, all four are set smaller together; where a small line does not fit, the small lines are left out.
+function fitModes() {
+  // (a14: the deck's rows are of different sizes, so each row is fitted by itself — the two tiles together, to stay a pair)
+  const row = $('lb-modes'), T = $('title'); if (!row || row.classList.contains('hidden') || T.classList.contains('hidden')) return;
+  for (const group of [['.md.main'], ['.md.tile'], ['.md.dress']]) {
+    const btns = [...row.querySelectorAll(group[0])]; if (!btns.length) continue;
+    const labels = btns.map((b) => b.querySelector('span')), subs = btns.map((b) => b.querySelector('small')).filter(Boolean);
+    for (const b of btns) b.classList.remove('nosub'); for (const l of labels) l.style.fontSize = '';
+    if (subs.some((m) => m.offsetParent && m.scrollWidth > m.clientWidth + 0.5)) for (const b of btns) b.classList.add('nosub');
+    let k = 1; for (const l of labels) if (l.scrollWidth > l.clientWidth + 0.5) k = Math.min(k, l.clientWidth / l.scrollWidth);
+    if (k < 1) { const f = parseFloat(getComputedStyle(labels[0]).fontSize) * k * 0.98; for (const l of labels) l.style.fontSize = f.toFixed(1) + 'px'; }
+  }
+}
+let fitT = 0; G.fitModes = () => { clearTimeout(fitT); fitT = setTimeout(fitModes, 70); };      // (after the page has put the words in their language)
 function chips(el, items, cur, onPick) {
   el.innerHTML = '';
   for (const [k, label] of items) { const b = document.createElement('button'); b.className = 'chip' + (k === cur ? ' on' : ''); b.textContent = label; b.addEventListener('click', () => { onPick(k); if (b.isConnected) { for (const c of el.children) c.classList.remove('on'); b.classList.add('on'); } G.audio.sfx('ui'); }); el.appendChild(b); }
@@ -484,10 +545,10 @@ function chips(el, items, cur, onPick) {
 function wireUI() {
   const A = G.audio;
   const click = (id, fn) => $(id).addEventListener('click', (e) => { A.init(); A.sfx('uiOk'); fn(e); });
-  click('m-start', () => G.flow.startGame(G.resumeAct || 1));
+  click('m-char', () => G.custom.open());
+  click('m-start', () => openStory());
   click('m-duels', () => G.duels.open());
   click('m-skirmish', () => G.skirmish.open());
-  click('m-new', () => { store.set('act', 1); G.refreshTitle(); G.flow.startGame(1); });
   click('m-tut', () => G.flow.startTraining());
   click('m-viewer', () => G.flow.openViewer());
   click('m-studio', () => G.studio.open());
@@ -495,30 +556,34 @@ function wireUI() {
   click('m-how', () => showPanel('p-how', true));
   click('m-opt', () => openOptions());
   click('pz-opt', () => openOptions());
-  // scene skip: immediate from the title; mid-game it asks for a second press because the current run is dropped
-  // scene skip: any act, or straight to its keeper. Mid-game it asks for a second press (the current fight is thrown away).
-  let armT = 0, armed = null;
-  const NOTE = '好きな幕から始められます。「ボス」は各幕の番人との戦いから。';
-  const JUMPS = [[1, '', '渋谷'], [1, 'boss', '渋谷ボス'], [2, '', '秋葉原'], [2, 'boss', 'ヒバナ'], [3, '', '浅草'], [3, 'boss', 'ホオズキ'], [4, '', '東京タワー'], [4, 'boss', '八咫烏'], [5, '', '天ノ柱'], [5, 'boss', 'ミカゲ']];
-  const disarm = () => { clearTimeout(armT); armT = 0; if (armed) { armed.classList.remove('arm'); armed.textContent = armed.dataset.label; armed = null; } $('opt-note').classList.remove('warn'); $('opt-note').textContent = NOTE; };
-  function openOptions() { disarm(); showPanel('p-opt', true); }
-  for (const [act, from, label] of JUMPS) {
-    if (!DISTRICTS_READY && act >= 2 && act <= 4) continue;
-    const b = document.createElement('button'); b.className = 'chip'; b.textContent = label; b.dataset.label = label;
-    b.addEventListener('click', () => {
-      A.init(); A.sfx('uiOk');
-      if (G.state === 'play' && armed !== b) {
-        disarm(); armed = b; b.classList.add('arm'); b.textContent = 'もう一度押す';
-        $('opt-note').classList.add('warn'); $('opt-note').textContent = 'いまの戦いの進行は破棄されます。';
-        armT = setTimeout(disarm, 4000);
-        return;
+  function openOptions() { $('opt-note').classList.remove('warn'); $('opt-note').textContent = ''; showPanel('p-opt', true); }
+  // ストーリー: the lobby's first button opens this. From the start, from where it was left, or from any place already reached
+  // (each act, and its keeper once she has been met). 場面スキップ — it used to stand in the options — opens the places not
+  // reached yet as well.
+  const SCENES = [[1, '渋谷', '土蜘蛛'], [2, '秋葉原', 'ヒバナ'], [3, '浅草', 'ホオズキ'], [4, '東京タワー', '八咫烏'], [5, '天ノ柱', 'ミカゲ']];
+  function drawStory() {
+    const cont = G.resumeAct >= 2, box = $('st-scenes'), P = G.prog; box.innerHTML = '';
+    $('st-cont').classList.toggle('hidden', !cont); $('st-new').classList.toggle('sub', cont); $('st-main').classList.toggle('one', !cont);
+    if (cont) $('st-cont-s').textContent = `第${G.resumeAct}幕「${SCENES[G.resumeAct - 1][1]}」の続きから`;
+    for (const [act, name, keeper] of SCENES) {
+      if (!DISTRICTS_READY && act >= 2 && act <= 4) continue;
+      const row = document.createElement('div'); row.className = 'row';
+      const head = document.createElement('span'); head.innerHTML = `<span>第${act}幕</span><b></b>`; head.querySelector('b').textContent = name;
+      const cs = document.createElement('span'); cs.className = 'chips';
+      for (const from of ['', 'boss']) {
+        const b = document.createElement('button'); b.className = 'chip' + (from ? (act <= P.clear ? ' done' : '') : ''); b.disabled = !G.sceneOpen(act, from);
+        b.textContent = from ? (act <= P.boss ? keeper : '番人') : 'はじめ';      // (a keeper not met yet keeps her name)
+        b.addEventListener('click', () => { A.init(); A.sfx('uiOk'); showPanel('p-story', false); G.flow.jumpTo(act, from || undefined); });
+        cs.appendChild(b);
       }
-      disarm();
-      if (G.paused) togglePause(false);
-      G.flow.jumpTo(act, from || undefined);
-    });
-    $('opt-jump').appendChild(b);
+      row.append(head, cs); box.appendChild(row);
+    }
+    chips($('st-skip'), [[false, 'OFF'], [true, 'ON']], !!store.get('skip', false), (v) => { store.set('skip', !!v); drawStory(); });
   }
+  function openStory() { drawStory(); showPanel('p-story', true); }
+  click('st-cont', () => { showPanel('p-story', false); G.flow.startGame(G.resumeAct || 1); });
+  click('st-new', () => { showPanel('p-story', false); store.set('act', 1); G.refreshTitle(); G.flow.startGame(1); });
+  G.openStory = openStory;
   document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => { showPanel(b.dataset.close, false); A.sfx('ui'); }));
   click('btn-pause', () => togglePause(true));
   click('pz-resume', () => togglePause(false));
@@ -619,8 +684,16 @@ function wireUI() {
   // Dynamic Mode: off holds the soft parts still and draws every character with the same modest build (for footage)
   const drawDyn = () => { chips($('dyn-chips'), [[true, 'ON'], [false, 'OFF']], G.dynamic, (v) => { G.setDynamic(v); drawDyn(); }); $('jig-row').classList.toggle('off', !G.dynamic); };
   drawDyn();
-  const drawLang = () => chips($('lang-chips'), LANGS, getLang(), (l) => { setLang(l); drawLang(); });
-  drawLang();
+  // the language: in the options, and always at the top right of the screen
+  const langMenu = $('tb-lang-menu'), langName = () => (LANGS.find((x) => x[0] === getLang()) || LANGS[0])[1];
+  const drawLang = () => {
+    chips($('lang-chips'), LANGS, getLang(), (l) => { setLang(l); drawLang(); });
+    $('tb-lang-t').textContent = langName(); langMenu.textContent = '';
+    for (const [k, label] of LANGS) { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; if (k === getLang()) b.className = 'on'; b.addEventListener('click', () => { A.init(); A.sfx('ui'); setLang(k); langMenu.classList.add('hidden'); drawLang(); if (G.lobby && G.state === 'title') G.lobby.draw(); }); langMenu.appendChild(b); }
+  };
+  drawLang(); onLang(() => { $('tb-lang-t').textContent = langName(); for (const b of langMenu.children) b.classList.toggle('on', b.textContent === langName()); if (G.fitModes) G.fitModes(); });
+  $('tb-lang').addEventListener('click', (e) => { A.init(); A.sfx('ui'); langMenu.classList.toggle('hidden'); e.stopPropagation(); });
+  window.addEventListener('pointerdown', (e) => { if (!langMenu.classList.contains('hidden') && !e.target.closest('.tb-lang')) langMenu.classList.add('hidden'); }, true);
   G.nav = new UiNav(G, uiBack);
   G.input.canLock = () => G.state === 'play' && !G.paused && !modalOpen();
   // (her own way out of the pointer lock — Esc — is a pause; the game giving the pointer back for a panel is not: input.js)
@@ -769,6 +842,47 @@ G.dbgSheet = (h, o = {}) => {
   ctx.putImageData(img, 0, 0);
   return [W, H];
 };
+// One character alone, lit as in a portrait, on a clear ground: the photograph a poster is made from (world/model_art.js).
+// o: { w, h, fov, dist, yaw (degrees round from her front), pitch, ty (height of what the camera looks at, above her feet),
+//      tx (the same, sideways), light (what of the portrait light to change: dir, col, shade, rim, rimDir, rim2, rim2Dir) }
+G.modelShot = (h, o = {}) => {
+  const r = G.renderer, W = o.w || 384, H = o.h || 512, rt = new THREE.WebGLRenderTarget(W, H, { format: THREE.RGBAFormat, stencilBuffer: true }), buf = new Uint8Array(W * H * 4);
+  const cam = new THREE.PerspectiveCamera(o.fov || 24, W / H, .05, 80), tgt = new THREE.Vector3(), q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0);
+  h.group.updateMatrixWorld(true);
+  const base = h.group.position, ya = h.group.rotation.y + (o.yaw || 0) * Math.PI / 180, pitch = o.pitch || 0, d = o.dist || 1.9, cp = Math.cos(pitch);
+  const keep = new Set([h.group]); for (const s of h.softs || []) if (s && s.mesh) keep.add(s.mesh);
+  const hid = []; for (const ob of G.scene.children) if (ob.visible && !keep.has(ob)) { ob.visible = false; hid.push(ob); }
+  const target = r.getRenderTarget(), clear = r.getClearColor(new THREE.Color()), alpha = r.getClearAlpha(), fog = GU.uFogDensity.value, ok = GU.uOutlineK.value, selfOn = GU.uSelfOn.value, shA = GU.uShadowAlpha.value;
+  const spec = { light: Object.assign({ dir: [-.35, .72, .6], col: [1.0, .98, .97], shade: [.7, .66, .82], rim: [.5, .45, .7], rimDir: [-.8, .25, -.55], rim2: [.35, .5, .7], rim2Dir: [.9, .15, -.4], blade: [0, 0, 0], bladeInt: 0 }, o.light) };
+  let undo = () => {};
+  try {
+    tgt.set(base.x + Math.cos(ya) * (o.tx || 0), base.y + (o.ty ?? 1.4), base.z - Math.sin(ya) * (o.tx || 0));
+    cam.position.set(tgt.x + Math.sin(ya) * cp * d, tgt.y + Math.sin(pitch) * d, tgt.z + Math.cos(ya) * cp * d); cam.lookAt(tgt); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
+    undo = portraitLight(spec, GU, tgt, q.setFromAxisAngle(Y, ya)); h.syncFaceLight?.();
+    GU.uSelfOn.value = 0; GU.uShadowAlpha.value = 0; GU.uFogDensity.value = 0; GU.uOutlineK.value = Math.min(1, Math.max(.5, Math.tan(cam.fov * Math.PI / 360) / .394));
+    r.setRenderTarget(rt); r.setClearColor(0x000000, 0); r.clear(true, true, true); r.render(G.scene, cam);
+    r.readRenderTargetPixels(rt, 0, 0, W, H, buf);
+  } finally {
+    undo(); r.setRenderTarget(target); r.setClearColor(clear, alpha); GU.uFogDensity.value = fog; GU.uOutlineK.value = ok; GU.uSelfOn.value = selfOn; GU.uShadowAlpha.value = shA;
+    for (const ob of hid) ob.visible = true; rt.dispose();
+  }
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const ctx = cv.getContext('2d'), img = ctx.createImageData(W, H), row = W * 4;
+  for (let y = 0; y < H; y++) img.data.set(buf.subarray((H - 1 - y) * row, (H - y) * row), y * row);
+  ctx.putImageData(img, 0, 0); return cv;
+};
+// While the prologue is being read or the first ward's result card is up — nothing on the screen is moving — the faces for
+// the next ward's boards are photographed, one every so often, so that ward's loading screen has little left to do.
+// And while the first page or the lobby is up, the photographs for 渋谷's own boards (its key visuals) are taken the same
+// way, one at a time with a breath between; each board that carries one is painted again as its photograph comes.
+let kvTick = 0;
+setInterval(() => {
+  if (G.paused) return;
+  if (G.state === 'title' && G.stage && G.stage.kvRefresh && keyVisualsLeft(G)) { if (++kvTick > 2 && kvTick % 2) { const k = keyVisualStep(G); if (k) G.stage.kvRefresh(k); } return; }
+  if (G.mode || (G.act | 0) > 1) return;
+  const up = (id) => { const e = $(id); return e && !e.classList.contains('hidden'); };
+  if (up('prologue') || up('p-result')) modelArtStep(G);
+}, 320);
 G.togglePause = togglePause; G.uiBack = uiBack; G.modalOpen = modalOpen;
 G.cutinCamera = (cam) => cutinCamera(G.player.h, cam, ULT_PORTRAIT);
 // the cut-in is over (or was cut short): the world is drawn again and her hair and sleeves get back their own wind

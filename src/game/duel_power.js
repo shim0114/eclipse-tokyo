@@ -29,7 +29,7 @@ const ASTRAL_MOVES = [
   { name: 'timeFold', w: (t) => .55 + .6 * t.evasive, cd: 7 },
   { name: 'meridian', w: (t) => .4 + .8 * t.distant, phase: 1, cd: 8 },
   { name: 'starfall', w: (t) => .4 + 1.3 * t.evasive + .4 * t.turtle, cd: 7, say: (t) => t.evasive > .5 && '避けた先も、私の時間です。' },
-  { name: 'heldStars', w: (t) => .3 + 1.5 * t.distant, far: 3, cd: 7, say: (t) => t.distant > .6 && '距離は、意味を持ちません。' },
+  // (heldStars — 天律・時留めの星 — is no longer chosen: no knight of the duels throws orbs now. The method stays, unused.)
   { name: 'blinkAssault', w: (t) => .5 + 1.0 * t.turtle + .6 * t.aggressive, cd: 4, say: (t) => t.turtle > .6 && '守りの外から、参ります。' },
   { name: 'judgementStance', w: (t) => .3 + 1.6 * t.aggressive, near: 7, cd: 9, say: (t) => t.aggressive > .55 && 'その一太刀、裁きましょう。' },
 ];
@@ -425,8 +425,9 @@ export class MeasuredArt {
   }
   // ---- thrown things: each aimed when it leaves her hand, arrivals at least .55 s apart, every one parryable and returnable.
   // list: [{ at, side (0 = from her, ±1 = from a flank), speed, damage, charge }]
-  volleyStart(list, label, recovery = 1.3, color = 0xff6f9a, back = 26) {
-    this.begin('volley', label); const b = this.b, a = this.active; a.age = 0; a.end = 0; a.recovery = recovery;
+  // chase: the throws are only her way in — when the last one is on its way she comes after it (the swords are the duel)
+  volleyStart(list, label, recovery = 1.3, color = 0xff6f9a, back = 26, chase = false) {
+    this.begin('volley', label); const b = this.b, a = this.active; a.age = 0; a.end = 0; a.recovery = recovery; a.chase = chase; a.last = 0;
     b.set(this.prefix + 'Volley'); this.play(this.windClip || 'charge', .75, .1);
     let arrival = 0;
     for (const q of list) {
@@ -449,12 +450,13 @@ export class MeasuredArt {
         this.play(q.side ? this.windClip || 'charge' : (q.clip || 'a2'), .9, .08);
         a.end = Math.max(a.end, a.age + delay + flight + .35);
       });
-      a.end = Math.max(a.end, q.at + .6);
+      a.end = Math.max(a.end, q.at + .6); a.last = Math.max(a.last, q.at);
     }
     this.dangerUntil = Math.max(this.dangerUntil, this.clock + a.end + 1.5);
   }
   updateVolley(dt) {
     const a = this.active, b = this.b; a.age += dt; b.turn(b.dirP(), 6, dt); b.vel.multiplyScalar(.8);
+    if (a.chase && a.age >= a.last + .3 && typeof this.stepIn === 'function' && b.alive) { const p = b.G.player; if (Math.hypot(p.pos.x - b.pos.x, p.pos.z - b.pos.z) > 3.2) { this.active = null; this.stepIn(); return true; } }
     if (a.age >= a.end) { this.active = null; this.settle(a.recovery); }
     return true;
   }

@@ -42,8 +42,11 @@ export const MOE_ADS = [
     girl: { hair: { st: 'pony', c: [18, 78, 56], tip: [40, 90, 66], bang: 'clump' }, eye: { c: [150, 60, 42], shape: 'round' }, fit: 'hoodie', c1: [160, 48, 34], c2: [0, 0, 96], acc: ['goggles'], expr: 'open', tilt: 0.06, hand: 'peace' } },
   { id: 'vt', kind: 'vtuber', title: '月詠みらい', sub: '歌枠 今夜21時から！', lat: 'MIRAI TSUKUYOMI', badge: 'LIVE', bg: 'night', pal: [188, 80, 46], pal2: [320, 84, 66],
     girl: { hair: { st: 'buns', c: [196, 72, 62], tip: [280, 70, 74], bang: 'hime' }, eye: { c: [322, 80, 60], shape: 'round' }, fit: 'tech', c1: [230, 30, 18], c2: [186, 90, 60], acc: ['headset'], expr: 'wink', tilt: -0.09, hand: 'none' } },
-  { id: 'hibana', kind: 'guard', title: '電脳街の守護者 ヒバナ', sub: '近衛銃姫、見参！', lat: 'IMPERIAL GUNNER HIBANA', badge: '統制区域', bg: 'burst', pal: [48, 96, 56], pal2: [188, 86, 52],
+  // (Alpha) the cat-eared girl in yellow no longer keeps the ward — the knight Tsubaki does — but the town kept her on its boards: its ambassador now
+  { id: 'hibana', kind: 'guard', title: '電脳街アンバサダー ヒバナ', sub: 'ようこそ、電脳街へ！', lat: 'DENNO-GAI AMBASSADOR HIBANA', badge: '公式', bg: 'burst', pal: [48, 96, 56], pal2: [188, 86, 52],
     girl: { hair: { st: 'twin', c: [46, 92, 64], tip: [186, 84, 62], bang: 'swept' }, eye: { c: [176, 70, 46], shape: 'tsuri' }, fit: 'tech', c1: [230, 24, 14], c2: [48, 96, 56], acc: ['catset'], expr: 'wink', tilt: 0.08, hand: 'peace' } },
+  { id: 'tsubaki', kind: 'guard', title: '電脳街の守護者 ツバキ', sub: '紅晶の騎士、ここに。', lat: 'KNIGHT OF THE CRIMSON CRYSTAL', badge: '統制区域', bg: 'burst', pal: [350, 78, 44], pal2: [344, 96, 70],
+    girl: { hair: { st: 'long', c: [356, 64, 44], tip: [6, 78, 60], bang: 'swept' }, eye: { c: [350, 60, 48], shape: 'tsuri' }, fit: 'tech', c1: [330, 50, 16], c2: [344, 96, 70], acc: ['crown'], expr: 'smile', tilt: 0.05, hand: 'none' } },
   { id: 'karaoke', kind: 'shop', title: 'カラオケ うたうさぎ', sub: '学割・深夜フリータイム', lat: 'UTA USAGI KARAOKE', badge: '24H', bg: 'dots', pal: [12, 86, 60], pal2: [52, 96, 62],
     girl: { hair: { st: 'side', c: [332, 60, 48], tip: [350, 80, 66], bang: 'clump' }, eye: { c: [270, 60, 54], shape: 'tare' }, fit: 'idol', c1: [14, 84, 58], c2: [0, 0, 100], acc: ['bow'], expr: 'open', tilt: 0.09, hand: 'mic' } },
   { id: 'pc', kind: 'shop', title: 'パーツの月光電子', sub: '自作PC・ジャンク・電子部品', lat: 'GEKKO DENSHI', badge: 'B1〜6F', bg: 'stripe', pal: [204, 86, 48], pal2: [0, 0, 98],
@@ -572,7 +575,16 @@ function drawHand(ctx, G, lw) {
   }
 }
 
+// (Alpha) Where a figure of the game's own make has been photographed for this board (model_art.js), the photograph stands
+// where the drawn girl would: its head is set on her head (the picture says where its head is: .headY, the middle of the
+// head down the picture, and .head, the head's share of its height) — so every layout made for the drawing holds.
+export function setMoeModels(art) { for (const ad of MOE_ADS) ad.girl.model = (art && art[ad.id]) || null; }      // (one figure to one ad: no face is on two different boards)
 function drawGirl(ctx, G, t, px) {
+  if (G.model) {
+    const cv = G.model, k = 2.5 / (cv.height * (cv.head || 0.47));
+    ctx.save(); ctx.rotate((G.tilt || 0) * 0.5); ctx.drawImage(cv, -cv.width / 2 * k, -cv.height * (cv.headY || 0.35) * k, cv.width * k, cv.height * k); ctx.restore();
+    return;
+  }
   // px = pixels per unit: keeps the line weight sensible at any size
   const lw = clamp(1.6 / px + 0.028, 0.03, 0.07), line = col(INK);
   const blink = t > 0 && (t % 4.2) < 0.13;

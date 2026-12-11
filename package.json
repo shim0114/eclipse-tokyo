@@ -1,6 +1,6 @@
 {
   "name": "eclipse-tokyo",
-  "version": "12.19.0",
+  "version": "13.0.0-alpha.15",
   "private": true,
   "description": "Eclipse Tokyo (月蝕トーキョー): a 3D sword-action game in one HTML file. three.js r128, every model, texture, motion and sound made in code.",
   "license": "UNLICENSED",

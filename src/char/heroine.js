@@ -3,16 +3,19 @@ import { Rig, humanoidDef, bodyShape, deformBodyPoint } from './rig.js';
 import { GU, makeToonSet, applyToonSet, solidSurf } from './toon.js';
 import { buildHeroineBody, buildCivilianSkirt, prepareBodyMorph, applyBodyMorph } from './heroine_body.js';
 import { buildWafukuSkirt, buildWafukuSoft } from './heroine_wafuku.js';
+import { buildFrameSkirt, buildFrameLeatherLayers } from './frame_wear.js';
+import { buildChinaPanels } from './china_wear.js';
 import { buildSantaWear, santaHatGeometry, SANTA_GLSL } from './heroine_santa.js';
 import { buildSuitBody, SUIT_SHOULDER } from './suit_body.js';
 import { buildSuitGear } from './suit_gear.js';
-import { buildClassicBody, isClassicOutfit } from './classic_body.js';
+import { buildFrameBody, FRAME_SHOULDER } from './frame_suit.js';
+import { buildClassicBody, isClassicOutfit, buildLunaRenewBody, LUNA_STYLE } from './classic_body.js';
 import { buildClassicGear, buildClassicHeadset } from './classic_gear.js';
 import { buildClassicCape } from './classic_cape.js';
 import { isRivalCostume, buildRivalBody, buildRivalLayers, addRivalOrnaments } from './rival_costumes.js';
 import { buildRivalHair } from './rival_hair.js';
 import { buildLeatherBody, buildLeatherLayers } from './leather_outfit.js';
-import { buildHeroineHead, buildHeroineHairCap, headGroup, HEAD_SCALE, HAIR_COLORS, hairStyle, rivalPortrait } from './heroine_head.js';
+import { buildHeroineHead, buildHeroineHairCap, headGroup, HEAD_SCALE, HAIR_COLORS, hairStyle, hairCapPoint, rivalPortrait } from './heroine_head.js';
 import { FACE, FACE_DEF, EYES, MOUTHS } from './face_tex.js';
 import { PAL_KAGUYA } from './palettes.js';
 import { DEFAULT_LOOK, normalizeOutfit } from './palettes.js';
@@ -32,21 +35,33 @@ const _fq = new THREE.Quaternion(), _fm = new THREE.Matrix4(), _av = new THREE.V
 const HAIR_STRAND_SURF = HAIR_COLORS + /* glsl */`
 Surf surface(vec3 p, vec3 N){
   gSelf = 0.6; Surf s; s.skin = 0.0; s.spec = 0.0; s.gloss = 20.0; s.emis = vec3(0.0); s.rim = 1.0; s.shadow = 0.0;
-  float t = vData.x, inner = vData.y, ac = vData.w;
-  float streak = vnoise(vec2(ac * 3.5 + p.x * 40.0, t * 2.5));
-  float fine = vnoise(vec2(ac * 17.0 + p.x * 190.0, t * 1.6));
-  vec3 base = C_HAIR * (0.78 + 0.36 * streak + 0.2 * (fine - 0.5));
+  // (vData.w: where across the lock, -1..1 — and, where the strands are numbered (soft.js strandId), four times its number added)
+  float sid = floor((vData.w + 2.0) / 4.0), ac = vData.w - 4.0 * sid;
+  float t = vData.x, inner = vData.y;
+  float h1 = hash11(sid * 1.71 + 3.0), h2 = hash11(sid * 2.93 + 11.0);
+  vec3 base = C_HAIR * mix(1.0, 0.955 + 0.07 * h1, smoothstep(0.02, 0.22, t));      // lock by lock a shade apart, and clean within each (at its root, where it comes out of the head, of the head's own tone)
   float tip = smoothstep(0.68, 1.0, t);
   vec3 tipCol = mix(C_HAIR_IN, C_HAIR_IN2, smoothstep(0.86, 1.0, t)) * 0.8;      // (a shade under the colour itself: lit and bloomed at full strength the ends read as a pink tassel at her hip)
   base = mix(base, tipCol, tip * 0.72);
   vec3 innerCol = mix(C_HAIR_IN * 0.8, C_HAIR_IN2, t);
   float inn = inner * smoothstep(0.04, 0.25, t);
   base = mix(base, innerCol, inn);
-  // A soft longitudinal sheen follows the normal; dark hair remains dark under the lobby key.
-  vec3 hv = normalize(normalize(cameraPosition - vW) + uLightDir);
-  float sheen = pow(max(0.0, dot(normalize(N * vec3(1.0, 0.24, 1.0)), hv)), 14.0);
-  float ribbon = 0.48 + 0.52 * pow(0.5 + 0.5 * cos(ac * 7.0 + t * 2.0), 3.0);
-  base = mix(base, C_HAIR_HI, sheen * ribbon * 0.19 * uHairSilk);
+  hairTones(base);
+  // The light on long hair: a band across it where it leaves the head and turns down the back, cut like the ring on the
+  // crown — each lock takes it at its own height and length, and it slides with the eye.
+  vec3 Vh = normalize(cameraPosition - vW);
+  // (the same strokes as on the crown, one or two to a lock, where the hair has left the head and turns down the back)
+  float t0 = 0.40 + 0.04 * h1 - Vh.y * 0.04, mid = 1.0 - abs(ac);
+  float band = hairStroke(sid * 1.7 + ac * 0.46 + 0.5 + h2, (t0 - t) * 0.62, 1.35) * (1.0 - inner) * step(0.12, h2);
+  float lit = smoothstep(-0.25, 0.3, dot(N, uLightDir)), facing = smoothstep(0.05, 0.45, dot(N, Vh));
+  float fair = smoothstep(0.06, 0.55, dot(C_HAIR, vec3(0.3, 0.5, 0.2)));
+  base = mix(base, C_HAIR_HI, band * mix(0.6, 0.9, fair) * (0.35 + 0.65 * lit) * (0.25 + 0.75 * facing) * uHairSilk);
+  float across = smoothstep(0.02, 0.3, mid);
+  // a second, softer one lower down, where the hair rounds over the back
+  float t1 = 0.66 + 0.08 * h2 - Vh.y * 0.05;
+  float soft = exp(-pow((t - t1) / (0.05 + 0.03 * h1), 2.0)) * across * (1.0 - inner);
+  base = mix(base, C_HAIR_HI, soft * 0.22 * lit * facing * uHairSilk);
+  s.shadow = 0.25 * band;
   s.base = base;
   s.emis = base * (tip * 0.07 + inn * 0.18) * mix(1.0, 0.15, uHairSilk);
   return s;
@@ -238,7 +253,8 @@ export class Heroine {
     const portraitStyle = this.portrait || this.look.hair;
     const leather = this.look.outfit === 'leather';
     this.classic = isClassicOutfit(this.look.outfit);
-    const luna = this.luna = this.look.outfit === 'luna' || this.look.outfit === 'lunaClassic';
+    const frame = this.frame = this.look.outfit === 'frame';      // 月鋼・改: the suit alone — no cape, no plates (frame_suit.js)
+    const luna = this.luna = this.look.outfit === 'luna' || this.look.outfit === 'lunaClassic' || frame;
     this.rig = new Rig(humanoidDef({ soft: true, shoulderW: luna ? SUIT_SHOULDER : 0.15 }));      // both lunar cuts share the same narrow shoulder rig
     const rig = this.rig;
     this.group = new THREE.Group();
@@ -248,29 +264,39 @@ export class Heroine {
     const wafuku = this.wafuku = this.look.outfit === 'kimono' || this.look.outfit === 'qipao';
     const santa = this.santa = this.look.outfit === 'santa';
     // (the rabbit ears belong to the lunar frames: no civilian outfit shows them — _accessories — so they never meet the hat)
-    this.santaHat = santa && !opt.mask;
+    // (on the new figure the three sets of clothes are styles of the frame: 4 私服 · 5 レザー · 6 サンタ — frame_suit.js, frame_wear.js)
+    const wear = frame ? (pal.suitStyle | 0) : 0;
+    // 月鋼 on the new figure (a14): the restored suit's relief, materials, hard parts and tails, on the frame's sculpt
+    const lunaRe = this.lunaRe = frame && wear === LUNA_STYLE;
+    if (lunaRe) this.classic = true;
+    this.santaHat = (santa || wear === 6) && !opt.mask;
     rig.headScale = rival ? 1.035 : luna ? LUNA_HEAD : this.look.outfit === 'knit' || leather || wafuku || santa ? 1.035 : HEAD_SCALE;
-    const body = rival ? buildRivalBody(rig, pal, this.costume, lite) : leather ? buildLeatherBody(rig, pal, lite) : this.classic ? buildClassicBody(rig, pal, this.look.outfit, lite) : luna ? buildSuitBody(rig, pal, lite) : buildHeroineBody(rig, pal, this.look.outfit, lite);
+    const body = rival ? buildRivalBody(rig, pal, this.costume, lite) : lunaRe ? buildLunaRenewBody(rig, pal, lite) : frame ? buildFrameBody(rig, pal, lite) : leather ? buildLeatherBody(rig, pal, lite) : this.classic ? buildClassicBody(rig, pal, this.look.outfit, lite) : luna ? buildSuitBody(rig, pal, lite) : buildHeroineBody(rig, pal, this.look.outfit, lite);
     this.body = body;
     this.group.add(body.mesh);
     this._ownGeo = [body.mesh.geometry];
     this.bodyMorphs = [prepareBodyMorph(body.mesh)];
     this.head = buildHeroineHead(rig, pal, opt.faceRes || 1024, portraitStyle, lite, opt.faceEdge || 2048);
-    this.hairCap = buildHeroineHairCap(rig, pal, { ahoge: !this.portrait && !opt.mask && this.look.hair !== 'silk' && !this.santaHat, face: this.head.set.uniforms, browThru: opt.mask ? 0 : this.look.hair === 'silk' ? 0.32 : 0.6, style: portraitStyle, lite });
+    this.hairCap = buildHeroineHairCap(rig, pal, { ahoge: !this.portrait && !opt.mask && !hairStyle(this.look.hair).silk && !this.santaHat, face: this.head.set.uniforms, browThru: opt.mask ? 0 : hairStyle(this.look.hair).blunt ? 0.44 : hairStyle(this.look.hair).silk ? 0.32 : 0.6, style: portraitStyle, lite });
     this.sets = [body.set, this.head.set, this.hairCap.set];
+    if (frame) this.head.set.uniforms.uEyeSize.value.set(0.9, 0.85);      // 月鋼・改: eyes a size smaller on the face — an adult's proportions
     if (this.look.outfit === 'knit' || wafuku || santa) {
       this.skirt = santa ? buildSantaWear(rig, pal, body.mesh.geometry) : wafuku ? buildWafukuSkirt(rig, pal, this.look.outfit) : buildCivilianSkirt(rig, pal);
       this.group.add(this.skirt.mesh); this.sets.push(this.skirt.set); this._ownGeo.push(this.skirt.geometry);
       this.bodyMorphs.push(prepareBodyMorph(this.skirt.mesh));
+    } else if (wear === 4 || wear === 6) {
+      this.skirt = wear === 6 ? buildSantaWear(rig, pal, body.mesh.geometry, FRAME_SHOULDER) : buildFrameSkirt(rig, pal, body.mesh.geometry);
+      this.group.add(this.skirt.mesh); this.sets.push(this.skirt.set); this._ownGeo.push(this.skirt.geometry);
+      this.bodyMorphs.push(prepareBodyMorph(this.skirt.mesh));
     } else if (!this.classic) {
-      this.garments = rival ? buildRivalLayers(rig, pal, this.costume, body.mesh.geometry) : leather ? buildLeatherLayers(rig, pal, lite) : [];
+      this.garments = rival ? buildRivalLayers(rig, pal, this.costume, body.mesh.geometry) : leather ? buildLeatherLayers(rig, pal, lite) : wear === 5 ? buildFrameLeatherLayers(rig, pal, lite) : [];
       for (const layer of this.garments) {
         this.group.add(layer.mesh); this.sets.push(layer.set); this._ownGeo.push(layer.geometry);
         this.bodyMorphs.push(prepareBodyMorph(layer.mesh));
       }
     }
     scene.add(this.group);
-    const handPal = leather || wafuku || santa ? { ...pal, bareHands: true } : pal;
+    const handPal = leather || wafuku || santa || (wear >= 4 && wear <= 7) || wear === 11 ? { ...pal, bareHands: true } : pal;      // (華紋 and トレーニング leave the hands bare too)
     this.hands = [buildHand_(rig, handPal, 'R', 'fist', lite, luna, this.classic), buildHand_(rig, handPal, 'L', this.weapon === 'twin' ? 'fist' : 'open', lite, luna, this.classic)];
     for (const h of this.hands) this.sets.push(h.set);
     this._accessories();
@@ -422,7 +448,7 @@ Surf surface(vec3 p, vec3 N){
       hl.add(pv);
       this.headRibbon = pv;
     }
-    this.gear = this.classic ? buildClassicGear(this, bowGeometry) : buildSuitGear(this);
+    this.gear = this.classic ? buildClassicGear(this, bowGeometry) : this.frame ? [] : buildSuitGear(this);
   }
 
   _sword() {
@@ -482,7 +508,7 @@ Surf surface(vec3 p, vec3 N){
     const strands = [];
     const head = this.rig.b('head'), chest = this.rig.b('chest');
     const hb = this.rig.baseBind[this.rig.index.head], cb = this.rig.baseBind[this.rig.index.chest];
-    const back = hairStyle(this.look.hair).back, bob = back === 'bob', silk = this.look.hair === 'silk';
+    const stH = hairStyle(this.look.hair), back = stH.back, bob = back === 'bob', silk = !!stH.silk, blunt = !!stH.blunt, style = this.look.hair;
     const N = bob ? 6 : 15;
     // the curtain down the back: waist-length, or a bob that turns in under the jaw
     const add = (phiDeg, layer) => {
@@ -490,7 +516,7 @@ Surf surface(vec3 p, vec3 N){
       const sx = Math.sin(phi), cz = -Math.cos(phi);
       const rIn = layer ? 0.78 : 0.9;
       const A = [sx * 0.0796 * rIn, 1.602 - 0.012 * (1 - Math.cos(phi)) - (layer ? 0.012 : 0), -0.018 + cz * 0.0936 * rIn];
-      const lenScale = (1 - 0.3 * Math.pow(Math.abs(phiDeg) / 100, 2)) * (layer ? 0.9 : 1);
+      const lenScale = (1 - (this.frame ? 0.52 : 0.3) * Math.pow(Math.abs(phiDeg) / 100, 2)) * (layer ? 0.9 : 1) * (this.frame && silk ? 1 - 0.055 * (strands.length % 3 === 1 ? 1 : strands.length % 3 === 2 ? 0.45 : 0) : 1);      // (their ends at uneven lengths)      // (月鋼・改: the side of the curtain ends above the elbow, so nothing stands out past the waist)
       const n = N, seg = (bob ? 0.0265 : 0.0425) * (bob ? 0.9 + 0.1 * lenScale : lenScale);   // waist-length: the hip line stays clear
       const rest = [], rest2 = [], w2 = [];
       const hx1 = sx * 0.108 * (layer ? 0.82 : 1), hz1 = -0.034 + cz * (layer ? 0.105 : 0.128);
@@ -508,11 +534,38 @@ Surf surface(vec3 p, vec3 N){
         w2.push(bob ? 0 : w * 0.94);
       }
       strands.push(Object.assign({
-        bone: head, rest, bone2: chest, rest2, w2, normal: V3(sx, 0, cz), width: silk ? (layer ? 0.024 : 0.026) : layer ? 0.04 : 0.038, thick: silk ? 0.0085 : 0.017,
-        // (cut straight across, like the fringe: the ends keep their width — grown out to points they stood out beside her waist like spines)
-        profile: (t) => (t < 0.08 ? 0.6 + t * 5 : t < 0.8 ? 1 : 1 - (silk ? 0.82 : 0.5) * Math.pow((t - 0.8) / 0.2, 2)), tipExt: silk ? 0.005 : 0.008,
+        bone: head, rest, bone2: chest, rest2, w2, normal: V3(sx, 0, cz), width: silk ? (this.frame ? (layer ? 0.05 : 0.058) : layer ? 0.024 : 0.026) : layer ? 0.04 : 0.038, thick: silk ? (this.frame ? 0.013 : 0.0085) : 0.017,
+        // (月鋼・改: a few broad locks, each ending in a soft point; the fine ribbons cut straight across read as a broom)
+        profile: this.frame && silk ? (t) => (t < 0.08 ? 0.6 + t * 5 : t < 0.7 ? 1 : 1 - 0.7 * Math.pow((t - 0.7) / 0.3, 1.5))
+          : (t) => (t < 0.08 ? 0.6 + t * 5 : t < 0.8 ? 1 : 1 - (silk ? 0.82 : 0.5) * Math.pow((t - 0.8) / 0.2, 2)), tipExt: silk ? (this.frame ? 0.016 : 0.005) : 0.008,
         damping: 0.94, radius: 0.014, pin: 2, outline: 1.0,
       }, bob ? { stiff0: 0.85, stiff1: 0.2, stiffPow: 1.5 } : { stiff0: 0.55, stiff1: 0.006, stiffPow: 3.2 }));
+    };
+    // (月の箱庭) Long hair that begins on the skull: each lock rises out of the cap just under the band of light, lies down the
+    // back of the head (those places are fixed to it) and from the nape hangs free. So there is no rim that the hair falls from
+    // under — the head and the hair down the back are one mass. phi: round the back from behind (0) toward her left.
+    const hairC = this._headLocal([0, 1.652, -0.018]);
+    const long = (phiDeg, layer) => {
+      const phi = phiDeg * DEG, sx = Math.sin(phi), cz = -Math.cos(phi), az = 180 - phiDeg, k = strands.length;
+      // on the skull the lock is thin and all but in the surface; it comes out of it by degrees, at a height a little its own
+      const e0 = layer ? 8 : 25 - 3.5 * ((k * 7) % 3), E = layer ? [e0, -5, -18] : [0, 1, 2, 3, 4].map((i) => e0 + ((-24 - e0) * i) / 4);
+      const LIFT = layer ? [-0.006, -0.002, 0.0005] : [-0.0045, -0.0012, 0.0014, 0.0027, 0.0034];
+      const pts = E.map((el, i) => hairCapPoint(style, az, el, LIFT[i] + (layer || k % 2 ? 0 : 0.0012)));      // (every other lock a little proud of its neighbours)
+      const m = pts.length, S = pts[m - 1];
+      const uneven = (k % 3 === 1 ? 1 : k % 3 === 2 ? 0.45 : 0) * (blunt ? 0.018 : 0.055);      // (their ends at uneven lengths; cut straight, nearly level)
+      const lenScale = (1 - 0.52 * Math.pow(Math.abs(phiDeg) / 100, 2)) * (layer ? 0.9 : 1) * (1 - uneven);      // (the sides end above the elbow: nothing stands out past the waist)
+      const n = 15, seg = 0.0425 * lenScale;
+      const hx1 = sx * 0.108 * (layer ? 0.82 : 1), hz1 = -0.034 + cz * (layer ? 0.105 : 0.128);
+      for (let i = 1; i < n; i++) { const d = i * seg; let u = Math.min(1, d / 0.13); u = u * u * (3 - 2 * u); pts.push([S[0] + (hx1 - S[0]) * u, S[1] - d, S[2] + (hz1 - S[2]) * u - 0.02 * Math.min(1, d / 0.5)]); }
+      const rest = pts.map((q) => this._headLocal(q)), rest2 = rest.map((v) => V3(hb.x + v.x - cb.x, hb.y + v.y - cb.y, hb.z + v.z - cb.z));
+      const w2 = pts.map((_, i) => { if (i < m) return 0; let w = Math.min(1, Math.max(0, ((i - m + 1) / (n - 1) - 0.1) / 0.34)); w = w * w * (3 - 2 * w); return w * 0.94; });
+      const t1 = blunt ? 0.86 : 0.74, cut = blunt ? 0.42 : 0.72, pw = blunt ? 2 : 1.5, tm = (m - 1) / (pts.length - 1);      // (tm: where it leaves the head)
+      const ss = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
+      const profile = (t) => (t < tm * 0.5 ? 0.3 + 0.7 * ss(t / (tm * 0.5)) : t < t1 ? 1 : 1 - cut * Math.pow((t - t1) / (1 - t1), pw));
+      strands.push({ bone: head, rest, bone2: chest, rest2, w2, normal: V3(sx, 0, cz), width: layer ? 0.05 : 0.058, thick: 0.013, profile,
+        thickProfile: (t) => (0.3 + 0.7 * ss((t - tm * 0.8) / 0.2)) * Math.min(1, profile(t) * 1.2), tipExt: blunt ? 0.007 : 0.016,
+        outlineProfile: (t) => ss((t - tm * 0.25) / (tm * 0.75)), center: hairC, round: m + 2,
+        damping: 0.94, radius: 0.014, pin: m, outline: 1.0, stiff0: 0.55, stiff1: 0.006, stiffPow: 3.2 });
     };
     // a tail: a bundle that leaves the head along `out`, then hangs
     const tail = (root, out, count, len, spread) => {
@@ -539,16 +592,43 @@ Surf surface(vec3 p, vec3 N){
     };
     if (back === 'twin') for (const tr of this.tailRoots) tail(tr.p, tr.o, 6, 0.62, 0.0125);
     else if (back === 'pony') tail(this.tailRoots[0].p, this.tailRoots[0].o, 8, 0.68, 0.0155);
-    else {
+    else if (silk && this.frame) {
+      for (let i = 0; i < 11; i++) long(-88 + (i * 176) / 10, 0);
+      for (let i = 0; i < 6; i++) long(-70 + (i * 140) / 5, 1);
+    } else {
       const outerCount = silk ? 17 : 13, innerCount = silk ? 8 : 6;
       for (let i = 0; i < outerCount; i++) add(-88 + (i * 176) / (outerCount - 1), 0);
       for (let i = 0; i < innerCount; i++) add(-70 + (i * 140) / (innerCount - 1), 1);
     }
-    if (silk) for (const side of [-1, 1]) for (let layer = 0; layer < 2; layer++) {
+    if (silk && this.frame) for (const side of [-1, 1]) for (let layer = 0; layer < 2; layer++) {
+      // the hair before the ear: out of the cap above the temple, down past the ear, over the shoulder to the breast
+      const off = layer * 0.012, az = side * (72 + layer * 13);
+      const sk = [[22, -0.0045], [10, -0.001], [-3, 0.0016], [-15, 0.003]].map(([el, lf]) => hairCapPoint(style, az, el, lf));
+      const low = blunt ? [[0.100 + off, 1.5, 0.05], [0.121 + off, 1.39, 0.094], [0.121 + off, 1.28, 0.122], [0.109 + off, 1.165 + layer * 0.06, 0.122]]
+        : [[0.097 + off, 1.5, 0.05], [0.118 + off, 1.39, 0.092], [0.116 + off, 1.29, 0.118], [0.098 + off, 1.2 + layer * 0.05, 0.112]];
+      const curve = new THREE.CatmullRomCurve3([V3(sk[3][0], sk[3][1], sk[3][2])].concat(low.map(([x, y, z]) => V3(side * x, y, z))));
+      const pts = sk.slice(0, 3).map((q) => V3(q[0], q[1], q[2])).concat(curve.getPoints(14));
+      const rest = pts.map(v => this._headLocal([v.x, v.y, v.z]));
+      const rest2 = rest.map(v => V3(hb.x + v.x - cb.x, hb.y + v.y - cb.y, hb.z + v.z - cb.z));
+      const w2 = rest.map((_, i) => { const k = Math.min(1, Math.max(0, (i - 3) / 9)); return k * k * (3 - 2 * k) * 0.94; });
+      const ss = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); }, tm = 3 / (pts.length - 1);
+      const end = blunt ? (t) => (t < 0.88 ? 1 : 1 - 0.5 * Math.pow((t - 0.88) / 0.12, 2)) : (t) => Math.pow(Math.max(0, 1 - Math.pow(Math.max(0, (t - 0.45) / 0.55), 1.9)), 0.66);
+      const profile = (t) => (t < tm * 0.6 ? 0.3 + 0.7 * ss(t / (tm * 0.6)) : end(t));
+      strands.push({ bone: head, rest, bone2: chest, rest2, w2, normal: V3(side * 0.9, 0, 0.42).normalize(),
+        width: blunt ? (layer ? 0.02 : 0.038) : layer ? 0.016 : 0.034, thick: layer ? 0.006 : 0.0085, profile,
+        thickProfile: (t) => (0.4 + 0.6 * ss((t - tm * 0.8) / 0.2)) * Math.min(1, profile(t) * 1.2), outlineProfile: (t) => 0.58 * ss((t - tm * 0.25) / (tm * 0.75)) / 0.58, center: hairC, round: 5,
+        tipExt: 0.006, damping: 0.95, radius: 0.009, pin: 4, outline: 0.58, stiff0: 0.72, stiff1: 0.022, stiffPow: 2.5, gravityScale: 0.45,
+      });
+    }
+    else if (silk) for (const side of [-1, 1]) for (let layer = 0; layer < 2; layer++) {
       // Separate narrow locks curve over the shoulder and frame the face all the way to the waist.
       // Two anchors keep head turns natural without pulling the lower locks through the torso.
       const off = layer * 0.012;
-      const curve = new THREE.CatmullRomCurve3([
+      const curve = this.frame ? new THREE.CatmullRomCurve3([
+        V3(side * (0.083 + off * 0.2), 1.615, 0.02), V3(side * (0.097 + off), 1.5, 0.05),
+        V3(side * (0.118 + off), 1.39, 0.092), V3(side * (0.116 + off), 1.29, 0.118),
+        V3(side * (0.098 + off), 1.2 + layer * 0.05, 0.112),
+      ]) : new THREE.CatmullRomCurve3([
         V3(side * (0.085 + off * 0.2), 1.61, 0.018), V3(side * (0.102 + off), 1.49, 0.045),
         V3(side * (0.131 + off), 1.36, 0.100), V3(side * (0.136 + off), 1.21, 0.110),
         V3(side * (0.113 + off), 1.025 + layer * 0.046, 0.102),
@@ -557,22 +637,23 @@ Surf surface(vec3 p, vec3 N){
       const rest2 = rest.map(v => V3(hb.x + v.x - cb.x, hb.y + v.y - cb.y, hb.z + v.z - cb.z));
       const w2 = rest.map((_, i) => { const k = Math.min(1, i / 9); return k * k * (3 - 2 * k) * 0.94; });
       strands.push({ bone: head, rest, bone2: chest, rest2, w2, normal: V3(side * 0.28, 0, 1).normalize(),
-        width: layer ? 0.010 : 0.014, thick: 0.0045, profile: t => Math.pow(1 - t * t, 0.65),
+        width: this.frame ? (layer ? 0.016 : 0.034) : layer ? 0.010 : 0.014, thick: this.frame ? (layer ? 0.006 : 0.0085) : 0.0045, profile: this.frame ? (t => (t < 0.1 ? 0.55 + t * 4.5 : Math.pow(Math.max(0, 1 - Math.pow(Math.max(0, (t - 0.35) / 0.65), 1.8)), 0.7))) : (t => Math.pow(1 - t * t, 0.65)),
         tipExt: 0.006, damping: 0.95, radius: 0.009, pin: 2, outline: 0.58,
         stiff0: 0.72, stiff1: 0.022, stiffPow: 2.5, gravityScale: 0.45,
       });
     }
-    const set = makeToonSet(HAIR_STRAND_SURF, { aData: true, uniforms: hairUniforms(this.pal) });
-    set.uniforms.uOutlineW.value = 0.0013;
+    const set = makeToonSet(HAIR_STRAND_SURF, { aData: true, sNormal: true, uniforms: hairUniforms(this.pal) });
+    set.uniforms.uOutlineW.value = this.frame ? 0.001 : 0.0013;
     this.sets.push(set);
     const mats = [set.main, set.outline, set.shadow];
-    this.hair = new SoftSystem(strands, mats, { ring: 8, gravity: -7.5, colliders: this._colliders() });
+    this.hair = new SoftSystem(strands, mats, { ring: 8, gravity: -7.5, colliders: this._colliders(), strandId: true, sNormal: 0.72 });
     applyToonSet(this.hair.geometry, set);
     this.scene.add(this.hair.mesh);
   }
   _cape() {
     if (this.wafuku) { this.softs = buildWafukuSoft(this); return; }
-    if (this.look.outfit === 'knit' || this.look.outfit === 'leather' || this.santa || isRivalCostume(this.costume)) { this.softs = [this.hair]; return; }
+    if (this.frame && (this.pal.suitStyle | 0) === 7) { this.softs = [this.hair, buildChinaPanels(this)]; return; }      // (華紋's two long panels)
+    if ((this.frame && !this.lunaRe) || this.look.outfit === 'knit' || this.look.outfit === 'leather' || this.santa || isRivalCostume(this.costume)) { this.softs = [this.hair]; return; }
     const P = this.pal, u3 = (a) => ({ value: new THREE.Vector3(a[0], a[1], a[2]) });
     if (this.classic) buildClassicCape(this);
     else {

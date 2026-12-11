@@ -6,7 +6,7 @@ import { SDF, meshSDF } from '../core/sdf.js';
 import { SUIT_SHOULDER } from './suit_body.js';
 import { applyToonSet, solidSurf } from './toon.js';
 import { prepareBodyMorph } from './heroine_body.js';
-import { classicToonSet } from './classic_body.js';
+import { classicToonSet, wearsLuna } from './classic_body.js';
 
 const S2 = Math.SQRT1_2;
 const SH = [SUIT_SHOULDER, 1.408, -0.012];
@@ -82,16 +82,21 @@ Surf surface(vec3 p, vec3 N){
 }`;
 
 // ---- belt: a cell behind each hip and a mount for the tails at the back ----
-function beltGeo() {
-  return cached('belt', () => {
+// (re: on the new figure — a14. Its hips stand 3 to 5 cm further out than the sculpt these were cut for (0.18 from her axis
+//  where the cells sit, 0.14 at the small of the back), so the same pieces are set out to that surface: BELT_RE.)
+const BELT_RE = { k: 1.29, dz: -0.028 };
+function beltGeo(re = false) {
+  return cached(re ? 'belt-re' : 'belt', () => {
     const s = new SDF(); s.slack = 0.004;
+    const k = re ? BELT_RE.k : 1, dz = re ? BELT_RE.dz : 0, out = (x, z) => [x * k, 0.004 + (z - 0.004) * k];
     for (const m of [1, -1]) {
-      s.box([m * 0.118, 1.018, -0.078], [0.017, 0.027, 0.011], 0.004, { k: 0, rot: [0, m * -0.95, 0] });
-      s.box([m * 0.124, 1.018, -0.084], [0.009, 0.019, 0.006], 0.003, { k: 0.004, rot: [0, m * -0.95, 0] });
+      const a = out(0.118, -0.078), b = out(0.124, -0.084);
+      s.box([m * a[0], 1.018, a[1]], [0.017, 0.027, 0.011], 0.004, { k: 0, rot: [0, m * -0.95, 0] });
+      s.box([m * b[0], 1.018, b[1]], [0.009, 0.019, 0.006], 0.003, { k: 0.004, rot: [0, m * -0.95, 0] });
     }
-    s.box([0, 1.022, -0.118], [0.03, 0.017, 0.007], 0.004, { k: 0 });
-    s.box([0, 1.022, -0.126], [0.015, 0.009, 0.004], 0.003, { k: 0.004 });
-    return geoFromMesh(meshSDF(s, [-0.17, 0.97, -0.15], [0.17, 1.07, -0.03], 0.0025));
+    s.box([0, 1.022, -0.118 + dz], [0.03, 0.017, 0.007], 0.004, { k: 0 });
+    s.box([0, 1.022, -0.126 + dz], [0.015, 0.009, 0.004], 0.003, { k: 0.004 });
+    return geoFromMesh(meshSDF(s, re ? [-0.21, 0.97, -0.19] : [-0.17, 0.97, -0.15], re ? [0.21, 1.07, -0.03] : [0.17, 1.07, -0.03], 0.0025));
   });
 }
 const BELT_SURF = HEAD + /* glsl */`
@@ -107,6 +112,7 @@ Surf surface(vec3 p, vec3 N){
   dark = mix(dark, 0.0, back * step(ax, 0.0245) * step(-0.1245, p.z));
   return plateSurf(gold, lumC + lumB, dark * (1.0 - min(1.0, lumC + lumB)), 0.0, 0.0);
 }`;
+const BELT_SURF_RE = BELT_SURF.replace('step(p.z, -0.124)', 'step(p.z, -0.152)').replace('step(-0.1245, p.z)', 'step(-0.1525, p.z)').replace('step(p.z, -0.07)', 'step(p.z, -0.09)');
 
 // ---- right bracer: a swept fin along its spine ----
 function finGeo() {
@@ -160,9 +166,9 @@ export function buildClassicGear(h, bowGeometry) {
     h.bodyMorphs.push(prepareBodyMorph(mesh)); out.push(mesh);
     return mesh;
   };
-  if (h.look.outfit === 'lunaClassic') {
+  if (wearsLuna(h)) {
     add('classic-lunar-pauldron', pauldronGeo(), PAULDRON_SURF, 'uarmL', 'arm');
-    add('classic-lunar-belt-cells', beltGeo(), BELT_SURF, 'hips', 'cloth');
+    add('classic-lunar-belt-cells', beltGeo(!!h.lunaRe), h.lunaRe ? BELT_SURF_RE : BELT_SURF, 'hips', 'cloth');
     add('classic-lunar-bracer-fin', finGeo(), FIN_SURF, 'farmR', 'arm');
     return out;
   }

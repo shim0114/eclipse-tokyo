@@ -11,8 +11,9 @@ import { districtSigns, districtShops, F_GOTHIC, F_LATIN, F_MINCHO } from './kit
 import { propsAtlas, lampPost, utilityPole, stringPoles, vending, acUnit, guardRail, roadSign, aFrame, manhole, vertSign, wallSign, billboard, pylon, barricade, banner, lantern, roofClutter, awning, antenna } from './kit_props.js';
 import { assembleStage } from './kit_stage.js';
 import { texSteel, texConcrete } from './realtex.js';
+import { ensureModelArt } from './model_art.js';
 import { AdAtlas, BoardSet, VideoSet, makeLiveAds, SignalSet, signalMast, faceOf, onFace, groundContact, railBridge, bridgeTrain, car, scooter, bicycle, umbrella, SteamSet, steadySeed, roundedPath, gachaRow, standee, nobori, faceClutter } from './kit_city.js';
-import { moeAdIndex, MOE_SHOP_ADS } from './moe_art.js';
+import { moeAdIndex, MOE_SHOP_ADS, setMoeModels } from './moe_art.js';
 import { NEON, neonCol, neonRig, neonWall, neonVert, neonRoof, outlineBuilding, HoloSet, HOLO, expressway, mistPool } from './kit_neon.js';
 
 const AV = 17, CS = 17;            // building lines: |x| = AV along the southern avenue, |z| = CS along the cross street
@@ -92,30 +93,46 @@ export function makeTrain(n, livery = 0) {
 
 
 // ------------------------------------------------------------------ the landmark's own sign work, the arcade's, the station's (all invented)
-const YEL = '#ffd000', BLK = '#131313', RED = '#d8121b';
+const YEL = '#ffd000', BLK = '#131313', RED = '#e0161f', PAPER = '#efede4';
 function fit(x, str, cx, cy, maxW, size, font, weight = 900, align = 'center') {
   x.font = `${weight} ${size}px ${font}`; const w = x.measureText(str).width; if (w > maxW) { size *= maxW / w; x.font = `${weight} ${size}px ${font}`; }
   x.textAlign = align; x.textBaseline = 'middle'; x.fillText(str, cx, cy);
 }
-function paintMainSign(x, w, h) {
-  x.fillStyle = YEL; x.fillRect(0, 0, w, h); x.fillStyle = BLK; x.fillRect(0, 0, w, h * 0.035); x.fillRect(0, h * 0.965, w, h * 0.035);
-  x.fillStyle = RED; x.beginPath(); x.arc(w * 0.075, h * 0.42, h * 0.3, 0, 7); x.fill(); x.fillStyle = '#fff'; fit(x, '電', w * 0.075, h * 0.43, h * 0.5, h * 0.4, F_GOTHIC);
-  x.fillStyle = RED; fit(x, '世界の', w * 0.245, h * 0.4, w * 0.2, h * 0.36, F_GOTHIC);
-  x.fillStyle = BLK; fit(x, '電波会館', w * 0.665, h * 0.42, w * 0.62, h * 0.62, F_GOTHIC);
-  fit(x, 'DENPA KAIKAN  ―  電子部品・無線・模型・ホビーの殿堂', w * 0.5, h * 0.84, w * 0.9, h * 0.13, F_GOTHIC, 800);
+// Lettering in the manner of a sign lit with tubes: the letter in solid colour, a dark edge dropped behind it, and a pale
+// line run round it where the tube sits. (Alpha: the landmark carries its yellow as signs on a white front — the make of
+// the building it is a nod to — and the name on them is this game's own, set in its own lettering.)
+function neon(x, str, cx, cy, maxW, size, font, col = RED, tube = '#ffe6da') {
+  x.font = `900 ${size}px ${font}`; const w = x.measureText(str).width; if (w > maxW) { size *= maxW / w; x.font = `900 ${size}px ${font}`; }
+  x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round';
+  x.strokeStyle = BLK; x.lineWidth = size * 0.11; x.strokeText(str, cx + size * 0.018, cy + size * 0.026);
+  x.fillStyle = col; x.fillText(str, cx, cy);
+  x.strokeStyle = tube; x.lineWidth = Math.max(1.2, size * 0.026); x.strokeText(str, cx, cy);
 }
+function paintMainSign(x, w, h) {
+  const e = h * 0.05;
+  x.fillStyle = YEL; x.fillRect(0, 0, w, h); x.fillStyle = BLK; x.fillRect(0, 0, w, e); x.fillRect(0, h - e, w, e); x.fillRect(0, 0, e, h); x.fillRect(w - e, 0, e, h);
+  x.fillStyle = RED; x.beginPath(); x.arc(w * 0.085, h * 0.47, h * 0.29, 0, 7); x.fill(); x.strokeStyle = BLK; x.lineWidth = h * 0.02; x.stroke();
+  x.fillStyle = '#fff'; fit(x, '電', w * 0.085, h * 0.485, h * 0.5, h * 0.38, F_GOTHIC);
+  x.fillStyle = BLK; fit(x, '世界の', w * 0.225, h * 0.44, w * 0.115, h * 0.3, F_GOTHIC);
+  neon(x, '電波会館', w * 0.545, h * 0.44, w * 0.5, h * 0.6, F_GOTHIC);
+  x.fillStyle = BLK; fit(x, '電子部品・無線・模型・ホビーの殿堂', w * 0.47, h * 0.845, w * 0.6, h * 0.105, F_GOTHIC, 800);
+  x.fillStyle = BLK; x.fillRect(w * 0.815, e * 2.2, w * 0.185 - e * 2.2, h - e * 4.4);
+  x.fillStyle = YEL; fit(x, 'AKIHABARA', w * 0.9, h * 0.36, w * 0.14, h * 0.15, F_LATIN, 700); fit(x, 'DENPA', w * 0.9, h * 0.56, w * 0.14, h * 0.2, F_LATIN, 700); fit(x, 'KAIKAN', w * 0.9, h * 0.75, w * 0.14, h * 0.15, F_LATIN, 700);
+}
+// one line of the floor guide: paper, the floor on yellow, what is sold there
 function paintBand(x, w, h, items, fl) {
-  x.fillStyle = YEL; x.fillRect(0, 0, w, h); x.fillStyle = BLK; x.fillRect(0, 0, w, h * 0.07); x.fillRect(0, h * 0.93, w, h * 0.07);
-  x.fillStyle = RED; x.fillRect(h * 0.2, h * 0.16, h * 1.1, h * 0.68); x.fillStyle = '#fff'; fit(x, fl, h * 0.75, h * 0.52, h * 0.9, h * 0.5, F_LATIN, 700);
-  const x0 = h * 1.6, seg = (w - x0 - h * 0.2) / items.length;
-  items.forEach((t, i) => { x.fillStyle = i % 3 === 1 ? RED : BLK; fit(x, t, x0 + seg * (i + 0.5), h * 0.52, seg * 0.9, h * 0.62, F_GOTHIC); if (i) { x.fillStyle = BLK; x.fillRect(x0 + seg * i - 2, h * 0.24, 4, h * 0.52); } });
+  x.fillStyle = PAPER; x.fillRect(0, 0, w, h); x.fillStyle = BLK; x.fillRect(0, 0, w, h * 0.055); x.fillRect(0, h * 0.945, w, h * 0.055);
+  x.fillStyle = YEL; x.fillRect(0, h * 0.055, h * 1.3, h * 0.89); x.fillStyle = BLK; fit(x, fl, h * 0.65, h * 0.53, h * 1.0, h * 0.56, F_LATIN, 700);
+  const x0 = h * 1.45, seg = (w - x0 - h * 0.12) / items.length;
+  items.forEach((t, i) => { x.fillStyle = i === 1 ? RED : BLK; fit(x, t, x0 + seg * (i + 0.5), h * 0.53, seg * 0.88, h * 0.5, F_GOTHIC); if (i) { x.fillStyle = '#9a968a'; x.fillRect(x0 + seg * i - 1, h * 0.27, 2, h * 0.46); } });
 }
 function paintFin(x, w, h) {
-  x.fillStyle = YEL; x.fillRect(0, 0, w, h); x.fillStyle = BLK; x.fillRect(0, 0, w * 0.05, h); x.fillRect(w * 0.95, 0, w * 0.05, h);
-  x.fillStyle = RED; x.beginPath(); x.arc(w / 2, w * 0.62, w * 0.42, 0, 7); x.fill(); x.fillStyle = '#fff'; fit(x, '世界', w / 2, w * 0.5, w * 0.7, w * 0.32, F_GOTHIC); fit(x, 'の', w / 2, w * 0.82, w * 0.5, w * 0.3, F_GOTHIC);
-  const ch = ['電', '波', '会', '館'], top = w * 1.25, bot = h - w * 0.75, ph = (bot - top) / 4;
-  ch.forEach((c, i) => { x.fillStyle = i < 2 ? RED : BLK; fit(x, c, w / 2, top + ph * (i + 0.5), w * 0.84, Math.min(w * 0.9, ph * 0.92), F_GOTHIC); });
-  x.fillStyle = BLK; x.fillRect(0, h - w * 0.62, w, w * 0.62); x.fillStyle = YEL; fit(x, 'DENPA', w / 2, h - w * 0.31, w * 0.84, w * 0.3, F_LATIN, 700);
+  x.fillStyle = YEL; x.fillRect(0, 0, w, h); x.fillStyle = BLK; x.fillRect(0, 0, w * 0.06, h); x.fillRect(w * 0.94, 0, w * 0.06, h); x.fillRect(0, 0, w, w * 0.06);
+  x.fillStyle = RED; x.beginPath(); x.arc(w / 2, w * 0.66, w * 0.39, 0, 7); x.fill(); x.fillStyle = '#fff'; fit(x, '電', w / 2, w * 0.68, w * 0.6, w * 0.5, F_GOTHIC);
+  x.fillStyle = BLK; ['世', '界', 'の'].forEach((c, i) => fit(x, c, w / 2, w * (1.42 + i * 0.5), w * 0.6, w * 0.44, F_GOTHIC));
+  const ch = ['電', '波', '会', '館'], top = w * 2.95, bot = h - w * 0.8, ph = (bot - top) / 4;
+  ch.forEach((c, i) => neon(x, c, w / 2, top + ph * (i + 0.5), w * 0.84, Math.min(w * 0.92, ph * 0.9), F_GOTHIC));
+  x.fillStyle = BLK; x.fillRect(0, h - w * 0.66, w, w * 0.66); x.fillStyle = YEL; fit(x, 'DENPA', w / 2, h - w * 0.33, w * 0.84, w * 0.3, F_LATIN, 700);
 }
 function paintArcade(x, w, h) {
   x.fillStyle = '#c4141c'; x.fillRect(0, 0, w, h); x.fillStyle = '#fff'; fit(x, 'GAME', w * 0.24, h * 0.5, w * 0.36, h * 0.52, F_LATIN, 700);
@@ -155,8 +172,9 @@ export function buildAkiba(G) {
   const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 
   // ---- the illustrated advertising: every commercial ad of the catalogue somewhere, the big ones large
+  setMoeModels(ensureModelArt(G));      // (the faces on the boards: figures of the game's own make — model_art.js)
   const AA = new AdAtlas(2048, 2048, kit.q.ad), M = moeAdIndex;
-  const WRAP = ['maid', 'card', 'figure', 'anime', 'pc'].map((id) => AA.moe(320, 860, M(id))), HIB_T = AA.moe(320, 860, M('hibana'));
+  const WRAP = ['maid', 'card', 'figure', 'anime', 'pc'].map((id) => AA.moe(320, 860, M(id))), HIB_T = AA.moe(320, 860, M('tsubaki'));      // (the keeper of the ward, on the one great wrap that closes the avenue)
   const DENPA = AA.moe(240, 500, M('denpa')), POST = ['idol', 'manga', 'event', 'cos', 'novel'].map((id) => AA.moe(330, 500, M(id)));
   const HIB_W = AA.moe(640, 360, M('hibana')), ARC_W = AA.moe(640, 360, M('arcade')), GAME_W = AA.moe(640, 360, M('game'));
   const SMALL = MOE_SHOP_ADS.map((i) => AA.moe(98, 150, i)), WANTED = AA.moe(98, 150, M('wanted')), EDICT = AA.moe(98, 150, M('edict'));
@@ -164,8 +182,10 @@ export function buildAkiba(G) {
   const A2 = new AdAtlas(2048, 1024, kit.q.ad);
   const MAIN = A2.add(1020, 260, paintMainSign), ARC = A2.add(600, 260, paintArcade);
   const FIN = A2.addRot(96, 1020, paintFin), ARF = A2.addRot(96, 900, paintArcadeFin);
-  const BANDS = [['2F', ['電子部品', '半導体', '真空管']], ['3F', ['無線機', 'オーディオ', '測定器']], ['4F', ['模型', 'フィギュア', 'ドール']], ['5F', ['トレカ', '同人誌', 'ゲーム']]].map(([fl, it]) => A2.add(1020, 81, (x, w, h) => paintBand(x, w, h, it, fl)));
+  const BANDS = [['2F', ['電子部品', '半導体', '真空管']], ['3F', ['無線機', 'オーディオ', '測定器']], ['4F', ['模型', 'フィギュア', 'ドール']], ['5F', ['トレカ', '同人誌', 'ゲーム']]].map(([fl, it]) => A2.add(520, 104, (x, w, h) => paintBand(x, w, h, it, fl)));
   const EXIT = A2.add(900, 124, paintExit);
+  // (Alpha) four more wide boards for the street's second-floor line, so the same two do not come round at every other lot
+  const WIDE2 = ['vt', 'karaoke', 'drink', 'vr'].map((id) => A2.moe(480, 270, M(id)));
   const boards2 = new BoardSet(A2.texture());
   const live = makeLiveAds(kit, [M('vt'), M('karaoke'), M('drink'), M('ramen'), M('vr'), M('idol'), M('game')], { period: 8 });
   const vid = new VideoSet(boards.tex, [ARC_W, GAME_W, HIB_W], null, live), sig = new SignalSet(), steam = new SteamSet();
@@ -192,8 +212,8 @@ export function buildAkiba(G) {
   const lots = [];             // street faces to dress: { f, canyon }
   const rowZ = (side, z0, z1, xl, o = {}) => { let z = z0; while (z < z1 - 5) { let w = 7 + R() * 9; if (z + w > z1 - 6) w = z1 - z; const d = 15 + R() * 10; const b = mk(Object.assign({ x: xl + side * d / 2, z: z + w / 2, w: d, d: w - 0.4, fronts: side > 0 ? 8 : 4 }, o)); lots.push({ f: faceOf(b, side > 0 ? 'nx' : 'px'), canyon: z1 <= 0 }); z += w; } };
   const rowX = (side, x0, x1, o = {}) => { let x = x0; while (x < x1 - 5) { let w = 7 + R() * 9; if (x + w > x1 - 6) w = x1 - x; const d = 15 + R() * 10; const b = mk(Object.assign({ x: x + w / 2, z: side * (CS + d / 2), w: w - 0.4, d, fronts: side > 0 ? 2 : 1 }, o)); lots.push({ f: faceOf(b, side > 0 ? 'nz' : 'pz') }); x += w; } };
-  // the landmark: 〈世界の電波会館〉, ten storeys of yellow sign bands
-  const LMK = B.add({ x: (LM.x0 + LM.x1) / 2, z: (LM.z0 + LM.z1) / 2, w: LM.x1 - LM.x0, d: LM.z1 - LM.z0, h: 4.26 + 9 * 3.4 + 1.0, floorH: 3.4, gf: 4.26, clad: 'tile', tint: 0xd6cfba, winW: 0.9, winH: 0.42, bayW: 3.0, recess: 0.12, lit: 0.85, warm: 0.55, fronts: 2 | 8, glow: [0.5, 0.4, 0.12], seed: 211 });
+  // the landmark: 〈世界の電波会館〉 — ten storeys in white panel and long windows, its yellow carried by its signs
+  const LMK = B.add({ x: (LM.x0 + LM.x1) / 2, z: (LM.z0 + LM.z1) / 2, w: LM.x1 - LM.x0, d: LM.z1 - LM.z0, h: 4.26 + 9 * 3.4 + 1.0, floorH: 3.4, gf: 4.26, clad: 'panel', tint: 0xe6e4dc, winW: 0.95, winH: 0.46, bayW: 2.4, recess: 0.08, lit: 0.8, warm: 0.3, fronts: 2 | 8, glow: [0.34, 0.33, 0.3], seed: 211 });
   const W1 = mk({ x: 42.2, z: 28.2, w: 23.6, d: 22.4, floors: 8, fronts: 2 | 8, clad: 'tile', tint: 0x8a8078 });
   const ARB = B.add({ x: -36, z: 27.8, w: 24, d: 21.6, h: 4.26 + 8 * 3.6 + 1.0, floorH: 3.6, gf: 4.26, clad: 'panel', tint: 0xb4161c, winW: 0.34, winH: 0.4, bayW: 3.0, recess: 0.1, lit: 0.9, warm: 0.1, fronts: 2 | 4, glow: [0.5, 0.12, 0.1], seed: 173 });
   const SWB = mk({ x: 30, z: -30, w: 26, d: 26, floors: 10, fronts: 1 | 8, clad: 'tile', tint: 0x77787c });
@@ -207,20 +227,18 @@ export function buildAkiba(G) {
   for (let i = 0; i < 90; i++) { const a = R() * 6.283, r = 170 + R() * 420, x = Math.sin(a) * r, z = Math.cos(a) * r; if (Math.abs(x) < 50 || Math.abs(z) < 44) continue; B.add({ x, z, w: 24 + R() * 36, d: 24 + R() * 36, h: 60 + R() * 170 + (R() < 0.12 ? 120 : 0), rot: R() * 3, far: true, clad: 'panel', tint: pick([0x4a4e55, 0x5c6066, 0x6a6e72, 0x777a80]), winW: 0.9, winH: 0.6, bayW: 3, floorH: 3.8, lit: 0.2 + R() * 0.35, warm: 0.25, recess: 0 }); }
   for (const b of B.list) if (b.h > 95) { kit.glow([b.x, b.h + 2, b.z], [1.0, 0.1, 0.08], 7, 0.4 + (b.seed % 3) * 0.1, 2.5); if (b.h > 150) kit.glow([b.x + b.w * 0.4, b.h * 0.66, b.z + b.d * 0.4], [1.0, 0.1, 0.08], 5, 0, 2); }
 
-  // ---- the landmark's front: seven sign bands, the mascot's banner beside the fin, the great name board on top
+  // ---- the landmark's front (Alpha): the great name board on the parapet, the blade sign on the corner, a floor guide up
+  // one side with a screen over it, one tall poster on the other, and the rest left as white front and lit windows
   const lf = faceOf(LMK, 'nz'), le = faceOf(LMK, 'nx'), right = V3(-1, 0, 0), zf = LM.z0 - 0.14;
-  for (let i = 0; i < 7; i++) {
-    const y = 7.5 + i * 3.4, r = BANDS[i % 4], short = i < 4, w = short ? 16.6 : 23.6, cx = short ? LM.x1 - 0.2 - w / 2 : LMK.x;
-    const rr = short ? Object.assign([r[0], r[1], r[2] * 0.703, r[3]], { col: r.col }) : r;
-    boards2.add(V3(cx, y, zf), right, w, 1.92, rr, 2.1, steadySeed(i), null, 0);
-  }
+  for (let i = 0; i < 4; i++) boards2.add(V3(LM.x1 - 0.7 - 4.8, 7.4 + i * 3.4, zf), right, 9.6, 1.92, BANDS[i], 1.9, steadySeed(i), null, 0);
   boards2.add(V3(LMK.x, 32.6, zf), right, 23.6, 6.0, MAIN, 2.3, steadySeed(9), null, 0);
   { const b = kit.batch('props'); b.box(LMK.x, 32.6, LM.z0 - 0.02, 24.2, 6.4, 0.2, { col: 0x202124, rough: 0.5, metal: 0.4, skip: 'nz' }); b.box(LMK.x, 4.5, LM.z0 - 1.1, 24.2, 0.22, 2.4, { col: 0xd8a800, rough: 0.5, metal: 0.3 }); b.box(LMK.x, 4.24, LM.z0 - 2.25, 24.2, 0.5, 0.1, { col: [1.0, 0.82, 0.1], emis: 2.4, rough: 0.5 }); }
-  hang(lf, 8.6, 13.1, 6.4, 13.3, DENPA, { gain: 2.3, I: 0.6 });
+  screen([LMK.x + 4.9, 24.4, LM.z0], [0, -1], 12.8, 7.2, { live: 1, gain: 2.4, I: 80, range: 50, key: 2 });
+  hang(lf, 8.2, 14.4, 6.2, 12.9, DENPA, { gain: 2.2, I: 0.6 });
   vertSign(kit, boards2, [LM.x0, 19.6, LM.z0 + 1.0], [-1, 0], 2.5, 26.6, FIN, { gain: 2.4, I: 0.5, out: 1.55 });
-  for (let i = 0; i < 4; i++) { const r = BANDS[(i + 2) % 4]; boards2.add(V3(LM.x0 - 0.14, 7.5 + i * 6.8, 33.4), V3(0, 0, 1), 11, 1.92, Object.assign([r[0], r[1], r[2] * 0.47, r[3]], { col: r.col }), 2.0, steadySeed(12 + i), null, 0); }
-  kit.light(LMK.x, 11, LM.z0 - 7, [1.0, 0.8, 0.16], 170, 44, { key: 5 }); kit.light(LMK.x - 5, 27, LM.z0 - 8, [1.0, 0.82, 0.2], 110, 52, { key: 1 }); kit.light(LMK.x + 6, 3.4, LM.z0 - 3, [1.0, 0.9, 0.6], 26, 16);
-  kit.glow([LMK.x, 20, LM.z0 - 1.5], [0.5, 0.4, 0.06], 40, 0, 0);
+  for (let i = 0; i < 2; i++) boards2.add(V3(LM.x0 - 0.14, 7.4 + i * 6.8, 33.4), V3(0, 0, 1), 9.6, 1.92, BANDS[(i + 2) % 4], 1.9, steadySeed(12 + i), null, 0);
+  kit.light(LMK.x, 11, LM.z0 - 7, [1.0, 0.95, 0.82], 120, 44, { key: 5 }); kit.light(LMK.x - 5, 27, LM.z0 - 8, [1.0, 0.9, 0.5], 70, 52, { key: 1 }); kit.light(LMK.x + 6, 3.4, LM.z0 - 3, [1.0, 0.92, 0.7], 26, 16);
+  kit.glow([LMK.x, 20, LM.z0 - 1.5], [0.36, 0.33, 0.2], 40, 0, 0);
   radioMast(kit, LMK.x + 5, LMK.h, LMK.z, 17); roofClutter(kit, LMK, { antenna: 1 });
   hang(faceOf(W1, 'nx'), -6.7, 13.4, 6.6, 17.8, WRAP[0], { mode: 1.5, gain: 1.9, I: 0.4 });
   // the red arcade: its name, its mascot's board, the keeper's own propaganda over the junction
@@ -259,7 +277,7 @@ export function buildAkiba(G) {
       hang(f, 0, gf + 0.8 + hh / 2, w, hh, WRAP[wi++ % WRAP.length], { mode: 1.5, gain: 1.9, I: 0.35, light: lightOn });
     } else if (style === 1) {                  // a board at second-floor height, posters over it
       const w = Math.min(len - 1.6, 9.5), hh = w / 1.78;
-      hang(f, 0, gf + 1.2 + hh / 2, w, hh, [ARC_W, GAME_W][pi % 2], { I: 0.4, light: lightOn });
+      { const k6 = pi % 6; if (k6 === 0 || k6 === 3) hang(f, 0, gf + 1.2 + hh / 2, w, hh, k6 ? GAME_W : ARC_W, { I: 0.4, light: lightOn }); else hangOn(boards2, f, 0, gf + 1.2 + hh / 2, w, hh, WIDE2[[0, 0, 1, 0, 2, 3][k6]], { I: 0.4, light: lightOn }); }
       if (h - gf - hh > 11) { const pw = Math.min((len - 2.4) / 2, 4.2); for (const s of [-1, 1]) hang(f, s * (pw / 2 + 0.3), gf + hh + 2.6 + pw * 0.76, pw, pw * 1.515, POST[pi++ % POST.length], { mode: 1.5, gain: 1.8, light: false }); }
     } else {                                   // sign bands and a billboard
       const w = Math.min(len - 1.2, pick([4.6, 5.6, 6.8])), hh = w / 3.1; wallSign(kit, signs, onFace(f, (R() - 0.5) * Math.max(0, len - w - 1.4), gf + 0.6 + hh / 2 + Math.floor(R() * 2) * b.floorH), f.n, w, hh, S.h[hi++ % S.h.length], { I: 0.5, light: lightOn });

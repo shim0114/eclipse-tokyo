@@ -2,6 +2,7 @@
 // The current SoftSystem and Heroine._fitSoftToBody own physics and body fitting.
 import { SoftSystem } from './soft.js';
 import { makeToonSet, applyToonSet } from './toon.js';
+import { wearsLuna } from './classic_body.js';
 const DEG = Math.PI / 180;
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 
@@ -42,16 +43,20 @@ Surf surface(vec3 p, vec3 N){
 `;
 
 export function buildClassicCape(h) {
-  const luna = h.look.outfit === 'lunaClassic', hips = h.rig.b('hips');
+  const luna = wearsLuna(h), hips = h.rig.b('hips');
   const capeY = luna ? 1.018 : 1.09;
   const phis = luna ? [-66, -23, 23, 66] : [-128, -102, -76, -50, 50, 76, 102, 128];
   const strands = phis.map(phiDeg => {
     const phi = phiDeg * DEG, sx = Math.sin(phi), cz = -Math.cos(phi);
-    const A = [sx * (luna ? 0.15 : 0.123), capeY, 0.004 + cz * (luna ? 0.108 : 0.096)];
-    const length = luna ? (Math.abs(phiDeg) < 40 ? 0.56 : 0.3) : 0.36 + 0.3 * Math.pow(Math.cos(phi * 0.62), 2);
+    // (re: 月鋼 on the new figure — a14. Its seat stands 0.17 behind her axis where the first sculpt's stood 0.12, and its hips
+    //  0.2 to the side: hung from where they were, the tails began inside her and her seat came through them. They are hung
+    //  from the new surface (the belt at 1.02: 0.165 behind, 0.18 at the side) and carried out over the seat before they fall.)
+    const re = luna && !!h.lunaRe, mid = Math.abs(phiDeg) < 40, kr = re ? (mid ? 1.47 : 1.28) : 1;
+    const A = [sx * (luna ? 0.15 : 0.123) * kr, capeY, 0.004 + cz * (luna ? 0.108 : 0.096) * kr];
+    const length = luna ? (mid ? 0.56 : 0.3) : 0.36 + 0.3 * Math.pow(Math.cos(phi * 0.62), 2);
     const n = 10, segment = length / (n - 1), rest = [];
     for (let j = 0; j < n; j++) {
-      const s = j * segment, flare = 0.07 * Math.min(1, s / 0.16) + 0.1 * s;
+      const s = j * segment, flare = re ? (mid ? 0.05 * Math.min(1, s / 0.08) + 0.03 * s : 0.045 * Math.min(1, s / 0.06) + 0.02 * s) : 0.07 * Math.min(1, s / 0.16) + 0.1 * s;
       rest.push(h._boneLocal('hips', [A[0] + sx * flare * 1.15, A[1] - s * 0.97, A[2] + cz * flare * 1.25]));
     }
     return {
@@ -63,7 +68,12 @@ export function buildClassicCape(h) {
   const P = h.pal, u3 = color => ({ value: new THREE.Vector3(...color) });
   const set = makeToonSet(CAPE_SURF, { aData: true, uniforms: { uCapeOut: u3(P.capeOut), uCapeOut2: u3(P.capeOut2), uCapeIn: u3(P.capeIn), uCapeIn2: u3(P.capeIn2), C_GOLD: u3(P.gold), C_VIOLET: u3(P.accent) } });
   h.sets.push(set);
-  h.cape = new SoftSystem(strands, [set.main, set.outline, set.shadow], { ring: 8, gravity: -8.0, colliders: h._colliders() });
+  let colliders = h._colliders();
+  if (luna && h.lunaRe) {      // the new figure's seat and hips, for the tails alone (her hair never comes down to them)
+    const c = (p, r) => ({ bone: hips, local: h._boneLocal('hips', p), r, w: V3(0, 0, 0) });
+    colliders = colliders.concat([1, -1].flatMap(m => [c([m * 0.078, 0.935, -0.072], 0.118), c([m * 0.07, 0.99, -0.05], 0.115), c([m * 0.095, 0.93, -0.01], 0.118)]));
+  }
+  h.cape = new SoftSystem(strands, [set.main, set.outline, set.shadow], { ring: 8, gravity: -8.0, colliders });
   h.cape.mesh.name = luna ? 'classic-lunar-four-tails' : 'classic-moon-eight-petals';
   applyToonSet(h.cape.geometry, set); h.scene.add(h.cape.mesh);
   h.softs = [h.hair, h.cape];

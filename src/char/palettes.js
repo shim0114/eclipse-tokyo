@@ -24,7 +24,7 @@ export const PAL_MIKAGE = {
 // A "look" is what the player chooses; lookPalette() turns its few colours into a full palette.
 export const SKINS = [[1.0, 0.905, 0.868], [1.0, 0.928, 0.905], [0.99, 0.865, 0.795], [0.9, 0.725, 0.61]];
 export const DEFAULT_LOOK = {
-  hair: 'hime',        // 'hime' | 'silk' | 'twin' | 'pony' | 'bob'
+  hair: 'hime',        // 'hime' | 'silk' | 'kiri' | 'twin' | 'pony' | 'bob'
   outfit: 'leather',   // casual clothes, or lunaClassic / moonClassic for the original costumes
   ears: false,         // optional ribbon; the default keeps a clean human silhouette
   bust: 0.5, hip: 0.5, waist: 0.5, // 0..1 sliders; hip also controls pelvis width
@@ -32,7 +32,7 @@ export const DEFAULT_LOOK = {
   eyes: 'normal',      // 'tare' (gentle, drooping) | 'normal' | 'tsuri' (sharp, upturned)
   hairCol: '#342c55', tipCol: '#b86bff', eyeCol: '#8a4dff', suitCol: '#1e1c2b', subCol: '#f6f4fb', accCol: '#9e6bfa',
 };
-export const OUTFIT_KEYS = Object.freeze(['knit', 'leather', 'kimono', 'qipao', 'santa', 'lunaClassic', 'moonClassic']);
+export const OUTFIT_KEYS = Object.freeze(['frame', 'knit', 'leather', 'kimono', 'qipao', 'santa', 'lunaClassic', 'moonClassic']);   // frame: 月鋼・改 (frame_suit.js)
 // The colours each garment was designed in: the greige ribbed knit over black, and a pale top under a black leather jacket.
 // A garment the player has not dressed before comes in these (later choices are remembered per outfit) — it used to take
 // over whatever the last outfit was wearing, so the jacket's top turned greige after the knit and the knit turned white
@@ -126,16 +126,97 @@ const mixc = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
 // shift hue (turns), scale saturation, set lightness (or keep when undefined)
 const tone = (c, dh, sm, l) => { const h = rgbHsl(c); return hslRgb([h[0] + dh, h[1] * sm, l === undefined ? h[2] : l]); };
 function irisPalette(hex) {
-  const c = hexRgb(hex), h = rgbHsl(c), L = h[2];
+  const c = hexRgb(hex), h = rgbHsl(c), L = h[2], H = h[0], S = Math.max(h[1], 0.82);
   const css = (r, a) => (a === undefined ? rgbHex(r) : `rgba(${r.map((v) => Math.round(c01(v) * 255)).join(',')},${a})`);
+  // The scheme, more than the hue, is what makes an eye read as lit: the shade turns toward violet and goes deep and
+  // saturated, the light turns toward the nearer of cyan and yellow and goes pale, and the mid tone is kept vivid
+  // (a pale mid tone washes the whole eye out). A small bounce of an opposite colour, and a warm moon, finish it.
+  const wrap = (x) => ((x % 1) + 1) % 1, dist = (a, b) => { const d = wrap(a - b); return d > 0.5 ? d - 1 : d; };
+  const toward = (target, k) => wrap(H - Math.max(-k, Math.min(k, dist(H, target))));
+  const light = Math.abs(dist(H, 0.5)) <= Math.abs(dist(H, 1 / 6)) ? 0.5 : 1 / 6;
+  const mid = Math.max(0.46, Math.min(0.6, L * 0.78));
   return {
-    irisTop: css(hslRgb([h[0] - 0.02, h[1], L * 0.24])), irisUpper: css(hslRgb([h[0] - 0.012, h[1], L * 0.68])), irisMid: css(c),
-    irisLow: css(hslRgb([h[0] + 0.02, h[1] * 0.92, L + (1 - L) * 0.42])), irisBottom: css(hslRgb([h[0] + 0.09, Math.min(0.95, h[1] * 0.82 + 0.12), 0.88])),
-    irisRim: css(hslRgb([h[0] - 0.02, h[1] * 0.8, 0.13])), pupil: css(hslRgb([h[0], 0.6, 0.085])),
-    corona: css(hslRgb([h[0], h[1], L + (1 - L) * 0.55]), 0.55), irisGlow: css(hslRgb([h[0] + 0.06, Math.min(0.9, h[1] + 0.12), 0.94]), 0.85),
-    irisGlow2: css(hslRgb([h[0] + 0.42, Math.min(0.9, h[1] + 0.18), 0.76]), 0.38), moon: css(hslRgb([h[0] + 0.03, Math.min(0.85, h[1] + 0.15), 0.94])),
+    irisTop: css(hslRgb([toward(0.72, 0.035), S * 0.95, 0.13])), irisUpper: css(hslRgb([toward(0.72, 0.02), S, mid * 0.62])), irisMid: css(hslRgb([H, S, mid])),
+    irisLow: css(hslRgb([toward(light, 0.06), S * 0.96, mid + (1 - mid) * 0.38])), irisBottom: css(hslRgb([toward(light, 0.11), Math.min(0.95, S * 0.9), 0.87])),
+    irisRim: css(hslRgb([toward(0.72, 0.03), S * 0.8, 0.09])), pupil: css(hslRgb([toward(0.72, 0.03), 0.6, 0.06])),
+    corona: css(hslRgb([toward(light, 0.04), S, mid + (1 - mid) * 0.5]), 0.6), irisGlow: css(hslRgb([toward(light, 0.13), 0.9, 0.95]), 0.92),
+    irisGlow2: css(hslRgb([wrap(H + 0.2), 0.85, 0.78]), 0.34), moon: '#ffe9b4',
   };
 }
+// Eye colours as schemes of three: a deep tone, the colour itself, and a bright pale one. It is the step between the
+// three (with the white of the eye and of the highlight) that makes an eye look lit, whatever its hue — so each is tuned
+// by hand. pair: a different scheme in each eye (her right, then her left).
+export const EYE_TONES = {
+  // (in the order a colour chart goes: the neutrals — black, brown, grey — then round the wheel from red, then the odd pairs)
+  kuro: { name: '黒', deep: '#020308', mid: '#1a1d26', pale: '#8e98b2' },
+  cha: { name: '茶', deep: '#22100a', mid: '#7c4526', pale: '#dcae84' },
+  gin: { name: '銀', deep: '#20243a', mid: '#8b95b6', pale: '#e8eefc' },
+  shinku: { name: '真紅', deep: '#340006', mid: '#c4081e', pale: '#ff8a8c' },
+  kohaku: { name: '琥珀', deep: '#3c1404', mid: '#bd5a1a', pale: '#ffc98a' },
+  kogane: { name: '金', deep: '#5a2a04', mid: '#ee9c18', pale: '#fff0a0' },
+  wakaba: { name: '若葉', deep: '#1c3806', mid: '#78c41e', pale: '#e4ffa0' },
+  midori: { name: '翠', deep: '#03301f', mid: '#10a868', pale: '#8dfbc8' },
+  mizu: { name: '水', deep: '#053850', mid: '#1bb4d6', pale: '#b4f6ff' },
+  ao: { name: '蒼', deep: '#06145e', mid: '#2a7fec', pale: '#86e8fb' },
+  sumire: { name: '菫', deep: '#1c1470', mid: '#6d68ff', pale: '#c4c8ff' },
+  fuji: { name: '藤', deep: '#30205f', mid: '#a086ee', pale: '#e8dcff' },
+  momo: { name: '桃', deep: '#57093a', mid: '#ec4d9b', pale: '#ffc4e0' },
+  oddA: { name: '紅×蒼', pair: ['shinku', 'ao'] },
+  oddB: { name: '金×菫', pair: ['kogane', 'sumire'] },
+  oddC: { name: '翠×金', pair: ['midori', 'kogane'] },
+  oddD: { name: '水×桃', pair: ['mizu', 'momo'] },
+};
+function eyeToneIris(key) {
+  const t = EYE_TONES[key]; if (!t || t.pair) return null;
+  const d = hexRgb(t.deep), m = hexRgb(t.mid), p = hexRgb(t.pale), K = [0, 0, 0], W = [1, 1, 1];
+  const css = (r, a) => `rgba(${r.map((v) => Math.round(c01(v) * 255)).join(',')},${a})`;
+  return {
+    irisTop: rgbHex(mixc(d, K, 0.2)), irisUpper: rgbHex(mixc(d, m, 0.45)), irisMid: rgbHex(m), irisLow: rgbHex(mixc(m, p, 0.72)), irisBottom: rgbHex(mixc(p, W, 0.22)),
+    irisRim: rgbHex(mixc(d, K, 0.4)), pupil: rgbHex(mixc(d, K, 0.62)), corona: css(mixc(m, p, 0.6), 0.42), irisGlow: css(mixc(p, W, 0.7), 0.96),
+  };
+}
+export function eyeTonePalette(key) {
+  const t = EYE_TONES[key]; if (!t) return null;
+  if (!t.pair) return Object.assign(eyeToneIris(key), { irisAlt: null });
+  return Object.assign(eyeToneIris(t.pair[0]), { irisAlt: eyeToneIris(t.pair[1]) });
+}
+// What the customiser offers (hako): hair as a base colour with the colour of its inner layer and tips, the light of the
+// blade (the seams of the suit take it too), the suit's colour and its cut.
+export const HAIR_TONES = {
+  // (in the order a colour chart goes: the natural ones dark to fair — black, brown, flaxen, gold, silver, white — then round
+  //  the wheel from red, then the two-coloured ones)
+  yoi: { name: '宵', hairCol: '#17151f', tipCol: '#221e2e' },
+  kuri: { name: '栗', hairCol: '#5a3a2b', tipCol: '#946648' },
+  ama: { name: '亜麻', hairCol: '#c8ad86', tipCol: '#ead8b4' },
+  kin: { name: '金', hairCol: '#ecc978', tipCol: '#f09a4e' },
+  gin: { name: '銀', hairCol: '#cfd4e6', tipCol: '#8ea4dc' },
+  shiro: { name: '白', hairCol: '#f0eff4', tipCol: '#c6cde6' },
+  aka: { name: '紅', hairCol: '#a51d2c', tipCol: '#ff8a52' },
+  daidai: { name: '橙', hairCol: '#d6732c', tipCol: '#ffc46e' },
+  hisui: { name: '翡翠', hairCol: '#1f4a41', tipCol: '#66dab2' },
+  ai: { name: '藍', hairCol: '#1d2e64', tipCol: '#5596ea' },
+  sumire: { name: '菫', hairCol: '#4b3a8c', tipCol: '#b9a2ff' },
+  sakura: { name: '桜', hairCol: '#f0a8c2', tipCol: '#ffdbe6' },
+  sumibeni: { name: '墨×紅', hairCol: '#17151f', tipCol: '#d8364b' },
+  ginfuji: { name: '銀×藤', hairCol: '#d9d6ea', tipCol: '#a388ee' },
+  mizumomo: { name: '水×桃', hairCol: '#a5def5', tipCol: '#ff86c2' },
+};
+export const BLADE_TONES = {      // the colours a blade of light is known by
+  sumire: { name: '菫', col: '#a060ff' }, ao: { name: '蒼', col: '#3d9bff' }, midori: { name: '翠', col: '#35f27c' }, shinku: { name: '真紅', col: '#ff2638' },
+  kogane: { name: '金', col: '#ffd034' }, daidai: { name: '橙', col: '#ff8a26' }, shiro: { name: '白', col: '#eaf1ff' },
+};
+// her two heads of hair (src/char/heroine_head.js HAIR_STYLES): the key is the look's `hair`
+export const HAIR_CUTS = { silk: { name: '流し' }, kiri: { name: 'ぱっつん' } };
+export const SUIT_TONES = {
+  kuro: { name: '黒', col: '#1b1c25' }, shiro: { name: '白', col: '#e9ebf2' }, kon: { name: '紺', col: '#1c2337' }, enji: { name: '臙脂', col: '#3c1b20', china: '#461319' },      // (china: what 華紋 wears instead — see custom.js selLook)
+};
+// what she can wear (key: the look's suitStyle). 月鋼 as the first game had it, on the new figure (12: classic_body.js
+// buildLunaRenewBody); five suits; then four sets of clothes. (0 素, 1 二色 and 10 朧 were dropped: an old
+// save that holds one of them is given 刻印.)
+export const SUIT_STYLES = [{ key: 12, name: '月鋼' }, { key: 2, name: '流線' }, { key: 3, name: '刻印' }, { key: 7, name: '華紋', note: 'チャイナ' }, { key: 8, name: '波紋', note: '着物' }, { key: 9, name: '弧光' },
+  { key: 4, name: '私服', clothes: true }, { key: 5, name: 'レザー', clothes: true }, { key: 11, name: 'トレーニング', clothes: true, tint: true }, { key: 6, name: 'サンタ', clothes: true, seasonal: true }];      // (tint: clothes that take the suit's colour)
+export const SUIT_FALLBACK = SUIT_STYLES.find((s) => s.key === 2);      // 流線: what an unknown or out-of-season key becomes (the list now opens with 月鋼, a14)
+export const suitStyleOf = (key) => SUIT_STYLES.find((s) => s.key === +key) || SUIT_FALLBACK;
 // base: the palette to start from (the look's own defaults reproduce it exactly)
 export function lookPalette(look, base = PAL_KAGUYA) {
   const L = Object.assign({}, DEFAULT_LOOK, look || {}), D = DEFAULT_LOOK;
@@ -146,6 +227,9 @@ export function lookPalette(look, base = PAL_KAGUYA) {
   if (L.hairCol !== D.hairCol) { const c = hexRgb(L.hairCol), h = rgbHsl(c); P.hair = c; P.hairHi = hslRgb([h[0], Math.min(1, h[1] * 1.1), Math.min(0.92, h[2] + (1 - h[2]) * 0.62)]); }
   if (L.tipCol !== D.tipCol) { const c = hexRgb(L.tipCol); P.hairIn = c; P.hairIn2 = tone(c, 0.09, 1.0, Math.min(0.8, rgbHsl(c)[2] + 0.12)); }
   if (L.eyeCol !== D.eyeCol) P.face = Object.assign({}, P.face, irisPalette(L.eyeCol));
+  if (L.eyeTone && EYE_TONES[L.eyeTone]) P.face = Object.assign({}, P.face, eyeTonePalette(L.eyeTone));
+  if (L.blush !== undefined && L.blush !== 1) P.face = Object.assign({}, P.face, { blushK: +L.blush });      // how red her cheeks are (1: as they were drawn)
+  P.suitStyle = L.suitStyle || 0;
   if (L.suitCol !== D.suitCol) { const c = hexRgb(L.suitCol); P.suit = c; }
   if (L.subCol !== D.subCol) { const c = hexRgb(L.subCol); P.white = c; P.capeOut = c; P.capeOut2 = mixc(c, P.accent, 0.28); }
   if (L.accCol !== D.accCol) {
@@ -156,11 +240,22 @@ export function lookPalette(look, base = PAL_KAGUYA) {
     P.ribbon = c.map((v) => v * 0.86); P.ribbon2 = tone(c, 0.11, 1.0, Math.min(0.82, rgbHsl(c)[2] + 0.08));
     P.gem = mixc(c, [1, 1, 1], 0.22); P.gemE = P.glow.map((v) => v * 0.88);
   }
+  if (L.bladeCol) { const c = hexRgb(L.bladeCol); P.blade = tone(c, 0, 1.1); P.trail = tone(c, 0, 1.05, Math.min(0.78, rgbHsl(c)[2] + 0.04)); P.accent = c; P.glow = c.map((v) => (0.25 * v + 0.75 * v * v) * 3.4); }      // the blade's light, and with it the seams of the suit
+  if (P.suitStyle === 12) {      // 月鋼 keeps the first game's colours: its plates and tails greige, its seams a pale light — the blade's colour let down with white
+    const w = hexRgb('#9d8c88'), c = mixc(P.accent, [1, 1, 1], 0.4).map((v) => v * 0.9);
+    P.white = w; P.capeOut = w; P.accent = c; P.glow = c.map((v) => (0.25 * v + 0.75 * v * v) * 3.4);
+    P.capeOut2 = mixc(w, c, 0.28); P.capeIn = c.map((v) => v * 0.36); P.capeIn2 = tone(c, 0.05, 1.0);
+    P.gem = mixc(c, [1, 1, 1], 0.22); P.gemE = P.glow.map((v) => v * 0.88);
+  }
+  if (P.suitStyle >= 4 && P.suitStyle <= 6) {      // the three sets of clothes: black with greige, their fastenings in a cool silver, the denim a charcoal blue
+    P.bareHands = true; P.suit = hexRgb('#1b1c25'); P.white = hexRgb('#9d8c88'); P.denim = [0.075, 0.090, 0.120];
+    P.gold = mixc(P.gold, [0.63, 0.67, 0.72], 0.8);
+  }
   P.skin = (SKINS[L.skin] || SKINS[0]).slice();
   if (L.eyes === 'tare' || L.eyes === 'tsuri') P.face = Object.assign({}, P.face, { eyeTilt: L.eyes === 'tare' ? -0.85 : 0.8 });
   if (L.outfit === 'knit') { P.bareHands = true; P.gemE = P.gemE.map(v => v * 0.25); }
   if (L.outfit === 'kimono' || L.outfit === 'qipao' || L.outfit === 'santa') P.bareHands = true;
-  else if (L.outfit !== 'lunaClassic' && L.outfit !== 'moonClassic') {
+  else if (L.outfit !== 'lunaClassic' && L.outfit !== 'moonClassic' && L.outfit !== 'frame') {
     // Clothes reserve bright accents for a few fastenings and their lining;
     // sword energy retains its own palette and remains clear during combat.
     P.gold = mixc(P.gold, [0.63, 0.67, 0.72], 0.72);
@@ -169,10 +264,11 @@ export function lookPalette(look, base = PAL_KAGUYA) {
     P.capeIn2 = mixc(P.suit, P.accent, 0.32);
   }
   if (L.outfit === 'leather') { P.denim = [0.075, 0.090, 0.120]; P.bareHands = true; }
-  if (L.hair === 'silk') {
+  if (L.hair === 'silk' || L.hair === 'kiri') {
     P.hairSilk = true;
-    P.hairHi = mixc(P.hair, [0.47, 0.43, 0.54], 0.56);
-    P.face = Object.assign({}, P.face, { eyeHeight: 0.9, highlightScale: 0.78,
+    // the light on her hair: all but white on fair hair, a pale tone of its own colour on dark (a gloss, as hair is painted)
+    { const h = rgbHsl(P.hair); P.hairHi = hslRgb([h[0], Math.min(1, h[1] * (0.35 + 0.5 * (1 - h[2]))), Math.min(0.975, h[2] + (1 - h[2]) * (0.62 + 0.3 * h[2]))]); }
+    P.face = Object.assign({}, P.face, { eyeHeight: 0.88, eyeTilt: P.face && P.face.eyeTilt !== undefined ? P.face.eyeTilt : 0.3, highlightScale: 0.9, bangShadow: 'rgba(206,150,166,0.2)',
       scleraTop: '#c5bfce', scleraMid: '#f6f2f7', crease: 'rgba(154,103,118,0.55)',
       brow: 'rgba(50,39,54,0.88)', lashTip: '#49303e', underEye: 'rgba(215,145,158,0.28)',
       blush: 'rgba(239,139,152,0.23)', lip: 'rgba(218,118,139,0.48)',
@@ -202,7 +298,7 @@ export const LOOK_PRESETS = [
 // drawn in — lookPalette keeps PAL_KAGUYA wherever a look still has them — and it fills in any value a look leaves out,
 // so a saved look, a preset or a knight is not changed by this.)
 export const START_LOOK = Object.freeze({ ...DEFAULT_LOOK, ...LOOK_PRESETS.find(p => p.name === '宵墨').look,
-  outfit: 'lunaClassic', bust: 0.5, hip: 0.5, waist: 0.5 });
+  outfit: 'frame', bust: 0.5, hip: 0.5, waist: 0.5, eyeCol: '#7b7aff', eyeTone: 'sumire', tipCol: '#221e2e' });
 
 // a random but harmonious look (the customiser's "surprise me")
 export function randomLook() {
