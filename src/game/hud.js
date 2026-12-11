@@ -1,6 +1,38 @@
 // DOM HUD: bars, combo, damage numbers, toasts, dialogue, cards and panels.
 import { ENEMY_INFO } from './enemy_info.js';
 const $ = (id) => document.getElementById(id);
+
+// ---- the title card: a name (or its small line) too long for one column ----
+// Left to the page, such a text breaks wherever the window ends ("Asakusa · Lantern" / "Street") and starts at the very top of
+// the screen. Here it is set in columns of its own, their tops level: parted at its joints first (CARD_CUTS: the "·" of a
+// ward's name and a quoted part; the dash and the comma of the small line — the "·" and the dash are not shown where a column
+// ends on them), else between two words where the columns come out most even; and the letters are made smaller, if they
+// must be, until the columns keep clear of the top and the bottom of the window (CARD_ROOM: the share of its height they
+// may take). A text that fits in one column is left exactly as it was. A text with no joint and no space (a long name in
+// kanji) is never broken: it stays one column, smaller.
+const CARD_ROOM = 0.72, CARD_SMALLEST = 0.7;         // (letters smaller than this share of their size: another column instead)
+const CARD_CUTS = { k: [[/\s*[·・]\s*/g, '\n'], [/\s+(?=")|\s*(?=[“〈《「『（(])/g, '\n']], s: [[/\s+[—–]\s+/g, '\n'], [/,\s+/g, ',\n']] };
+function cardColumns(el, cuts) {
+  if (!getComputedStyle(el).writingMode.startsWith('vertical')) return;
+  const text = el.textContent.trim(), room = el.closest('.layer').clientHeight, wide = el.offsetWidth;
+  el.style.whiteSpace = 'nowrap';
+  const fits = el.offsetWidth >= wide - 1 && el.scrollHeight <= room;                    // (one column, and inside the window)
+  el.style.whiteSpace = '';
+  if (fits || !text) return;
+  el.setAttribute('data-noi18n', '');                                                    // (the columns hold the wording as the player reads it)
+  const col = (t) => { const e = document.createElement('span'); e.className = 'col'; e.textContent = t; return e; };
+  const len = (parts) => { el.textContent = ''; el.append(...parts.map(col)); return el.scrollHeight; };          // (the columns as given, and how long the longest is)
+  const halve = (t) => { const w = t.split(' '); let best = null; for (let i = 1; i < w.length; i++) { const p = [w.slice(0, i).join(' '), w.slice(i).join(' ')], l = len(p); if (!best || l < best.l) best = { p, l }; } return best && best.p; };
+  const part = (t) => { for (const [re, to] of cuts) { const p = t.replace(re, to).split('\n').filter(Boolean); if (p.length > 1) return p; } return halve(t); };
+  let parts = part(text) || [text], l = len(parts);
+  for (let n = 0; n < 3 && l * CARD_SMALLEST > room * CARD_ROOM; n++) {                  // (still far too long: its longest column is parted again)
+    const i = parts.map((p, j) => [len([p]), j]).sort((a, b) => b[0] - a[0])[0][1], p = part(parts[i]);
+    if (!p) break;
+    parts.splice(i, 1, ...p); l = len(parts);
+  }
+  len(parts);
+  if (l > room * CARD_ROOM) el.style.fontSize = `${(parseFloat(getComputedStyle(el).fontSize) * room * CARD_ROOM / l).toFixed(1)}px`;
+}
 const _v = new THREE.Vector3();
 
 const RANKS = ['', '閃', '煌', '極', '月華'], SHARD_MUL = { 閃: 1.25, 煌: 1.5, 極: 2, 月華: 3 };
@@ -123,7 +155,14 @@ export class Hud {
   }
   say(who, text, dur = 3.2) { this.sayQ.push({ who, text, dur }); }
   clearSay() { this.sayQ.length = 0; this.sayT = 0; this.sayCur = null; $('say').classList.remove('on'); }
-  card(k, s, boss = false) { const c = $('card'); $('card-k').textContent = k; $('card-s').textContent = s; c.classList.toggle('boss', boss); c.classList.remove('show'); void c.offsetWidth; c.classList.add('show'); }
+  card(k, s, boss = false) {
+    const c = $('card'), K = $('card-k'), S = $('card-s');
+    for (const [el, t] of [[K, k], [S, s]]) { el.removeAttribute('data-noi18n'); el.style.fontSize = ''; el.textContent = t; }
+    c.classList.toggle('boss', boss); c.classList.remove('show'); void c.offsetWidth; c.classList.add('show');
+    // (once the page has put the name into the player's language — it does so before this runs — a text too long for one column
+    // is set in columns)
+    queueMicrotask(() => { cardColumns(K, CARD_CUTS.k); cardColumns(S, CARD_CUTS.s); });
+  }
   bars(on) { $('bars').classList.toggle('on', on); document.body.classList.toggle('cine', !!on); }
   prompt(on, k = 0, text) { if (on !== this.promptOn) { $('prompt').classList.toggle('hidden', !on); document.body.classList.toggle('qte', !!on); this.promptOn = on; } if (on) { $('prompt-b').style.width = `${Math.max(0, Math.min(1, k)) * 100}%`; if (text) $('prompt-t').textContent = text; } }
   target(e, camera, w, h) {
