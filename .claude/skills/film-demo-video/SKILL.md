@@ -120,8 +120,9 @@ There are four films, one plan each: the trailer (`plans/demo-en.json`), the mov
    ```
    Each scene is encoded once to its own file (same settings), joined with `-c copy`, and the sound is muxed with
    `-c:v copy`. Changing one scene's frames re-encodes only that scene; changing only the sound re-encodes no pictures.
-   Loudness is normalised to −15 LUFS, AAC 192 kb/s. Video: x264 `crf 19`, capped at 22 Mb/s — this game's rain, grain
-   and glow reach that cap in almost every scene, so count on 2.7 MB per second.
+   Loudness is normalised to −15 LUFS, AAC 192 kb/s. Video: x264 `crf 19` with a 22 Mb/s rate limit, which a scene of
+   a few seconds can still exceed. This game's rain, grain and glow are costly: count on 2.6 to 3.5 MB per second (the
+   character room, mostly still, 1.9).
 6. **Check the result**: stills pulled back out of the mp4 on both sides of every join
    (`ffmpeg -ss <t> -i x.mp4 -frames:v 1 …`: put `-ss` before `-i`), the duration, the loudness
    (`-af ebur128`), and the sound's level in the half second before and after each join.
@@ -129,8 +130,8 @@ There are four films, one plan each: the trailer (`plans/demo-en.json`), the mov
 ## The copies that are kept and shown
 
 A master is too large to keep: the trailer (42 s) is 114 MB, the modes film (52 s) 134 MB, the moves (27 s) 95 MB.
-GitHub refuses a file over 100 MiB and warns over 50 MiB. `fit.py` re-encodes a finished video to stay under a size (two-pass, at the
-bitrate the size allows), scaled down if asked:
+GitHub refuses a file over 100 MiB and warns over 50 MiB. `fit.py` re-encodes a finished video to stay under a size
+(two-pass, at the bitrate the size allows), scaled down if asked:
 
 ```sh
 python3 tools/film/fit.py out/eclipse-tokyo-alpha-trailer-1080p.mp4 docs/media/eclipse-tokyo-alpha-trailer-1080p.mp4 --mb=48 --audio=192
