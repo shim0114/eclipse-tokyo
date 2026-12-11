@@ -1,13 +1,13 @@
 {
- "about": "The short silent GIF: the title screen, then one signature move of each of the five knights (the same frame ranges as the demo cut). For tools/film/gif.py.",
+ "about": "The README's moving picture (silent): the title screen, then one move of each of the five knights — the trailer's own ranges without its opening duel. For tools/film/gif.py (an animated WebP).",
  "root": "../out/takes",
  "fps": 30,
  "scenes": [
   { "name": "title", "dir": "title", "frames": [0, 44] },
-  { "name": "hl1_mikage", "dir": "hl1_mikage", "frames": [0, 104] },
-  { "name": "hl2_tsubaki", "dir": "hl2_tsubaki", "frames": [0, 87] },
-  { "name": "hl3_shizuru", "dir": "hl3_shizuru", "frames": [0, 99] },
+  { "name": "hl1_mikage", "dir": "hl1_mikage", "frames": [30, 150] },
+  { "name": "hl2_tsubaki", "dir": "hl2_tsubaki", "frames": [8, 134] },
+  { "name": "hl3_shizuru", "dir": "hl3_shizuru", "frames": [0, 120] },
   { "name": "hl4_nagi", "dir": "hl4_nagi", "frames": [0, 186] },
-  { "name": "hl5_astraea", "dir": "hl5_astraea", "frames": [0, 107] }
+  { "name": "hl5_astraea", "dir": "hl5_astraea", "frames": [6, 223] }
  ]
 }

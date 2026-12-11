@@ -34,10 +34,16 @@ Check the readable build while working. Before a release, run the same checks on
 | How much she moves when standing | `motion_probe.mjs`, `idle_amp.mjs` |
 | Dynamic Mode, soft-body motion | `dyn_probe.mjs` (travel on / off / on again, and the build in use) |
 | Menus, panels, buttons | `uitest.mjs` (real clicks, keys and touches), `layers_test.mjs` (what is drawn over what) |
-| The wardrobe and customiser | `default_ui.mjs`, `santa_ui.mjs`, `way_test.mjs`, `flip_test.mjs` |
+| The character room (`#custom`; her choices are saved as `gessyoku.sel`) | No probe of its own yet. `tools/film/scenes/dress.mjs` works it through its own chips: a sparse run is a quick look (`node tools/film/film.mjs dist/index.html tools/film/scenes/dress.mjs out/room --ranges=60-700 --every=8 --nosound=1`) |
+| The Beta's wardrobe, customiser and studio (their code is still in the page, but in the Alpha no button leads to them) | `default_ui.mjs`, `santa_ui.mjs`, `way_test.mjs`, `flip_test.mjs` |
 | On-screen text, languages | `lang_shots.mjs <html> <prefix> <lang>`, `harvest.mjs <html> <lang>`, `splash_shots.mjs` (see the add-translations skill) |
 | The ultimate's camera | `ult_shots.mjs` |
 | Anything at all | `shot.mjs` (a general screenshot tool with `--eval` and `--steps`), `npm run check:combat` |
+
+`uitest.mjs` was written for the Beta's lobby. On the Alpha, its steps for that lobby's furniture (the daily supply, the
+armoury, the signs, the order in which the arrow keys walk the menu) report `not on screen` or another button: 29 of
+135 steps on the Alpha's first build. Read those as steps to rewrite for the new lobby, not as bugs. Its pause,
+game-over and held-button sections pass as they are, and `layers_test.mjs` runs clean.
 
 Knight keys: `tsubaki`, `shizuru`, `nagi`, `astraya` (Astraea; the key keeps the old spelling), `mikage`.
 `soak.mjs` personas: `aggro`, `turtle`, `distant`, `evasive`, `mixed`.
@@ -59,7 +65,7 @@ Copy the top of an existing tool. The traps, all of which have cost time before:
 - **Language follows the browser on a first visit**, and headless Chromium says `en-US`, so a fresh page is in English.
   Set it before the page loads: `localStorage['gessyoku.lang'] = JSON.stringify('ja')` in an init script
   (`GLANG=ja` does this for `soak.mjs`). Other saved keys: `gessyoku.dynamic`, `gessyoku.tut`, `gessyoku.quality`,
-  `gessyoku.look`.
+  `gessyoku.sel` (the character room's choices), `gessyoku.look` (the Beta's wardrobe).
 - **Launch flags:** `--enable-unsafe-swiftshader --ignore-gpu-blocklist`. WebGL is software-rendered: a 1080p picture
   takes about two seconds. On a two-core machine run one browser at a time.
 - **Skip the drawing when only the logic matters:** `G.noRender = true`, and step the game with a fixed `G.fixedDt`.

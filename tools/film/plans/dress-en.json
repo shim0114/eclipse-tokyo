@@ -1,0 +1,9 @@
+{
+ "about": "Dress-up: one take of the character room (d1_dress), from the lobby into the room and back in what she now wears. The sound is the take's own (the game's music and effects as they play: one piece, no change).",
+ "root": "../out/takes",
+ "fps": 30,
+ "xfade": 0.03,
+ "scenes": [
+  { "name": "room", "dir": "d1_dress", "frames": [0, 752], "file": "d1_dress/sound.wav", "fin": 0.05, "fout": 0.9, "vfade_out": 0.5 }
+ ]
+}

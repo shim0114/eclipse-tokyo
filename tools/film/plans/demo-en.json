@@ -1,20 +1,18 @@
 {
- "about": "The 39.9 s demo cut: opening, five highlights over one piece of music, wardrobe, closing title. Frame ranges and the first bed's offset are read off the takes' logs; after filming again, check them (see .claude/skills/film-demo-video).",
+ "about": "The trailer: the title screen (there from the first picture), into a duel, one move of each of the five knights, the closing title. Every take brings only its effects (--stem=sfx); the music is one piece from the first picture to the last (open_music: the title's piece until the duel begins, then the duel's, carried on). Frame ranges are read off the takes' logs; after filming again, check them (see .claude/skills/film-demo-video).",
  "root": "../out/takes",
  "fps": 30,
  "xfade": 0.03,
  "scenes": [
-  { "name": "s1_open", "dir": "s1_open", "frames": [0, 424], "file": "s1_open/sound.wav", "fin": 0.03, "fout": 0.03 },
-  { "name": "hl1_mikage", "dir": "hl1_mikage", "frames": [0, 104], "file": "hl1_mikage/sound.wav", "fin": 0.03, "fout": 0.12 },
-  { "name": "hl2_tsubaki", "dir": "hl2_tsubaki", "frames": [0, 87], "file": "hl2_tsubaki/sound.wav", "fin": 0.03, "fout": 0.12 },
-  { "name": "hl3_shizuru", "dir": "hl3_shizuru", "frames": [0, 99], "file": "hl3_shizuru/sound.wav", "fin": 0.03, "fout": 0.12 },
+  { "name": "s1_open", "dir": "s1_open", "frames": [0, 425], "file": "s1_open/sound.wav", "fin": 0.03, "fout": 0.08 },
+  { "name": "hl1_mikage", "dir": "hl1_mikage", "frames": [30, 150], "file": "hl1_mikage/sound.wav", "start": 1.0, "fin": 0.03, "fout": 0.12 },
+  { "name": "hl2_tsubaki", "dir": "hl2_tsubaki", "frames": [8, 134], "file": "hl2_tsubaki/sound.wav", "start": 0.2667, "fin": 0.03, "fout": 0.12 },
+  { "name": "hl3_shizuru", "dir": "hl3_shizuru", "frames": [0, 120], "file": "hl3_shizuru/sound.wav", "fin": 0.03, "fout": 0.12 },
   { "name": "hl4_nagi", "dir": "hl4_nagi", "frames": [0, 186], "file": "hl4_nagi/sound.wav", "fin": 0.03, "fout": 0.12 },
-  { "name": "hl5_astraea", "dir": "hl5_astraea", "frames": [0, 107], "file": "hl5_astraea/sound.wav", "fin": 0.03, "fout": 0.25 },
-  { "name": "s4_outfit", "dir": "s4_outfit", "frames": [50, 172], "file": "s4_outfit/sound.wav", "start": 1.6667, "fin": 0.12, "fout": 0.03 },
-  { "name": "s5_title", "dir": "s5_title", "frames": [0, 68], "vfade_out": 0.5 }
+  { "name": "hl5_astraea", "dir": "hl5_astraea", "frames": [6, 223], "file": "hl5_astraea/sound.wav", "start": 0.2, "fin": 0.03, "fout": 0.25 },
+  { "name": "s5_title", "dir": "s5_title", "frames": [0, 72], "vfade_out": 0.5 }
  ],
  "beds": [
-  { "file": "open_music/sound.wav", "offset": 14.1333, "from": "hl1_mikage", "to": "hl5_astraea", "fout": 0.45, "gain": 1.0 },
-  { "file": "outfit_music/sound.wav", "offset": 5.7333, "from": "s5_title", "to": "s5_title", "fout": 0.9, "gain": 1.0 }
+  { "file": "open_music/sound.wav", "offset": 0.0, "from": "s1_open", "to": "s5_title", "fout": 1.0, "gain": 1.0 }
  ]
 }

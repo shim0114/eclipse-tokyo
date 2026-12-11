@@ -1,0 +1,20 @@
+{
+ "about": "The README's moving picture of the three modes (silent): the modes film cut shorter, with its captions. No range begins inside a fade from black: a lossy animated WebP shows those as blocks. For tools/film/gif.py.",
+ "root": "../out/takes",
+ "fps": 30,
+ "scenes": [
+  { "name": "story_menu", "dir": "m1_story", "frames": [24, 112], "caption": "STORY", "sub": "five acts across Tokyo" },
+  { "name": "shibuya_sky", "dir": "m2_shibuya", "frames": [44, 150] },
+  { "name": "shibuya_card", "dir": "m2_shibuya", "frames": [372, 432] },
+  { "name": "shibuya_fight", "dir": "m2_shibuya", "frames": [432, 528], "caption": "STORY", "sub": "act 1: Shibuya" },
+  { "name": "shibuya_ult", "dir": "m2_shibuya", "frames": [644, 728] },
+  { "name": "akiba", "dir": "m3_akiba", "frames": [42, 88] },
+  { "name": "asakusa", "dir": "m4_asakusa", "frames": [42, 88] },
+  { "name": "tower", "dir": "m5_tower", "frames": [42, 88] },
+  { "name": "endless_menu", "dir": "m6_endless", "frames": [26, 46], "caption": "ENDLESS", "sub": "fight until you fall" },
+  { "name": "endless_ward", "dir": "m6_endless", "frames": [64, 120], "caption": "ENDLESS", "sub": "fight until you fall" },
+  { "name": "endless_fight", "dir": "m6_endless", "frames": [300, 405], "caption": "ENDLESS" },
+  { "name": "duel_menu", "dir": "m7_duel", "frames": [30, 198], "caption": "1 VS 1", "sub": "duel a knight" },
+  { "name": "duel_fight", "dir": "m7_duel", "frames": [332, 460], "caption": "1 VS 1" }
+ ]
+}

@@ -9,6 +9,9 @@ export default { name: 'open_' + K, secs: +(E.SECS || 24),
   async setup(page, api) {
     await api.wait(2500);
     await page.evaluate((after) => { G.noEstablish = false; G.dbgHook = () => window.__bot.frame(); window.__bot.opts = { dist: 2.5, attack: 1, react: 0.10, attackAfter: after }; window.__bot.on = true; }, +(E.ATTACK_AFTER || 1.8));
+    // KEEP_TITLE: the title's music is kept through the lobby and the duel select (the game goes over to its menu piece
+    // there) — for the music-only run that is laid under a whole film, so that its music changes once: when the duel begins
+    if (E.KEEP_TITLE) await page.evaluate(() => { const A = G.audio, music = A.music.bind(A); A.music = (id, ...a) => (id === 'calm' ? undefined : music(id, ...a)); });
     S.pos = [api.W * .46, api.H * .62];
   },
   async ready(page, api) { await api.skip(20); },

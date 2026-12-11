@@ -1,0 +1,24 @@
+{
+ "about": "Three ways to play. Story: the lobby and the Story panel, Shibuya from above, the act's card, a street fight and the ultimate, then the first look at Akihabara, Asakusa and Tokyo Tower. Endless: from the lobby into a later ward of the night. 1 vs 1: the duel select, the arena, the first exchanges. Captions name the mode (the subs are the lobby's own words). Every take brings only its effects (--stem=sfx; sound.wav is as long as the whole take: `start` = first frame / 30); the music is one piece (shibuya_music: the arrival's quiet piece, then the street's, which the game changes to as the act's card appears), read from `offset` so that this change falls on the card. Frame ranges are read off the takes' logs and contact sheets; after filming again, check them.",
+ "root": "../out/takes",
+ "fps": 30,
+ "xfade": 0.03,
+ "scenes": [
+  { "name": "story_menu", "dir": "m1_story", "frames": [8, 112], "file": "m1_story/sound.wav", "start": 0.2667, "fin": 0.05, "fout": 0.04, "caption": "STORY", "sub": "five acts across Tokyo" },
+  { "name": "shibuya_sky", "dir": "m2_shibuya", "frames": [2, 160], "file": "m2_shibuya/sound.wav", "start": 0.0667, "fin": 0.04, "fout": 0.1 },
+  { "name": "shibuya_card", "dir": "m2_shibuya", "frames": [372, 432], "file": "m2_shibuya/sound.wav", "start": 12.4, "fin": 0.04, "fout": 0.04 },
+  { "name": "shibuya_fight", "dir": "m2_shibuya", "frames": [432, 560], "file": "m2_shibuya/sound.wav", "start": 14.4, "fin": 0.04, "fout": 0.1, "caption": "STORY", "sub": "act 1: Shibuya" },
+  { "name": "shibuya_ult", "dir": "m2_shibuya", "frames": [640, 752], "file": "m2_shibuya/sound.wav", "start": 21.3333, "fin": 0.04, "fout": 0.12 },
+  { "name": "akiba", "dir": "m3_akiba", "frames": [30, 104], "file": "m3_akiba/sound.wav", "start": 1.0, "fin": 0.05, "fout": 0.1 },
+  { "name": "asakusa", "dir": "m4_asakusa", "frames": [30, 104], "file": "m4_asakusa/sound.wav", "start": 1.0, "fin": 0.05, "fout": 0.1 },
+  { "name": "tower", "dir": "m5_tower", "frames": [30, 104], "file": "m5_tower/sound.wav", "start": 1.0, "fin": 0.05, "fout": 0.1 },
+  { "name": "endless_menu", "dir": "m6_endless", "frames": [10, 120], "file": "m6_endless/sound.wav", "start": 0.3333, "fin": 0.05, "fout": 0.1, "caption": "ENDLESS", "sub": "fight until you fall" },
+  { "name": "endless_fight", "dir": "m6_endless", "frames": [264, 430], "file": "m6_endless/sound.wav", "start": 8.8, "fin": 0.04, "fout": 0.12, "caption": "ENDLESS" },
+  { "name": "duel_menu", "dir": "m7_duel", "frames": [10, 198], "file": "m7_duel/sound.wav", "start": 0.3333, "fin": 0.05, "fout": 0.04, "caption": "1 VS 1", "sub": "duel a knight" },
+  { "name": "duel_arena", "dir": "m7_duel", "frames": [198, 286], "file": "m7_duel/sound.wav", "start": 6.6, "fin": 0.04, "fout": 0.1 },
+  { "name": "duel_fight", "dir": "m7_duel", "frames": [332, 543], "file": "m7_duel/sound.wav", "start": 11.0667, "fin": 0.04, "fout": 0.5, "caption": "1 VS 1", "vfade_out": 0.5 }
+ ],
+ "beds": [
+  { "file": "shibuya_music/sound.wav", "offset": 3.6667, "from": "story_menu", "to": "duel_fight", "fout": 1.0, "gain": 1.0 }
+ ]
+}

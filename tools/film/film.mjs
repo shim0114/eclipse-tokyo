@@ -4,9 +4,17 @@
 //        --lang=en --dynamic=false --seed=7 --stem=sfx|music|sfxnoamb --audioonly=1 --nosound=1 --faithful=1]
 //   --stem: only that side of the game's sound is written (effects with the place's ambience, music, or effects without ambience)
 //   --audioonly: no pictures, the sound only (fast)   --every=n: a picture every n frames (previews)
+//   --ranges=a-b,c-d: pictures only of those frames (b excluded) — the rest of a long take runs unseen, with its sound
+//   --resume=1: carry on a take that was cut short. Pictures that are there are not taken again; the run is checked against
+//               them first (one picture is taken once more and compared with its file) and stops with exit code 3 if it is
+//               not the same run. Two runs of a take play out alike but are not the same picture for picture (rain, grain,
+//               the phase of an idle sway), so a take without ranges carries on only if that picture is the same to the
+//               byte — in practice it is filmed again — and a take with ranges starts again at the first range that is
+//               not complete: a seam can then only fall on a cut.
 import path from 'path';
 import fs from 'fs';
 import { pathToFileURL, fileURLToPath } from 'url';
+import { execFileSync } from 'child_process';
 import { chromium, FONTS } from '../lib/pw.mjs';
 const [file, sceneFile, outDir, ...rest] = process.argv.slice(2);
 const opt = {}; for (const a of rest) { const m = a.match(/^--([^=]+)=(.*)$/); if (m) opt[m[1]] = m[2]; }
@@ -49,6 +57,12 @@ const api = { W, H, FPS, opt, wait: (ms) => page.waitForTimeout(ms),
   async cursor(x, y) { await page.evaluate(([x, y]) => { let c = document.getElementById('film-cursor'); if (!c) { c = document.createElement('div'); c.id = 'film-cursor'; c.setAttribute('data-noi18n', ''); c.style.cssText = 'position:fixed;left:0;top:0;width:26px;height:26px;z-index:99999;pointer-events:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.7))'; c.innerHTML = '<svg viewBox="0 0 24 24" width="26" height="26"><path d="M4 2l15 9.2-6.6 1.5L9.5 19z" fill="#fff" stroke="#111" stroke-width="1.4" stroke-linejoin="round"/></svg>'; document.body.appendChild(c); } c.style.transform = `translate(${x - 4}px,${y - 2}px)`; }, [x, y]); await page.mouse.move(x, y); },
   async centre(sel) { return page.evaluate((sel) => { const e = document.querySelector(sel); if (!e) return null; const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, sel); },
   async press(x, y) { await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.up(); },
+  // from now on nothing in the game pulls at the music's mix (no ducking, no stings, no change of piece): for a music-only
+  // run whose music is laid under a cut as one unbroken piece (the plan's "beds")
+  async freezeMix() { await page.evaluate(() => { const A = G.audio, t = A.now();
+    A.frame = () => {}; for (const k of ['duck', 'dip', 'sting', 'music']) if (typeof A[k] === 'function') A[k] = () => {};
+    for (const g of [A.musDip, A.musState, A.musDuck, A.musHall, A.musPlate]) { try { g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(1, t, 0.08); } catch (e) {} }
+    try { A.musLP.frequency.cancelScheduledValues(t); A.musLP.frequency.setTargetAtTime(20000, t, 0.08); A.musHP.frequency.setTargetAtTime(20, t, 0.08); } catch (e) {} }); },
   // run the game without filming (still on the film's clock): n frames
   // (the sound's clock runs with it, so what sounds before the first picture has died away by then instead of piling up on it)
   async skip(n) { await page.evaluate(({ n, ms, dt }) => { const A = G.audio; for (let i = 0; i < n; i++) { A.vt += dt; window.__film.advance(ms); A._tick(); } }, { n, ms: 1000 / FPS, dt: 1 / FPS }); } };
@@ -58,14 +72,42 @@ await page.evaluate((seed) => { window.__film.start(seed); window.__sndT0 = null
 if (scene.ready) await scene.ready(page, api);                     // (on the film's clock, before the first picture: api.skip)
 await page.evaluate(() => { const A = G.audio; window.__sndT0 = A.vt; });
 const t0 = Date.now(); let shotMs = 0, stepMs = 0, shot = frames;
+// (a range is drawn from a few frames before its first picture: what eases per drawn frame — the mirror, the focus — has settled by then)
+const ranges = opt.ranges ? opt.ranges.split(',').map((r) => r.split('-').map(Number)) : null, WARM = 8;
+const wanted = (f) => !ranges || ranges.some(([a, b]) => f >= a && f < b), drawn = (f) => !ranges || ranges.some(([a, b]) => f >= a - WARM && f < b);
+let nr = false;
+const pic = (f) => path.join(outDir, `f${String(f).padStart(5, '0')}.jpg`), JPEG = +(opt.jpeg || 92);
+// --resume: `from` = the first frame still to be taken, `check` = the frame taken once more and compared with its file
+let from = 0, check = -1, exact = false;
+if (opt.resume && !opt.audioonly) {
+  const mine = (f) => f % every === 0 && wanted(f), have = (f) => fs.existsSync(pic(f));
+  if (ranges) {
+    const open = [...ranges].sort((x, y) => x[0] - y[0]).find(([a, b]) => { for (let f = a; f < Math.min(b, frames); f++) if (mine(f) && !have(f)) return true; return false; });
+    if (open) { from = open[0]; for (let f = open[0]; f < open[1]; f++) if (have(f)) fs.unlinkSync(pic(f)); } else from = frames;
+    for (let f = from - 1; f >= 0; f--) if (mine(f) && have(f)) { check = f; break; }
+  } else {
+    for (let f = 0; f < frames; f++) { if (mine(f) && have(f)) check = f; else if (mine(f)) break; }
+    from = check + 1; exact = true;
+  }
+  console.log(`resume: pictures from frame ${from}` + (check >= 0 ? `, checked against frame ${check}` : ''));
+}
+const taken = (f) => f < from && !(check >= 0 && f >= check - WARM && f <= check);
 for (let f = 0; f < frames; f++) {
   let a = Date.now();
   if (scene.frame && (await scene.frame(page, f, api)) === 'stop') { shot = f; console.log(`${scene.name} stopped by the scene at frame ${f}`); break; }
-  if (every > 1 && !opt.faithful) await page.evaluate((nr) => { G.noRender = nr; }, f % every !== 0);
-  if (opt.audioonly) await page.evaluate(() => { G.noRender = true; });
+  const skip = !!opt.audioonly || taken(f) || (!opt.faithful && (f % every !== 0 || !drawn(f)));
+  if (skip !== nr) { nr = skip; await page.evaluate((nr) => { G.noRender = nr; }, nr); }
   await page.evaluate(({ ms, dt }) => { const A = G.audio; A.vt += dt; window.__film.advance(ms); A._tick(); }, { ms: 1000 / FPS, dt: 1 / FPS });
   stepMs += Date.now() - a; a = Date.now();
-  if (f % every === 0 && !opt.audioonly) await page.screenshot({ path: path.join(outDir, `f${String(f).padStart(5, '0')}.jpg`), type: 'jpeg', quality: 92 });
+  if (f === check) {
+    const now = await page.screenshot({ type: 'jpeg', quality: JPEG }), was = fs.readFileSync(pic(f));
+    let same = now.equals(was), diff = same ? 0 : -1;
+    if (!same && !exact) { const tmp = pic(f) + '.check.jpg'; fs.writeFileSync(tmp, now);
+      diff = +execFileSync('python3', ['-c', 'import sys;from PIL import Image,ImageChops,ImageStat;a=Image.open(sys.argv[1]).convert("RGB");b=Image.open(sys.argv[2]).convert("RGB");print(sum(ImageStat.Stat(ImageChops.difference(a,b)).mean)/3)', tmp, pic(f)], { encoding: 'utf8' }); fs.unlinkSync(tmp); same = diff < 16; }      // (two runs of one take differ in their rain, grain and idle sway: about 4 to 10; another scene is far above)
+    console.log(`resume: frame ${f} ${now.equals(was) ? 'is the same picture to the byte' : same ? `differs a little from its file (mean ${diff.toFixed(2)} of 255): the same run` : `is NOT the picture in its file${diff >= 0 ? ` (mean difference ${diff.toFixed(2)} of 255)` : ''}: this is a different run — film the take from the start`}`);
+    if (!same) { await browser.close(); process.exit(3); }
+  }
+  if (f >= from && f % every === 0 && !opt.audioonly && wanted(f)) await page.screenshot({ path: pic(f), type: 'jpeg', quality: JPEG });
   shotMs += Date.now() - a;
   if (f % 30 === 29 || f === frames - 1) console.log(`${scene.name} frame ${f + 1}/${frames}  ${((Date.now() - t0) / (f + 1) / 1000).toFixed(2)} s/frame (step ${(stepMs / (f + 1)).toFixed(0)} ms, shot ${(shotMs / (f + 1)).toFixed(0)} ms)`);
 }
