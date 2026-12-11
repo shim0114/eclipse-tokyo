@@ -13,8 +13,8 @@
     <a href="https://claude.ai/artifact/StXe8pLTTrnpY9w539RQvL">
       <img alt="Alpha 版を遊ぶ" src="https://img.shields.io/badge/%E2%96%B6%20Play-Alpha-d9ff58.svg">
     </a>
-    <a href="docs/media/eclipse-tokyo-alpha-trailer-1080p.mp4">
-      <img alt="音つきの PV" src="https://img.shields.io/badge/%F0%9F%8E%A5%20PV-%E9%9F%B3%E3%81%A4%E3%81%8D-b31b1b.svg">
+    <a href="docs/media/eclipse-tokyo-alpha-trailer-1080p.mp4?raw=true">
+      <img alt="音つきの PV をダウンロード" src="https://img.shields.io/badge/%F0%9F%8E%A5%20PV-%E9%9F%B3%E3%81%A4%E3%81%8D-b31b1b.svg">
     </a>
     <a href="#-claude-で作ったゲームスキルもここにあります">
       <img alt="このリポジトリにある Claude のスキル" src="https://img.shields.io/badge/%F0%9F%9B%A0%20Claude%20Skills-4%20%E3%81%A4%E5%85%AC%E9%96%8B-8a63d2.svg">
@@ -34,7 +34,7 @@
 </p>
 
 <p align="center">
-  <sub>音なしのプレビューです。<a href="docs/media/eclipse-tokyo-alpha-trailer-1080p.mp4">音つきの PV (1080p mp4・42 秒・47 MB)</a></sub>
+  <sub>音なしのプレビューです。<a href="docs/media/eclipse-tokyo-alpha-trailer-1080p.mp4?raw=true">音つきの PV をダウンロード</a> (1080p mp4・42 秒・47 MB)</sub>
 </p>
 
 月面帝政に封鎖された東京。カグヤとなって、雨の渋谷から〈天ノ柱〉まで斬り進みます。五人の騎士との一騎討ちもあります。
@@ -61,7 +61,7 @@
 斬撃、溜め斬り、回避、弾き、弾丸返し、朧一閃、奥義。**白い閃きは弾ける。赤は受けられない、避ける。**
 紙一重で避けると時間が遅くなります。ストーリーはこの訓練から始まります。
 
-[音つきの動画 (1080p mp4・27 秒・47 MB)](docs/media/eclipse-tokyo-alpha-moves-1080p.mp4)
+[音つきの動画をダウンロード](docs/media/eclipse-tokyo-alpha-moves-1080p.mp4?raw=true) (1080p mp4・27 秒・47 MB)
 
 ## 🗺 3 つの遊び方
 
@@ -73,7 +73,7 @@
 - **無限**:同じ 5 つの街を巡りながら、倒れるまで続く波状戦。
 - **1 vs 1**:五人の騎士から一人を選んで一騎討ち。騎士はそれぞれ 3 つの形態を持ちます。
 
-[音つきの動画 (1080p mp4・52 秒・46 MB)](docs/media/eclipse-tokyo-alpha-modes-1080p.mp4)
+[音つきの動画をダウンロード](docs/media/eclipse-tokyo-alpha-modes-1080p.mp4?raw=true) (1080p mp4・52 秒・46 MB)
 
 ## 👘 着せ替え
 
@@ -84,7 +84,7 @@
 衣装 10 着(うち 1 着は期間限定)、スーツの色 4 色、髪型 2 種、髪色 15 色、瞳 17 色、刃の光 7 色。回して眺められます。
 触ると返事をします。
 
-[音つきの動画 (1080p mp4・25 秒・46 MB)](docs/media/eclipse-tokyo-alpha-dressup-1080p.mp4)
+[音つきの動画をダウンロード](docs/media/eclipse-tokyo-alpha-dressup-1080p.mp4?raw=true) (1080p mp4・25 秒・46 MB)
 
 ## ビルド
 

@@ -13,8 +13,8 @@
     <a href="https://claude.ai/artifact/StXe8pLTTrnpY9w539RQvL">
       <img alt="Play the Alpha" src="https://img.shields.io/badge/%E2%96%B6%20Play-Alpha-d9ff58.svg">
     </a>
-    <a href="docs/media/eclipse-tokyo-alpha-trailer-1080p.mp4">
-      <img alt="Trailer with sound" src="https://img.shields.io/badge/%F0%9F%8E%A5%20Trailer-with%20sound-b31b1b.svg">
+    <a href="docs/media/eclipse-tokyo-alpha-trailer-1080p.mp4?raw=true">
+      <img alt="Download the trailer with sound" src="https://img.shields.io/badge/%F0%9F%8E%A5%20Trailer-with%20sound-b31b1b.svg">
     </a>
     <a href="#-made-with-claude-the-skills-are-here">
       <img alt="Claude skills in this repository" src="https://img.shields.io/badge/%F0%9F%9B%A0%20Claude%20Skills-4%20included-8a63d2.svg">
@@ -34,7 +34,7 @@
 </p>
 
 <p align="center">
-  <sub>Silent preview. <a href="docs/media/eclipse-tokyo-alpha-trailer-1080p.mp4">Trailer with sound (1080p mp4, 42 s, 47 MB)</a></sub>
+  <sub>Silent preview. <a href="docs/media/eclipse-tokyo-alpha-trailer-1080p.mp4?raw=true">Download the trailer with sound</a> (1080p mp4, 42 s, 47 MB)</sub>
 </p>
 
 Tokyo is locked down by the Lunar Empire. As Kaguya, cut your way from rainy Shibuya to the Pillar of Heaven, or duel
@@ -62,7 +62,7 @@ rules in [`CLAUDE.md`](CLAUDE.md). Use them as they are, or as a pattern for you
 Slash, charged slash, dodge, parry, bullet return, Hazy Flash, ultimate. **A white glint can be parried. Red cannot be
 blocked: move.** Dodge at the last instant and time slows. The story opens with this training.
 
-[Full video with sound (1080p mp4, 27 s, 47 MB)](docs/media/eclipse-tokyo-alpha-moves-1080p.mp4)
+[Download the full video with sound](docs/media/eclipse-tokyo-alpha-moves-1080p.mp4?raw=true) (1080p mp4, 27 s, 47 MB)
 
 ## 🗺 Three ways to play
 
@@ -74,7 +74,7 @@ blocked: move.** Dodge at the last instant and time slows. The story opens with 
 - **Endless**: wave after wave through the same five wards, until you fall.
 - **1 vs 1**: duel one of five knights. Each has three forms.
 
-[Full video with sound (1080p mp4, 52 s, 46 MB)](docs/media/eclipse-tokyo-alpha-modes-1080p.mp4)
+[Download the full video with sound](docs/media/eclipse-tokyo-alpha-modes-1080p.mp4?raw=true) (1080p mp4, 52 s, 46 MB)
 
 ## 👘 Dress-up
 
@@ -85,7 +85,7 @@ blocked: move.** Dodge at the last instant and time slows. The story opens with 
 Ten outfits (one of them seasonal), four suit colours, two haircuts, 15 hair colours, 17 eye colours, seven blade
 lights. Turn her round. Touch her and she answers.
 
-[Full video with sound (1080p mp4, 25 s, 46 MB)](docs/media/eclipse-tokyo-alpha-dressup-1080p.mp4)
+[Download the full video with sound](docs/media/eclipse-tokyo-alpha-dressup-1080p.mp4?raw=true) (1080p mp4, 25 s, 46 MB)
 
 ## Build
 
