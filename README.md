@@ -27,24 +27,20 @@
     </a>
 </p>
 
-<p align="center">
-  <a href="https://claude.ai/artifact/StXe8pLTTrnpY9w539RQvL">
-    <img src="docs/media/trailer.webp" alt="The title screen, then a duel with each of the five knights" width="800">
-  </a>
-</p>
+https://github.com/user-attachments/assets/ae05b01f-0c8f-48f2-a7c5-325c7a8bb767
 
 <p align="center">
-  <sub>Silent preview. <a href="docs/media/eclipse-tokyo-alpha-trailer-1080p.mp4?raw=true">Download the trailer with sound</a> (1080p mp4, 42 s, 47 MB)</sub>
+  <sub>Preview. <a href="docs/media/eclipse-tokyo-alpha-trailer-1080p.mp4?raw=true">Download the trailer with sound</a> (1080p mp4, 42 s, 47 MB)</sub>
 </p>
 
 Tokyo is locked down by the Lunar Empire. As Kaguya, cut your way from rainy Shibuya to the Pillar of Heaven, or duel
-five knights one on one. The whole game is one HTML file of about 3 MB on three.js r128, made by vibe-coding with
+five knights one-on-one. The whole game is one HTML file of about 3 MB on three.js r128, made by vibe-coding with
 Claude.
 
 ## 🛠 Made with Claude: the skills are here
 
 Claude writes this game by following four skills. They are in [`.claude/skills/`](.claude/skills/), with the project's
-rules in [`CLAUDE.md`](CLAUDE.md). Use them as they are, or as a pattern for your own game.
+rules in [`CLAUDE.md`](CLAUDE.md). Use them as-is, or as a pattern for your own game.
 
 | Skill | What it does |
 | --- | --- |
@@ -55,9 +51,7 @@ rules in [`CLAUDE.md`](CLAUDE.md). Use them as they are, or as a pattern for you
 
 ## ⚔️ Actions
 
-<p align="center">
-  <img src="docs/media/moves.webp" alt="The training: slash, charged slash, dodge, parry, bullet return, Hazy Flash, ultimate" width="720">
-</p>
+https://github.com/user-attachments/assets/93c0bfd5-8b74-4a61-a046-ec384e617b80
 
 Slash, charged slash, dodge, parry, bullet return, Hazy Flash, ultimate. **A white glint can be parried. Red cannot be
 blocked: move.** Dodge at the last instant and time slows. The story opens with this training.
@@ -66,9 +60,7 @@ blocked: move.** Dodge at the last instant and time slows. The story opens with 
 
 ## 🗺 Three ways to play
 
-<p align="center">
-  <img src="docs/media/modes.webp" alt="Story in Shibuya, Endless in Asakusa, a 1 vs 1 duel" width="720">
-</p>
+https://github.com/user-attachments/assets/f4cbf5d1-9518-4a2c-8b88-8bd09ce7c03b
 
 - **Story**: five acts across Tokyo. Shibuya, Akihabara, Asakusa, Tokyo Tower, the Pillar of Heaven.
 - **Endless**: wave after wave through the same five wards, until you fall.
@@ -78,12 +70,10 @@ blocked: move.** Dodge at the last instant and time slows. The story opens with 
 
 ## 👘 Dress-up
 
-<p align="center">
-  <img src="docs/media/dressup.webp" alt="The character room: outfits, hair, eyes and the blade's light" width="720">
-</p>
+https://github.com/user-attachments/assets/907e75af-8446-400b-9827-ed7889629a91
 
-Ten outfits (one of them seasonal), four suit colours, two haircuts, 15 hair colours, 17 eye colours, seven blade
-lights. Turn her round. Touch her and she answers.
+Ten outfits (one of them seasonal), four suit colors, two haircuts, 15 hair colors, 17 eye colors, seven blade
+lights. Turn her round. Touch her, and she answers.
 
 [Download the full video with sound](docs/media/eclipse-tokyo-alpha-dressup-1080p.mp4?raw=true) (1080p mp4, 25 s, 46 MB)
 
