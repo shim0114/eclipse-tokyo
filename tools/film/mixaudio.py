@@ -29,13 +29,14 @@ for s in plan['scenes']:
 # music beds: one piece of music under several scenes (it carries on from the take before it: the same music at the same place)
 for m in plan.get('beds', [plan['music']] if 'music' in plan else []):
     a = next(s['at'] for s in plan['scenes'] if s['name'] == m['from']); b = next(s['at'] + s['secs'] for s in plan['scenes'] if s['name'] == m['to'])
-    x = load(m['file'], m['offset'] - X, m['offset'] + (b - a)) * m.get('gain', 1.0)
+    L = min(X, m['offset'])                                # (the early start, as far as the file reaches back: none at offset 0)
+    x = load(m['file'], m['offset'] - L, m['offset'] + (b - a)) * m.get('gain', 1.0)
     # (when the take before it ends with its music held down by the game, the music comes up from that level instead of jumping)
     if m.get('rise'):
-        secs, g0 = m['rise']; k = min(len(x), int((X + secs) * SR)); ramp = np.ones(len(x)); ramp[:k] = np.concatenate([np.full(int(X * SR), g0), np.linspace(g0, 1, k - int(X * SR))]); x = x * ramp[:, None]
-    at = a - X
+        secs, g0 = m['rise']; k = min(len(x), int((L + secs) * SR)); ramp = np.ones(len(x)); ramp[:k] = np.concatenate([np.full(int(L * SR), g0), np.linspace(g0, 1, k - int(L * SR))]); x = x * ramp[:, None]
+    at = a - L
     if at < 0: x = x[int(round(-at * SR)):]; at = 0.0      # (a bed under the very first scene has nothing before it to overlap)
-    put(fade(x, X, m.get('fout', 0.35)), at)
+    put(fade(x, L, m.get('fout', 0.35)), at)
 mix = mix[:int(round(total * SR))]
 print('peak before limiting', float(np.abs(mix).max()), 'seconds', len(mix) / SR)
 w = wave.open(out, 'w'); w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR)

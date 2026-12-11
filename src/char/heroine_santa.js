@@ -25,7 +25,7 @@ function noise3(x, y, z) {
 const fluff = (x, y, z) => (noise3(x * 46, y * 46, z * 46) - 0.5) * 0.62 + (noise3(x * 118, y * 118, z * 118) - 0.5) * 0.38;      // -0.5 .. 0.5
 
 // ---- the body, as something to measure and to copy bones from
-function bodyIndex(geo) {
+export function bodyIndex(geo) {
   const P = geo.attributes.position, SI = geo.attributes.skinIndex, SW = geo.attributes.skinWeight, cell = 0.03, grid = new Map();
   const key = (x, y, z) => `${Math.floor(x / cell)},${Math.floor(y / cell)},${Math.floor(z / cell)}`;
   for (let i = 0; i < P.count; i++) { const k = key(P.getX(i), P.getY(i), P.getZ(i)); let a = grid.get(k); if (!a) grid.set(k, a = []); a.push(i); }
@@ -195,7 +195,7 @@ Surf surface(vec3 p, vec3 N){
   return s;
 }`;
 
-export function buildSantaWear(rig, pal, bodyGeo) {
+export function buildSantaWear(rig, pal, bodyGeo, shoulderX = 0.15) {      // shoulderX: half the width between the shoulder joints of the rig she is built on
   const I = rig.index, B = bodyIndex(bodyGeo), out = { pos: [], si: [], sw: [], data: [], ix: [] };
   // ---- the skirt: from the waist it flares in nine soft flutes to mid-thigh. [y, half-width, half-depth]
   const rows = [[1.134, 0.112, 0.086], [1.128, 0.113, 0.087], [1.104, 0.119, 0.092], [1.07, 0.133, 0.104], [1.02, 0.176, 0.144], [0.96, 0.213, 0.178],
@@ -203,7 +203,7 @@ export function buildSantaWear(rig, pal, bodyGeo) {
   const Nr = 108, BELT = 2;      // (rows 0..BELT are the belt: its upper edge turned in to the dress, then its two edges)
   // The waist is not drawn from numbers: the belt goes round the body as it was sculpted, standing a little proud of the
   // velvet painted on it, and the skirt starts from the belt. [how far each row stands off the body]
-  const proud = [0.0006, 0.0052, 0.0052, 0.004];
+  const proud = [0.0006, 0.0066, 0.0066, 0.005, 0.006, 0.009, 0.012, 0.014, 0.014, 0.014];
   const girths = proud.map((_, r) => B.girth(rows[r][0], 0.012, 0, -0.004, Nr));
   // A short flared skirt lies on a lifted thigh. In front it goes with the thighs from just under the belt, so a knee
   // brought up carries the cloth instead of coming through it; behind it hangs from the pelvis, well clear of the legs,
@@ -252,7 +252,7 @@ export function buildSantaWear(rig, pal, bodyGeo) {
   // ---- cuffs: round each forearm below the elbow, square to the arm; and the tops of the boots
   const S2 = Math.SQRT1_2, CUFF = 0.412;
   for (const m of [1, -1]) {
-    const o = [m * (0.15 + S2 * CUFF), 1.408 - S2 * CUFF, -0.012], n = [m * S2, -S2, 0];
+    const o = [m * (shoulderX + S2 * CUFF), 1.408 - S2 * CUFF, -0.012], n = [m * S2, -S2, 0];
     const arm = B.outline(o, n, 0.008, (x) => x * m > 0.2, 40);
     furBand(out, arm.ring, arm.N, 0.017, 0.026, (k) => B.skin(arm.ring[k].p[0], arm.ring[k].p[1], arm.ring[k].p[2]), 0.5, 10);
     const leg = B.outline([m * 0.09, 0.3, 0], [0, 1, 0], 0.007, (x) => x * m > 0, 40);

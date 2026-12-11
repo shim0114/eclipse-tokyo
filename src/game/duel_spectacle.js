@@ -71,7 +71,7 @@ export class DuelSpectacle {
  }
  ensureEchoes(count=2){
   while(this.echoes.length<count){
-   const d=this.b.duel,look={...d.look},h=new Heroine(this.G.scene,lookPalette(look,PAL_MIKAGE),{look,costume:d.costume,portrait:d.portrait,weapon:'katana',lite:true,faceRes:256});
+   const d=this.b.duel,look={...d.look},h=new Heroine(this.G.scene,lookPalette(look,PAL_MIKAGE),{look,costume:d.costume,portrait:d.portrait,weapon:'katana',lite:true,faceRes:256});if(d.scale){h.group.scale.setScalar(d.scale);h.rig.worldScale=d.scale;}
    h.jiggleGain=.4;h.setExpression(FACE.battle);h.bladeOn=h.bladeTarget=1;h.gazeTarget=V();
    const anim=new Animator(h,Object.assign(heroineClips(),duelClips())),forms=new DuelForms({h,duel:d,G:this.G});anim.sway=.2;anim.breath=.5;
    const root=new THREE.Group(),ring=this.mesh(new THREE.RingGeometry(.46,.50,48),[.35,1.9,2.7],.75);ring.rotation.x=-Math.PI/2;root.add(ring);this.root.add(root);

@@ -3,6 +3,7 @@
 import { meshSDF } from '../core/sdf.js';
 import { buildHeroineBodySDF, skinWeightsFromSDF } from './heroine_body.js';
 import { buildSuitBodySDF } from './suit_body.js';
+import { buildFrameBodySDF } from './frame_sculpt.js';
 import { makeToonSet, applyToonSet } from './toon.js';
 
 const MOON = (() => {
@@ -704,6 +705,10 @@ return { relief: suitRelief, surface: SUIT_SURF_GLSL, decal() { return decalTex 
 })();
 
 export const isClassicOutfit = outfit => outfit === 'lunaClassic' || outfit === 'moonClassic';
+// 月鋼 is worn two ways: as the restored outfit of the first game (look.outfit 'lunaClassic', on its own sculpt), and on the
+// new figure (a14: look.outfit 'frame' with suit style 12 — heroine.js sets lunaRe). Its hard parts and tails serve both.
+export const LUNA_STYLE = 12;
+export const wearsLuna = h => h.look.outfit === 'lunaClassic' || !!h.lunaRe;
 
 // Procedural seams need an immutable material coordinate, just like a UV map.
 // Moving the authored position through a body morph must not slide the gold trim
@@ -752,6 +757,120 @@ export function buildClassicBody(rig, pal, outfit, lite = false) {
   const set = classicToonSet(style.surface, geometry, { skinning: true, bump: luna, uniforms });
   const mesh = new THREE.SkinnedMesh(geometry, applyToonSet(geometry, set));
   mesh.name = outfit + '-body'; mesh.frustumCulled = false;
+  mesh.bind(rig.skeleton, new THREE.Matrix4());
+  return { mesh, set };
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// 月鋼 on the new figure (a14). The design is the restored one, unchanged: the same relief (LUNA.relief) pressed onto
+// the new sculpt (frame_sculpt.js, the bare figure) and the same materials (LUNA.surface). What is new is what the new
+// figure carries under any tight suit — the hollow down the belly and the navel, the fold where the thigh meets the body,
+// the line under the seat, the cleft, the furrow of the spine, the shade under the bust — laid over the suit's polymer and
+// ribbing, and kept off its ceramic plates and metal (which do not crease). The list is frame_suit.js's, with a tight
+// suit's values.
+const LUNA_FIGURE_GLSL = /* glsl */`
+float fgGs(float d, float w){ float t = d / w; return exp(-t * t); }
+float fgTorsoW(float y){ return 0.102 + 0.083 * smoothstep(1.11, 0.92, y) + 0.037 * smoothstep(1.14, 1.31, y); }
+void lunaFigure(vec3 p, out float ao, out float hgt, out float lip){      // lip: the lit edge beside a crease (on a suit this dark a shadow alone is lost)
+  ao = 0.0; hgt = 0.0; lip = 0.0;
+  float ax = abs(p.x), front = smoothstep(-0.02, 0.02, p.z), back = 1.0 - front;
+  vec3 q = vec3(ax, p.y, p.z) - vec3(0.141, 1.408, -0.012);
+  vec3 ad = vec3(0.70711, -0.70711, 0.0);
+  float armT = dot(q, ad); vec3 perp = q - ad * armT; float armR = length(perp);
+  float sleeve = step(0.02, armT) * (1.0 - smoothstep(0.058, 0.072, armR));
+  float legs = 1.0 - aastep(0.862 + max(0.0, ax - 0.02) * 0.2, p.y);
+  bool isArm = sleeve > 0.5, isLeg = !isArm && legs > 0.5;
+  float outer = dot(perp, vec3(0.70711, 0.70711, 0.0)) / (armR + 1e-5);
+  float lz = p.y > 0.515 ? 0.006 * (0.93 - p.y) / 0.415 : -0.018 + 0.024 * (p.y - 0.115) / 0.4;
+  float la = atan(p.z - lz, ax - 0.09);
+  float tt = max(0.0, ax - 0.016), vy = 0.864 + 1.16 * tt + 2.4 * tt * tt, dv = p.y - vy;      // the fold of the hip
+  if (isArm) {
+    ao += 0.22 * band(0.228, 0.296, armT) * (1.0 - aastep(-0.25, outer));                       // the inside of the elbow
+    ao += 0.5 * smoothstep(0.1, 0.02, armT) * smoothstep(0.3, -0.6, outer);                     // the armpit
+  } else if (isLeg) {
+    ao += 0.4 * band(0.47, 0.57, p.y) * (1.0 - aastep(0.2, sin(la)));                           // behind the knee
+    ao += 0.7 * smoothstep(0.03, 0.004, ax) * smoothstep(0.56, 0.66, p.y) * (1.0 - 0.8 * smoothstep(0.76, 0.85, p.y));      // where the legs meet
+    ao += 0.6 * back * smoothstep(0.03, 0.0, abs(p.y - 0.868)) * smoothstep(0.17, 0.05, ax);    // under the seat
+    hgt -= 0.0008 * back * fgGs(p.y - 0.868, 0.008) * smoothstep(0.17, 0.05, ax);
+    lip += 0.5 * back * fgGs(p.y - 0.846, 0.012) * smoothstep(0.17, 0.05, ax) * smoothstep(0.012, 0.03, ax);      // the top of the thigh under the seat
+  } else {
+    float bx = abs(ax - 0.071);
+    ao += 0.16 * smoothstep(1.236, 1.218, p.y) * smoothstep(1.196, 1.218, p.y) * smoothstep(0.086, 0.024, bx) * front;      // under each breast
+    ao += 0.45 * smoothstep(0.016, 0.0, ax) * band(1.25, 1.34, p.y) * front;                    // between them
+    float upper = smoothstep(1.114, 1.14, p.y) * (1.0 - smoothstep(1.195, 1.25, p.y));
+    float lower = smoothstep(0.985, 1.03, p.y) * (1.0 - smoothstep(1.082, 1.102, p.y));
+    ao += (0.5 * upper + 0.2 * lower) * fgGs(ax, 0.007) * front;                               // the hollow down the belly
+    hgt -= (0.0012 * upper + 0.0005 * lower) * fgGs(ax, 0.011) * front;
+    hgt += 0.0004 * fgGs(ax - 0.034, 0.02) * upper * front;
+    lip += 0.3 * fgGs(ax - 0.022, 0.009) * (upper + 0.5 * lower) * front;                        // the two ridges beside it
+    vec2 nv = vec2(p.x, p.y - 1.108);                                                           // the navel
+    float nh = exp(-dot(nv / vec2(0.0085, 0.0135), nv / vec2(0.0085, 0.0135))), ns = exp(-dot(nv / vec2(0.0027, 0.0085), nv / vec2(0.0027, 0.0085)));
+    ao += (0.4 * nh + 0.8 * ns) * front; hgt -= (0.0016 * nh + 0.0014 * ns) * front;
+    lip += 0.8 * exp(-dot((nv + vec2(0.0, 0.0125)) / vec2(0.0075, 0.0042), (nv + vec2(0.0, 0.0125)) / vec2(0.0075, 0.0042))) * front;      // its lower lip, which faces the light
+    float sx = 0.06 + 0.012 * smoothstep(1.16, 1.03, p.y);                                      // the edges of the belly, the arch of the ribs
+    ao += 0.15 * fgGs(ax - sx, 0.011) * smoothstep(1.03, 1.07, p.y) * (1.0 - smoothstep(1.17, 1.215, p.y)) * front;
+    ao += 0.13 * fgGs(p.y - (1.228 - 0.62 * ax), 0.012) * smoothstep(0.012, 0.03, ax) * (1.0 - smoothstep(0.07, 0.098, ax)) * front;
+    ao += 0.55 * smoothstep(0.012, 0.0, ax) * band(0.88, 1.0, p.y) * back;                      // the cleft of the seat
+    ao += 0.3 * smoothstep(0.02, 0.0, ax) * band(1.06, 1.4, p.y) * back;                        // the furrow of the spine
+    ao += 0.2 * fgGs(ax - 0.048, 0.012) * fgGs(p.y - 1.045, 0.014) * back;                      // the dimples over the hips
+  }
+  if (!isArm && p.y > 0.8 && p.y < 1.08) {      // the hips in front: the fold where the thigh meets the body
+    float w2 = fgTorsoW(max(p.y, 0.9)), inHip = (1.0 - smoothstep(0.68 * w2, 0.9 * w2, ax)) * front, off = smoothstep(0.01, 0.028, ax);
+    ao += 0.62 * fgGs(dv, 0.0042) * inHip * off;
+    ao += 0.3 * smoothstep(-0.036, 0.0, dv) * step(dv, 0.0) * inHip * off;
+    ao += 0.27 * (1.0 - smoothstep(0.0, 0.052, dv)) * step(0.0, dv) * smoothstep(0.022, 0.07, ax) * inHip;
+    hgt -= 0.0014 * fgGs(dv, 0.0065) * inHip * off;
+    lip += 0.5 * fgGs(dv + 0.013, 0.007) * inHip * off;                                           // the thigh's edge of the fold
+    float smile = fgGs(p.y - (0.921 + 2.2 * ax * ax), 0.0032) * (1.0 - smoothstep(0.03, 0.062, ax)) * front;
+    vec2 cc = vec2(ax, p.y - 0.857); float cr = length(cc), ca = atan(cc.y, cc.x);
+    float whisk = fgGs((ca - 0.3) * cr, 0.0026) * smoothstep(0.034, 0.046, cr) * (1.0 - smoothstep(0.06, 0.085, cr)) * front;
+    float folds = 0.55 * smile + 0.6 * whisk;
+    ao += 0.1 * folds; hgt -= 0.00045 * folds;
+  }
+}
+`;
+const LUNA_FIGURE_USE = /* glsl */`
+  { float fgA, fgH, fgL; lunaFigure(p, fgA, fgH, fgL);
+    float flex = (1.0 - clamp(arm, 0.0, 1.0)) * (1.0 - met) * (1.0 - gold) * (1.0 - skin) * (1.0 - clamp(lum, 0.0, 1.0));      // plates, fittings and lights do not crease
+    fgA = clamp(fgA, 0.0, 1.0) * flex; fgL = clamp(fgL, 0.0, 1.0) * flex * (1.0 - fgA);
+    base *= 1.0 - 0.55 * fgA; base += fab * 0.42 * fgL; ao *= 1.0 - 0.5 * fgA; h += fgH * flex; s.shadow -= 0.55 * fgA; }
+`;
+let lunaReSurf = null;
+function lunaReSurface() {
+  if (lunaReSurf) return lunaReSurf;
+  const a = 'Surf surface(vec3 p, vec3 N){', b = '  s.base = base; s.skin = skin;';
+  if (LUNA.surface.split(a).length !== 2 || LUNA.surface.split(b).length !== 2) throw new Error('classic_body: the restored suit shader has changed under the new-figure suit (style 12)');
+  return (lunaReSurf = LUNA.surface.replace(a, LUNA_FIGURE_GLSL + a).replace(b, LUNA_FIGURE_USE + b));
+}
+function lunaReGeometry(rig, step) {
+  const key = `lunaRe-${step}`;
+  if (cache.has(key)) return cache.get(key);
+  const sdf = buildFrameBodySDF(rig, 'plain');
+  sdf.post = LUNA.relief;
+  const mesh = meshSDF(sdf, [-0.62, -0.014, -0.215], [0.62, 1.61, 0.2], step);
+  const weights = skinWeightsFromSDF(sdf, mesh, rig.bones.length, 0.05);
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(mesh.positions, 3));
+  geometry.setAttribute('normal', new THREE.BufferAttribute(mesh.normals, 3));
+  geometry.setAttribute('skinIndex', new THREE.BufferAttribute(weights.idx, 4));
+  geometry.setAttribute('skinWeight', new THREE.BufferAttribute(weights.wts, 4));
+  geometry.setIndex(new THREE.BufferAttribute(mesh.indices, 1));
+  cache.set(key, geometry);
+  return geometry;
+}
+export function buildLunaRenewBody(rig, pal, lite = false) {
+  const source = lunaReGeometry(rig, lite ? 0.0085 : 0.005);
+  const geometry = new THREE.BufferGeometry();
+  for (const name of ['position', 'normal', 'skinIndex', 'skinWeight']) {
+    geometry.setAttribute(name, name === 'position' || name === 'normal' ? source.attributes[name].clone() : source.attributes[name]);
+  }
+  geometry.setIndex(source.index);
+  geometry.setAttribute('aClothBind', source.attributes.position);
+  const u3 = color => ({ value: new THREE.Vector3(...color) });
+  const uniforms = { C_SKIN: u3(pal.skin), C_BLACK: u3(pal.suit), C_WHITE: u3(pal.white), C_GOLD: u3(pal.gold), C_VIOLET: u3(pal.accent), E_GLOW: u3(pal.glow), uDecal: { value: LUNA.decal() } };
+  const set = classicToonSet(lunaReSurface(), geometry, { skinning: true, bump: true, uniforms });
+  const mesh = new THREE.SkinnedMesh(geometry, applyToonSet(geometry, set));
+  mesh.name = 'luna-renew-body'; mesh.frustumCulled = false;
   mesh.bind(rig.skeleton, new THREE.Matrix4());
   return { mesh, set };
 }

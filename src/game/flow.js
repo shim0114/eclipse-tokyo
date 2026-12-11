@@ -226,19 +226,49 @@ export class Flow {
       const ty = lerp(1.38, 1.5, wide);
       return { pos: [PX + cx, lerp(1.08, 0.86, wide) + Math.sin(t * 0.09) * 0.06, PZ + cz], tgt: [PX - Math.cos(a) * off, ty, PZ + Math.sin(a) * off], fov: land ? lerp(40, 46, wide) : 54 };
     };
-    // the lobby: from mid-thigh to the tips of her ribbon, a little from her left; the pointer moves the camera a hand's width
-    // (what gives the picture its depth), and a drag turns her (lobby.js)
-    const par = { x: 0, y: 0 };
+    // the lobby: a portrait of her, a little from her left; the pointer moves the camera a hand's width (what gives the picture
+    // its depth), and a drag turns her (lobby.js).
+    //
+    // The wheel (two fingers on a touch screen) draws the camera back: lobby.js keeps `zoom`, and three pictures lie along it —
+    //   0    the close portrait, exactly as it has always been (CLOSE: the camera itself; this size is the one that was liked)
+    //   0.5  from above the knee, the street behind her legible
+    //   1    drawn back and LOW with a wide lens: she stands small at the left and the street stands over her, up to its
+    //        roofs and the top of the great screen, with nothing blurred (this one is for looking at the town).
+    // The two drawn-back pictures are written as what they must SHOW, not as where the camera is: [lens, camera height, the
+    // height of her that comes at the buttons' top edge, where the top of her head comes (−1 bottom … 1 top), how far left of
+    // the middle she stands (of the half width), the angle round her, blur]. Their camera is solved from that every frame:
+    // the buttons change size with the window, and what shows of her must not. (A lens here is the one the picture is SEEN
+    // through: camera.js widens every lens on an upright screen, so that share is taken back out of what is handed to it.)
+    const HEAD = 1.67;
+    const CLOSE = { land: { F: 29, hc: 1.27, d: 2.7, ty: 1.32, off: 0.13, a: 0.28, blur: 16 }, tall: { F: 38, hc: 1.16, d: 2.55, ty: 1.24, off: 0, a: 0.28, blur: 12 } };
+    const SHOTS = { land: [[40, 0.92, 0.46, 0.42, 0.06, 0.25, 4.5], [62, 0.3, 0.44, 0.24, 0.36, 0.20, 0]], tall: [[58, 0.95, 0.46, 0.26, 0, 0.25, 4.5], [80, 0.32, 0.44, 0.0, 0, 0.2, 0]] };
+    const par = { x: 0, y: 0 }, lay = { w: 0, h: 0, yb: -0.6, t: -9 };
+    const edge = (t) => {      // the buttons' top edge in the picture (−1 … 1), with a little air over it; on a phone held upright her words stand over the buttons, and she over them
+      if (lay.w !== G.w || lay.h !== G.h || t - lay.t > 0.5) {
+        const m = $('lb-modes'), r = m && !m.classList.contains('hidden') ? m.getBoundingClientRect() : null, H = window.innerHeight;
+        if (r && r.height > 0 && H > 0) lay.yb = Math.max(-0.92, Math.min(-0.2, 1 - 2 * (r.top - (window.innerWidth <= 620 ? 104 : 10)) / H));
+        lay.w = G.w; lay.h = G.h; lay.t = t;
+      }
+      return lay.yb;
+    };
+    // how far back, so that `hb` comes at the buttons' edge and the top of her head at `yt` — and never so near that a narrow
+    // window cuts her shoulders; then the tilt that puts `hb` on that edge
+    const solve = ([F, hc, hb, yt, side, a, blur], yb, asp) => {
+      const T = Math.tan(F * Math.PI / 360), ab = Math.atan(yb * T), tD = Math.tan(Math.atan(yt * T) - ab), u = HEAD - hc, v = hb - hc;
+      const d = Math.max(((u - v) + Math.sqrt(Math.max(0, (u - v) * (u - v) - 4 * tD * tD * u * v))) / (2 * tD), 0.4 / (T * asp));
+      return { F, hc, d, ty: hc + d * Math.tan(Math.atan2(v, d) - ab), off: side * d * T * asp, a, blur };
+    };
+    const KEYS = ['F', 'hc', 'd', 'ty', 'off', 'a', 'blur'];
     const lobby = (t) => {
-      const land = G.w / G.h > 1.05, Lb = G.lobby;
+      const asp = G.w / G.h, land = asp > 1.05, Lb = G.lobby, wide = asp < 1 ? 1 + (1 - asp) * 0.8 : 1, kind = land ? 'land' : 'tall', yb = edge(t);
+      const z = Math.max(0, Math.min(1, Lb ? Lb.zoom : 0)) * 2, i = z >= 1 ? 1 : 0, f = Math.min(1, z - i), e = f * f * (3 - 2 * f);
+      const C = CLOSE[kind], A = i ? solve(SHOTS[kind][0], yb, asp) : Object.assign({}, C, { F: C.F * wide }), B = solve(SHOTS[kind][i], yb, asp), S = G.dbgShot ? solve(G.dbgShot, yb, asp) : {};
+      if (!G.dbgShot) for (const key of KEYS) S[key] = lerp(A[key], B[key], e);
       const k = Math.min(1, G.rawDt ? G.rawDt * 3 : 0.05); par.x += ((G.ptr.x || 0) - par.x) * k; par.y += ((G.ptr.y || 0) - par.y) * k;
-      const a = 0.28 + Math.sin(t * 0.13) * 0.018 - par.x * 0.035, d = land ? 2.7 : 2.55;
-      const ty = (land ? 1.32 : 1.24) + Math.sin(t * 0.21) * 0.004;
-      // Leave room for the agent name while keeping her face clear of the header.
-      const offset = land ? 0.13 : 0;
-      const ox = -Math.cos(a) * offset, oz = Math.sin(a) * offset;
+      const a = S.a + Math.sin(t * 0.13) * 0.018 - par.x * 0.035, ox = -Math.cos(a) * S.off, oz = Math.sin(a) * S.off;
       p.yaw = p.yawT = YAW + (Lb ? Lb.yaw : 0);
-      return { pos: [PX - Math.sin(a) * d + ox, (land ? 1.27 : 1.16) + par.y * 0.025, PZ - Math.cos(a) * d + oz], tgt: [PX + ox, ty, PZ + oz], fov: land ? 29 : 38 };
+      lobby.blur = S.blur;
+      return { pos: [PX - Math.sin(a) * S.d + ox, S.hc + par.y * 0.025, PZ - Math.cos(a) * S.d + oz], tgt: [PX + ox, S.ty + Math.sin(t * 0.21) * 0.004, PZ + oz], fov: S.F / wide };
     };
     this.lobbyT = this.lobbyOn ? -9 : null;      // when the lobby took over from the title (-9: it was there from the start)
     G.cam.play(() => {
@@ -249,7 +279,7 @@ export class Flow {
       if (this.lobbyT === null) { G.focusBlur = 9; return title(t); }
       // coming in from the title: the camera walks up to her
       const k = ease(Math.min(1, (t - this.lobbyT) / 1.5)), B = lobby(t);
-      G.focusBlur = lerp(9, G.w / G.h > 1.05 ? 16 : 12, k);
+      G.focusBlur = lerp(9, lobby.blur, k);
       if (k >= 1) return B;
       const A = title(t);
       return { pos: L3(A.pos, B.pos, k), tgt: L3(A.tgt, B.tgt, k), fov: lerp(A.fov, B.fov, k) };
@@ -358,7 +388,7 @@ export class Flow {
   // behind another panel, the armoury — must not lie over the next scene, or hold its flow still.
   closePanels() {
     const G = this.G;
-    for (const id of ['p-over', 'p-result', 'p-pause', 'p-how', 'p-opt', 'p-endless', 'p-boon', 'p-shop', 'p-gift', 'prologue', 'route']) showPanel(id, false);
+    for (const id of ['p-over', 'p-result', 'p-pause', 'p-how', 'p-opt', 'p-story', 'p-endless', 'p-boon', 'p-shop', 'p-gift', 'prologue', 'route']) showPanel(id, false);
     if (G.paused && G.togglePause) G.togglePause(false);
     G.paused = false;
     if (G.meta) { G.meta.pick = null; G.meta.shopBack = null; }
@@ -730,7 +760,7 @@ export class Flow {
     p.place(0, -7, 0);
     cam.snapBehind(0); cam.pitch = 0.18;
     const w0 = waveFrom(from);
-    if (w0 >= 0) { G.audio.music('battle'); yield 0.4; yield* this.waves(1, w0); G.checkpoint = { act: 1, from: 'boss' }; }
+    if (w0 >= 0) { G.audio.music('battle'); yield 0.4; yield* this.waves(1, w0); G.checkpoint = { act: 1, from: 'boss' }; G.markProg('boss', 1); }
     else if (from !== 'boss') {
       // ---- arrival
       G.cinematic = true; hud.bars(true); p.h.bladeTarget = 0; p.h.bladeOn = 0; p.combat = false; p.h.setExpression(FACE.neutral);
@@ -767,7 +797,7 @@ export class Flow {
       yield 1.2;
       cam.stopCine(); cam.snapBehind(p.yaw); G.cinematic = false; hud.bars(false);
       yield* this.waves(1);
-      G.checkpoint = { act: 1, from: 'boss' };
+      G.checkpoint = { act: 1, from: 'boss' }; G.markProg('boss', 1);
     } else { G.audio.music('battle'); }
     // ---- boss
     p.heal(350 * (G.diff.heal || 1));
@@ -821,6 +851,7 @@ export class Flow {
     yield 2.4;
     hud.say('イナバ', '秋葉原、浅草、紅ノ塔……関所を三つ抜けないと、〈天ノ柱〉には入れません！', 3.8);
     yield 4.0;
+    G.markProg('clear', 1);
     yield* this.results('第七封鎖区、突破', 'ACT 1 CLEAR');
     p.exprLock = 0;
     yield* this.fade(1, 0.8);
@@ -838,7 +869,7 @@ export class Flow {
     G.post.u.uFade.value.set(0, 0, 0, 1);
     this.run(this.fade(0, 1.4));
     const w0 = waveFrom(from);
-    if (w0 >= 0) { G.audio.music(D.music || 'battle'); yield 0.6; yield* this.waves(n, w0); G.checkpoint = { act: n, from: 'boss' }; }
+    if (w0 >= 0) { G.audio.music(D.music || 'battle'); yield 0.6; yield* this.waves(n, w0); G.checkpoint = { act: n, from: 'boss' }; G.markProg('boss', n); }
     else if (from !== 'boss') {
       G.cinematic = true; hud.bars(true); p.h.setExpression(FACE.neutral);
       G.audio.music('calm');
@@ -850,7 +881,7 @@ export class Flow {
       yield 1.6;
       cam.stopCine(); cam.snapBehind(0); G.cinematic = false; hud.bars(false);
       yield* this.waves(n);
-      G.checkpoint = { act: n, from: 'boss' };
+      G.checkpoint = { act: n, from: 'boss' }; G.markProg('boss', n);
     }
     // ---- the district's keeper
     p.heal(400 * (G.diff.heal || 1));
@@ -891,6 +922,7 @@ export class Flow {
     for (const [who, text, dur] of D.after) { hud.say(who, text, dur); yield dur + 0.3; }
     p.h.bladeTarget = 0;
     yield 1.2;
+    G.markProg('clear', n);
     yield* this.results(D.clear, `ACT ${n} CLEAR`);
     p.exprLock = 0;
     yield* this.fade(1, 0.8);
@@ -914,7 +946,7 @@ export class Flow {
     const w0 = waveFrom(from);
     if (w0 >= 0) {
       st.setAltitude(Math.min(0.7, 0.2 * w0)); st.climb = 0.016; st.altMax = 0.8;
-      G.audio.music('battle'); yield 0.6; yield* this.waves(5, w0); G.checkpoint = { act: 5, from: 'boss' };
+      G.audio.music('battle'); yield 0.6; yield* this.waves(5, w0); G.checkpoint = { act: 5, from: 'boss' }; G.markProg('boss', 5);
     } else if (from !== 'boss') {
       st.setAltitude(0.0); st.climb = 0.016; st.altMax = 0.8;
       G.cinematic = true; hud.bars(true); p.h.setExpression(FACE.neutral);
@@ -928,7 +960,7 @@ export class Flow {
       yield 1.6;
       cam.stopCine(); cam.snapBehind(0); G.cinematic = false; hud.bars(false);
       yield* this.waves(5);
-      G.checkpoint = { act: 5, from: 'boss' };
+      G.checkpoint = { act: 5, from: 'boss' }; G.markProg('boss', 5);
     } else { st.setAltitude(0.8); }
     // ---- arrival at the zenith deck
     p.heal(400 * (G.diff.heal || 1));
@@ -980,7 +1012,7 @@ export class Flow {
     G.audio.music(null);
     yield* boss.deathScene(this);
     this.boss = null; hud.boss(null);
-    G.meta.count('clear'); if (G.diff.name === 'hard') G.meta.count('shura');
+    G.meta.count('clear'); if (G.diff.name === 'hard') G.meta.count('shura'); G.markProg('clear', 5);
     yield* this.results('月は、斬り落とされた', 'ALL CLEAR — THANK YOU FOR PLAYING');
     yield* this.fade(1, 1.0);
     G.checkpoint = null; G.saveAct(1);

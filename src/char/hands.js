@@ -203,7 +203,7 @@ export function buildHand_(rig, pal, side, pose, lite = false, full = false, cla
     uniforms: {
       C_SKIN: v3(pal.skin), C_BLACK: v3(pal.suit), C_WHITE: v3(pal.white), C_GOLD: v3(pal.gold), C_VIOLET: v3(pal.accent), E_GLOW: v3(pal.glow),
       uNailC: { value: hd.nails.c }, uNailD: { value: hd.nails.d }, uNailU: { value: hd.nails.u }, uNailR: { value: hd.nails.r },
-      uFull: { value: full ? 1 : 0 }, uBare: { value: pal.bareHands ? 1 : 0 },
+      uFull: { value: full && !pal.bareHands ? 1 : 0 }, uBare: { value: pal.bareHands ? 1 : 0 },
     },
   });
   set.uniforms.uOutlineW.value = 0.0008;

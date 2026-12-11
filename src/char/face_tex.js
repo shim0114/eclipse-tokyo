@@ -8,7 +8,7 @@ export const EYE_COLS = 2, EYE_ROWS = 5, MOUTH_COLS = 4, MOUTH_ROWS = 3;
 const EYE_DESIGN = [-0.078, 1.568, 0.156, 0.0975];
 const MOUTH_DESIGN = [-0.06, 1.527, 0.12, 0.06];
 // ... and displayed in these (eyes slightly enlarged about their centre line, mouth raised for a shorter lower face)
-const EYE_SCALE = 1.06, MOUTH_LIFT = 0.0095;
+const EYE_SCALE = 1.1, MOUTH_LIFT = 0.0095;
 export const EYE_RECT = [EYE_DESIGN[0] * EYE_SCALE, 1.61675 - 0.04875 * EYE_SCALE, EYE_DESIGN[2] * EYE_SCALE, EYE_DESIGN[3] * EYE_SCALE];
 export const MOUTH_RECT = [MOUTH_DESIGN[0], MOUTH_DESIGN[1] + MOUTH_LIFT, MOUTH_DESIGN[2], MOUTH_DESIGN[3]];
 const UPM = 512 / 0.18; // face units per metre
@@ -81,7 +81,7 @@ function eyeCurves(cx, cy, m, o) {
     let nx = -(b[1] - a[1]), ny = b[0] - a[0];
     const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l;
     if (ny > 0) { nx = -nx; ny = -ny; }
-    const th = 2.0 + 9.0 * Math.pow(Math.sin(Math.min(1, t * 1.04) * Math.PI * 0.6), 1.4) + 3.2 * t * t;
+    const th = 2.2 + 10.6 * Math.pow(Math.sin(Math.min(1, t * 1.04) * Math.PI * 0.6), 1.4) + 3.4 * t * t;
     outer.push([U[i][0] + nx * th, U[i][1] + ny * th]);
   }
   return { U, L, n, T, outer, open, sharp, low };
@@ -171,86 +171,78 @@ function drawEye(ctx, cx, cy, m, o, pal) {
     for (const t of [0.5, 0.64, 0.78, 0.9]) { const p = U[Math.round(t * n)]; ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(p[0] + m * 5, p[1] + 8); ctx.stroke(); }
   }
 }
-// The iris alone, centred in a square tile (S px across, +-IRIS_BOX face units). Painted in the layers a drawn eye has:
-// the colour from dark at the top to light at the bottom; the ball's own shading (lighter low in the middle, dark at the
-// limbus); the fibres — long light ones from the collarette out, short dark ones round the pupil; the collarette itself;
-// the pupil, with a clean edge; the reflected light low in the eye, with the hard-edged lighter band of a cel under it;
-// her crescent; the rim; the highlights. (The lid's shadow over its top third is laid on by the shader, from the mask,
-// so that it stays with the lid when the eye moves.)
+// The iris alone, centred in a square tile (S px across, +-IRIS_BOX face units). It is read by three tones and white:
+// a deep tone in its upper part, where the pupil sits and melts upward into the shade; the colour itself across the
+// middle; and a bright, pale lower half that looks lit from behind — that pale half is what makes the eye seem
+// transparent. Depth comes from what lies between: fine fibres running out from the pupil, a soft ring of light round
+// it, the darkening toward the rim. Two highlights, pure white. No sparkles and no emblem.
+// (The lid's shadow over its top third is laid on by the shader, from the mask, so that it stays with the lid.)
+const hexA = (hex, a) => { const h = hex.replace('#', ''), n = parseInt(h.length === 3 ? h.split('').map((c) => c + c).join('') : h, 16); return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`; };
 function drawIrisTile(ctx, S, pal) {
   const k = S / (IRIS_BOX * 2);
   ctx.save(); ctx.scale(k, k);
   const ix = IRIS_BOX, iy = IRIS_BOX, rx = IRIS_RX, ry = IRIS_RY;
-  const E = (r) => [ix + 0, iy + 0, rx * r, ry * r];
   const inEllipseSpace = (fn) => { ctx.save(); ctx.translate(ix, iy); ctx.scale(rx / ry, 1); ctx.translate(-ix, -iy); fn(); ctx.restore(); };
+  const deep = pal.irisTop.startsWith('#') ? pal.irisTop : '#160a38', pale = pal.irisBottom.startsWith('#') ? pal.irisBottom : '#ffffff', py = iy - 2.5;
   let g;
   ctx.save();
   ctx.beginPath(); ctx.ellipse(ix, iy, rx, ry, 0, 0, Math.PI * 2); ctx.clip();
+  // the three tones, top to bottom: the pale one already holds the lower two fifths
   g = ctx.createLinearGradient(0, iy - ry, 0, iy + ry);
-  g.addColorStop(0, pal.irisTop); g.addColorStop(0.3, pal.irisUpper); g.addColorStop(0.56, pal.irisMid); g.addColorStop(0.8, pal.irisLow); g.addColorStop(1, pal.irisBottom);
+  g.addColorStop(0, pal.irisTop); g.addColorStop(0.2, pal.irisUpper); g.addColorStop(0.43, pal.irisMid); g.addColorStop(0.66, pal.irisLow); g.addColorStop(1, pal.irisBottom);
   ctx.fillStyle = g; ctx.fillRect(ix - rx, iy - ry, rx * 2, ry * 2);
-  // the ball's own light: lifted low in the middle
-  inEllipseSpace(() => { g = ctx.createRadialGradient(ix, iy + ry * 0.38, 3, ix, iy + ry * 0.3, ry * 0.86); g.addColorStop(0, 'rgba(255,255,255,0.2)'); g.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = g; ctx.fillRect(ix - ry, iy - ry, ry * 2, ry * 2); });
-  // soft dark vignette towards the rim (the limbus)
-  inEllipseSpace(() => { g = ctx.createRadialGradient(ix, iy, ry * 0.5, ix, iy, ry * 1.02); g.addColorStop(0, 'rgba(22,10,56,0)'); g.addColorStop(0.7, 'rgba(22,10,56,0.2)'); g.addColorStop(1, 'rgba(22,10,56,0.74)'); ctx.fillStyle = g; ctx.fillRect(ix - ry, iy - ry, ry * 2, ry * 2); });
-  // fibres: long light ones running out from the collarette ...
+  // light held inside the eye: lifted low in the middle
+  inEllipseSpace(() => { g = ctx.createRadialGradient(ix, iy + ry * 0.42, 3, ix, iy + ry * 0.34, ry * 0.9); g.addColorStop(0, hexA(pale, 0.5)); g.addColorStop(1, hexA(pale, 0)); ctx.fillStyle = g; ctx.fillRect(ix - ry, iy - ry, ry * 2, ry * 2); });
+  // the eye is a ball: its colour deepens toward the rim
+  inEllipseSpace(() => { g = ctx.createRadialGradient(ix, iy, ry * 0.52, ix, iy, ry * 1.02); g.addColorStop(0, hexA(deep, 0)); g.addColorStop(0.72, hexA(deep, 0.2)); g.addColorStop(1, hexA(deep, 0.7)); ctx.fillStyle = g; ctx.fillRect(ix - ry, iy - ry, ry * 2, ry * 1.42); });      // (not along the bottom: there the eye stays bright to its edge)
+  // fibres: long pale ones running out from the pupil (they are what gives the colour depth) ...
   ctx.strokeStyle = pal.irisBottom; ctx.lineCap = 'round';
-  for (let i = 0; i < 76; i++) {
-    const a = (i / 76) * Math.PI * 2 + 0.05 + 0.03 * Math.sin(i * 3.1), inner = 0.46 + 0.07 * (0.5 + 0.5 * Math.sin(i * 2.4)), outerR = 0.84 + 0.09 * (0.5 + 0.5 * Math.sin(i * 1.3));
-    ctx.globalAlpha = 0.12 + 0.2 * (0.5 + 0.5 * Math.sin(i * 1.73)); ctx.lineWidth = 0.8 + 0.7 * (0.5 + 0.5 * Math.sin(i * 0.91));
-    ctx.beginPath(); ctx.moveTo(ix + Math.cos(a) * rx * inner, iy + Math.sin(a) * ry * inner);
-    ctx.quadraticCurveTo(ix + Math.cos(a + 0.03) * rx * 0.66, iy + Math.sin(a + 0.03) * ry * 0.66, ix + Math.cos(a) * rx * outerR, iy + Math.sin(a) * ry * outerR); ctx.stroke();
+  for (let i = 0; i < 72; i++) {
+    const a = (i / 72) * Math.PI * 2 + 0.05 + 0.03 * Math.sin(i * 3.1), inner = 0.44 + 0.07 * (0.5 + 0.5 * Math.sin(i * 2.4)), outerR = 0.84 + 0.09 * (0.5 + 0.5 * Math.sin(i * 1.3));
+    ctx.globalAlpha = (0.1 + 0.18 * (0.5 + 0.5 * Math.sin(i * 1.73))) * (0.55 + 0.45 * Math.max(0, Math.sin(a))); ctx.lineWidth = 0.8 + 0.7 * (0.5 + 0.5 * Math.sin(i * 0.91));
+    ctx.beginPath(); ctx.moveTo(ix + Math.cos(a) * rx * inner, py + Math.sin(a) * ry * inner);
+    ctx.quadraticCurveTo(ix + Math.cos(a + 0.03) * rx * 0.66, py + Math.sin(a + 0.03) * ry * 0.66, ix + Math.cos(a) * rx * outerR, iy + Math.sin(a) * ry * outerR); ctx.stroke();
   }
-  // ... and short dark ones round the pupil
+  // ... and short dark ones close round it
   ctx.strokeStyle = pal.irisRim;
   for (let i = 0; i < 40; i++) {
     const a = (i / 40) * Math.PI * 2 + 0.11, o = 0.5 + 0.08 * (0.5 + 0.5 * Math.sin(i * 2.9));
-    ctx.globalAlpha = 0.16 + 0.16 * (0.5 + 0.5 * Math.sin(i * 1.37)); ctx.lineWidth = 1.2;
-    ctx.beginPath(); ctx.moveTo(ix + Math.cos(a) * rx * 0.33, iy + 1 + Math.sin(a) * ry * 0.33); ctx.lineTo(ix + Math.cos(a) * rx * o, iy + 1 + Math.sin(a) * ry * o); ctx.stroke();
+    ctx.globalAlpha = 0.14 + 0.14 * (0.5 + 0.5 * Math.sin(i * 1.37)); ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(ix + Math.cos(a) * rx * 0.33, py + Math.sin(a) * ry * 0.33); ctx.lineTo(ix + Math.cos(a) * rx * o, py + Math.sin(a) * ry * o); ctx.stroke();
   }
   ctx.globalAlpha = 1;
-  // corona around the pupil, and the collarette: a fine lighter ring where the two kinds of fibre meet
-  g = ctx.createRadialGradient(ix, iy + 2, 10, ix, iy + 2, 27);
-  g.addColorStop(0, pal.corona); g.addColorStop(1, 'rgba(214,170,255,0)');
+  // a soft ring of light round the pupil
+  g = ctx.createRadialGradient(ix, py + 2, 11, ix, py + 2, 27);
+  g.addColorStop(0, pal.corona || hexA(pale, 0.45)); g.addColorStop(1, hexA(pale, 0));
   ctx.fillStyle = g; ctx.fillRect(ix - rx, iy - ry, rx * 2, ry * 2);
-  ctx.strokeStyle = pal.irisBottom; ctx.globalAlpha = 0.34; ctx.lineWidth = 1.3; ctx.setLineDash([5.5, 2.5]);
-  ctx.beginPath(); ctx.ellipse(ix, iy + 1, rx * 0.5, ry * 0.5, 0, 0, Math.PI * 2); ctx.stroke();
-  ctx.setLineDash([]); ctx.globalAlpha = 1;
-  // pupil: deep, with a clean edge
-  g = ctx.createRadialGradient(ix, iy + 1, 6, ix, iy + 1, 17.5);
-  g.addColorStop(0, pal.pupil); g.addColorStop(0.86, pal.pupil); g.addColorStop(1, 'rgba(14,6,36,0)');
-  ctx.save(); ctx.translate(ix, iy + 1); ctx.scale(0.84, 1.08); ctx.translate(-ix, -(iy + 1)); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(ix, iy + 1, 18, 0, Math.PI * 2); ctx.fill(); ctx.restore();
-  // reflected light: bright crescent along the bottom, with a cool secondary bounce ...
-  g = ctx.createRadialGradient(ix, iy + ry * 1.02, 1, ix, iy + ry * 0.8, ry * 0.74);
-  g.addColorStop(0, pal.irisGlow); g.addColorStop(0.55, 'rgba(255,214,250,0.36)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  // the deep tone comes down from the lid and takes the pupil into itself: the pupil has no upper edge
+  g = ctx.createLinearGradient(0, iy - ry, 0, py + 4);
+  g.addColorStop(0, hexA(deep, 0.85)); g.addColorStop(0.55, hexA(deep, 0.5)); g.addColorStop(1, hexA(deep, 0));
+  ctx.fillStyle = g; ctx.fillRect(ix - rx, iy - ry, rx * 2, ry);
+  // the pupil: deep, upright, clean along its lower edge
+  g = ctx.createRadialGradient(ix, py, 6, ix, py, 16.5);
+  g.addColorStop(0, pal.pupil); g.addColorStop(0.88, pal.pupil); g.addColorStop(1, hexA(deep, 0));
+  ctx.save(); ctx.translate(ix, py); ctx.scale(0.84, 1.1); ctx.translate(-ix, -py); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(ix, py, 17, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+  // the light from below: a bright crescent along the lower rim, and under it the paler band of a cel with a hard upper edge
+  g = ctx.createRadialGradient(ix, iy + ry * 1.02, 1, ix, iy + ry * 0.8, ry * 0.78);
+  g.addColorStop(0, pal.irisGlow); g.addColorStop(0.6, hexA(pale, 0.55)); g.addColorStop(1, hexA(pale, 0));
   ctx.fillStyle = g; ctx.fillRect(ix - rx, iy, rx * 2, ry);
-  g = ctx.createRadialGradient(ix + rx * 0.55, iy + ry * 0.5, 1, ix + rx * 0.55, iy + ry * 0.5, rx * 0.6);
-  g.addColorStop(0, pal.irisGlow2); g.addColorStop(1, 'rgba(140,235,255,0)');
-  ctx.fillStyle = g; ctx.fillRect(ix - rx, iy - ry, rx * 2, ry * 2);
-  // ... and under it the lighter band of a cel, with a hard upper edge (it stops short of the pupil)
-  ctx.fillStyle = 'rgba(255,255,255,0.15)';
-  ctx.beginPath(); ctx.ellipse(ix, iy + ry * 1.3, rx * 1.12, ry * 0.7, 0, 0, Math.PI * 2); ctx.fill();
-  // signature: a small crescent moon floating in the iris
-  ctx.save();
-  ctx.beginPath(); ctx.arc(ix - 1, iy + 16, 7.8, 0, Math.PI * 2); ctx.arc(ix + 2.7, iy + 13.5, 6.9, 0, Math.PI * 2, true);
-  ctx.fillStyle = pal.moon; ctx.globalAlpha = 0.92; ctx.fill('evenodd');
-  ctx.restore();
-  // rim: a soft dark band inside it, then the line
-  ctx.lineWidth = 8; ctx.strokeStyle = pal.irisRim; ctx.globalAlpha = 0.28;
+  ctx.fillStyle = 'rgba(255,255,255,0.13)';
+  ctx.beginPath(); ctx.ellipse(ix, iy + ry * 1.28, rx * 1.12, ry * 0.7, 0, 0, Math.PI * 2); ctx.fill();
+  // rim: a soft band of the deep tone inside it, then the line
+  g = ctx.createLinearGradient(0, iy - ry, 0, iy + ry); g.addColorStop(0, pal.irisRim); g.addColorStop(0.62, pal.irisRim); g.addColorStop(1, pal.irisMid);      // dark above and at the sides, the colour itself below
+  ctx.lineWidth = 8; ctx.strokeStyle = g; ctx.globalAlpha = 0.26;
   ctx.beginPath(); ctx.ellipse(ix, iy, rx - 3.4, ry - 3.4, 0, 0, Math.PI * 2); ctx.stroke();
-  ctx.globalAlpha = 1; ctx.lineWidth = 3.8;
-  ctx.beginPath(); ctx.ellipse(ix, iy, rx - 1.4, ry - 1.4, 0, 0, Math.PI * 2); ctx.stroke();
+  ctx.globalAlpha = 1; ctx.lineWidth = 3.4;
+  ctx.beginPath(); ctx.ellipse(ix, iy, rx - 1.3, ry - 1.3, 0, 0, Math.PI * 2); ctx.stroke();
   ctx.restore();
-  // highlights: pure white, so the shader can keep them clear of the lid shadow. The window's light high on the side the
-  // light comes from, with a small one beside it; its answer low on the other side; two points.
+  // highlights: pure white, so the shader can keep them clear of the lid shadow. One high on the side the light comes
+  // from, lying across the edge of the pupil; a small one beside it; and its answer, small and low on the other side.
   ctx.fillStyle = '#ffffff';
   const highlight = pal.highlightScale || 1;
-  ctx.save(); ctx.translate(ix - 13, iy - 17.5); ctx.rotate(-0.5); ctx.beginPath(); ctx.ellipse(0, 0, 11.4 * highlight, 8 * highlight, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
-  ctx.beginPath(); ctx.ellipse(ix - 1.5, iy - 25.5, 3.1 * highlight, 2.5 * highlight, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.beginPath(); ctx.ellipse(ix + 14, iy + 15.5, 4.8, 3.9, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.globalAlpha = 0.92; ctx.beginPath(); ctx.ellipse(ix - 22.5, iy - 3.5, 3.0, 2.5, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.globalAlpha = 0.8; ctx.beginPath(); ctx.ellipse(ix + 20, iy + 5, 2.0, 2.0, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.globalAlpha = 1;
+  ctx.save(); ctx.translate(ix - 12.5, iy - 17); ctx.rotate(-0.5); ctx.beginPath(); ctx.ellipse(0, 0, 10 * highlight, 6.8 * highlight, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+  ctx.beginPath(); ctx.ellipse(ix - 0.5, iy - 25.5, 2.6 * highlight, 2.1 * highlight, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(ix + 14, iy + 16, 4.0, 3.3, 0, 0, Math.PI * 2); ctx.fill();
   ctx.restore();
 }
 function drawHappyEye(ctx, cx, cy, m, pal) {
@@ -342,10 +334,12 @@ function drawEyeTile(ctx, ox, oy, tw, th, st, pal) {
   const W = EYE_DESIGN[2] * UPM;
   const exL = X(-0.0365), exR = X(0.0365), ey = Y(1.6105);
   let g;
-  // cheeks
-  for (const bx of [exL - 12, exR + 12]) {
+  // cheeks (blushK: how much of the colour — 0 none … 1 as first drawn … 1.9 the customiser's 普通 … 2.8 deep)
+  const bk = pal.blushK === undefined ? 1 : Math.max(0, +pal.blushK || 0);
+  const fadeCss = (css, k) => String(css).replace(/rgba\(([^)]+),\s*([\d.]+)\)/, (m, rgb, al) => `rgba(${rgb},${Math.min(0.9, al * k).toFixed(3)})`);
+  if (bk > 0) for (const bx of [exL - 12, exR + 12]) {
     g = ctx.createRadialGradient(bx, 0, 2, bx, 0, 58);
-    g.addColorStop(0, pal.blush); g.addColorStop(0.6, 'rgba(255,112,132,0.12)'); g.addColorStop(1, 'rgba(255,112,132,0)');
+    g.addColorStop(0, bk === 1 ? pal.blush : fadeCss(pal.blush, bk)); g.addColorStop(0.6, `rgba(255,112,132,${(0.12 * Math.min(3, bk)).toFixed(3)})`); g.addColorStop(1, 'rgba(255,112,132,0)');
     ctx.save(); ctx.translate(0, ey + 58); ctx.scale(1, 0.52); ctx.fillStyle = g; ctx.fillRect(bx - 64, -64, 128, 128); ctx.restore();
   }
   if (st.blush) {
@@ -452,8 +446,9 @@ export function makeFaceAtlas(pal = defaultFacePalette(), res = 1024, maxEdge = 
   EYE_STATES.forEach((st, i) => drawMaskTile(kx, (i % EYE_COLS) * kw, Math.floor(i / EYE_COLS) * kh, kw, kh, st));
   // the iris
   const is = maxEdge > 2048 && res >= 1024 ? 768 : res >= 1024 ? 512 : 256;
-  const ic = document.createElement('canvas'); ic.width = ic.height = is;
-  drawIrisTile(ic.getContext('2d'), is, pal);
+  // two tiles side by side: the x<0 eye (her right), then the x>0 eye (her left) — the same unless the look gives her odd eyes
+  const ic = document.createElement('canvas'); ic.width = is * 2; ic.height = is;
+  { const ix = ic.getContext('2d'); drawIrisTile(ix, is, pal); ix.save(); ix.translate(is, 0); drawIrisTile(ix, is, pal.irisAlt ? Object.assign({}, pal, pal.irisAlt) : pal); ix.restore(); }
   const mw = res / 2, mh = mw / 2;
   const mc = document.createElement('canvas'); mc.width = mw * MOUTH_COLS; mc.height = mh * MOUTH_ROWS;
   const mx = mc.getContext('2d');

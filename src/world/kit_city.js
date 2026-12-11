@@ -29,7 +29,7 @@ export class AdAtlas {
     try { paint(x, w, h); } catch (e) { console.warn('[kit] ad paint failed', e); }
     x.restore(); this.ms = (this.ms || 0) + performance.now() - t0;
     const r = [(this.px + 0.75) / this.W, 1 - (this.py + ph - 0.75) / this.H, (pw - 1.5) / this.W, (ph - 1.5) / this.H];
-    r.col = [1, 1, 1]; r.asp = w / h; this.cells.push([this.px, this.py, pw, ph, r]);       // .col is measured in texture(), all cells in one read
+    r.col = [1, 1, 1]; r.asp = w / h; this.cells.push([this.px, this.py, pw, ph, r, paint, w, h]);       // .col is measured in texture(), all cells in one read
     this.px += pw + pad; this.rowH = Math.max(this.rowH, ph);
     return r;
   }
@@ -61,9 +61,28 @@ export class AdAtlas {
     const c = this.c, t = new THREE.CanvasTexture(c);
     t.anisotropy = TQ.aniso; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true;
     t.userData = { px: [c.width, c.height] };
-    t.onUpdate = () => { c.width = c.height = 1; t.onUpdate = null; };     // the atlas belongs to one build of one stage
+    // the atlas belongs to one build of one stage: once it is on the card its canvas is let go — unless a picture is still
+    // to come for one of its boards (`keep`: repaint() below), and then it is let go when release() says none is
+    this.tex = t; this.dirty = true;
+    t.onUpdate = () => { this.dirty = false; if (this.keep) return; c.width = c.height = 1; t.onUpdate = null; };
     return t;
   }
+  // paint one board again (its picture came after the stage was built) and send the atlas up once more
+  repaint(r) {
+    const cell = this.cells.find((q) => q[4] === r); if (!cell || this.c.width < 8) return false;
+    const [px, py, pw, ph, , paint, w, h] = cell, x = this.x;
+    x.save(); x.translate(px, py); x.beginPath(); x.rect(0, 0, pw, ph); x.clip(); x.scale(pw / w, ph / h);
+    try { paint(x, w, h); } catch (e) { console.warn('[kit] ad paint failed', e); }
+    x.restore();
+    try {      // (the light this board throws, measured again)
+      const n = 16, q = mkCanvas(n, n).getContext('2d', { willReadFrequently: true }); q.drawImage(this.c, px, py, pw, ph, 0, 0, n, n);
+      const d = q.getImageData(0, 0, n, n).data; let R = 0, G = 0, B = 0; for (let o = 0; o < d.length; o += 4) { R += d[o]; G += d[o + 1]; B += d[o + 2]; }
+      const m = Math.max(R, G, B, 1); r.col[0] = 0.3 + 0.7 * R / m; r.col[1] = 0.3 + 0.7 * G / m; r.col[2] = 0.3 + 0.7 * B / m;
+    } catch (e) { /* it keeps the light it had */ }
+    if (this.tex) { this.tex.needsUpdate = true; this.dirty = true; }
+    return true;
+  }
+  release() { this.keep = false; if (!this.dirty && this.tex && this.tex.onUpdate) { this.c.width = this.c.height = 1; this.tex.onUpdate = null; } }
 }
 
 // seeds whose lightbox never stutters or dies (see SignSet in realkit.js)
@@ -133,27 +152,39 @@ export class BoardSet {
 // ------------------------------------------------------------------ the live programme: a small canvas the illustrated ads play on
 const hueCol = (h) => { const f = (n) => { const k = (n + h / 30) % 12; return 0.62 - 0.3 * Math.max(-1, Math.min(k - 3, 9 - k, 1)); }; const c = [f(0), f(8), f(4)], m = Math.max(c[0], c[1], c[2]); return c.map((v) => 0.25 + 0.75 * v / m); };
 // ads: indices into MOE_ADS shown in turn on each of the two cells. kit.q.vid = repaints per second (0: a still per programme)
+// o.seq: [list, list] — a list of its own for each cell (entries as in `ads`) — with o.phase: [f, f]: cell c shows
+// seq[c][floor(t / period + phase[c])]. A district that gives both keeps its live walls in step with its other walls
+// (stage1.js: no two walls of the crossing ever show the same advertisement). The programme then changes every period on
+// every preset — as a still where nothing is animated — and o.still: [i, i] is what the cells hold where nothing is
+// repainted at all.
 export function makeLiveAds(kit, ads, o = {}) {
   const CW = 512, CH = 256, c = mkCanvas(CW * 2, CH), x = c.getContext('2d');
   const tex = new THREE.CanvasTexture(c); tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter; tex.magFilter = THREE.LinearFilter;
-  const per = o.period || 9, cols = [[1, 1, 1], [1, 1, 1]], cur = [-1, -1];
+  const per = o.period || 9, cols = [[1, 1, 1], [1, 1, 1]], cur = [-1, -1], shown = [-1, -1], seq = o.seq || null, ph = o.phase || [0, 0], HELD = -1e9;
   let last = -9, flip = 0, cost = 0;
-  const prog = (cell, t) => Math.floor(t / (kit.q.vid ? per : per * 3) + cell * 0.5);       // without live repaints the programme changes rarely
+  const held = () => !!(seq && o.still && kit.qname === 'low');
+  const prog = seq ? (cell, t) => (held() ? HELD : Math.floor(t / per + ph[cell]))
+    : (cell, t) => Math.floor(t / (kit.q.vid ? per : per * 3) + cell * 0.5);       // without live repaints the programme changes rarely
+  const item = seq ? (cell, k) => { const L = seq[cell]; return k === HELD ? o.still[cell] : L[((k % L.length) + L.length) % L.length]; }
+    : (cell, k) => ads[((k * (cell ? 3 : 1) + cell * 2) % ads.length + ads.length) % ads.length];
   const paint = (cell, t) => {
-    const k = prog(cell, t), i = ads[((k * (cell ? 3 : 1) + cell * 2) % ads.length + ads.length) % ads.length], t0 = performance.now();
-    try { paintMoeAd(x, cell * CW, 0, CW, CH, i, { t: kit.q.vid ? t - k * per + 0.01 : 0.6 }); } catch (e) { /* keep the last frame */ }
+    const k = prog(cell, t), i = item(cell, k), t0 = performance.now(), into = seq ? t - (k - ph[cell]) * per : t - k * per;      // (into: seconds into this showing)
+    try { (o.paint || paintMoeAd)(x, cell * CW, 0, CW, CH, i, { t: kit.q.vid ? into + 0.01 : 0.6 }); } catch (e) { /* keep the last frame */ }
     cost = performance.now() - t0;
-    cur[cell] = k; const ad = MOE_ADS[((i % MOE_ADS.length) + MOE_ADS.length) % MOE_ADS.length]; cols[cell] = hueCol(ad.pal ? ad.pal[0] : (ad.hue || 0)); tex.needsUpdate = true;
+    cur[cell] = k; shown[cell] = i; const ad = MOE_ADS[((i % MOE_ADS.length) + MOE_ADS.length) % MOE_ADS.length]; cols[cell] = hueCol(o.hue ? o.hue(i) : ad.pal ? ad.pal[0] : (ad.hue || 0)); tex.needsUpdate = true;      // (o.paint, o.hue: a district with programmes of its own — urban_art.js)
   };
   paint(0, 0); paint(1, 0);
   return {
-    tex, col: (cell) => cols[cell],
+    tex, col: (cell) => cols[cell], shown: (cell) => shown[cell],
     update(t) {
       const fps = kit.q.vid || 0;
       if (fps > 0) {
+        // (a list of its own: the change of programme is painted in the frame it falls in, whatever the pace below —
+        //  the walls of the district keep in step by it)
+        if (seq) for (let cell = 0; cell < 2; cell++) if (prog(cell, t) !== cur[cell]) { last = t; flip = cell; paint(cell, t); return; }
         // never more than a few per cent of a frame's time goes into repainting, however heavy the picture is
         if (t - last >= Math.max(1 / fps, cost * 0.03)) { last = t; flip ^= 1; paint(flip, t); }
-      } else if (kit.qname !== 'low') { for (let cell = 0; cell < 2; cell++) if (prog(cell, t) !== cur[cell] && t - last > 0.5) { last = t; paint(cell, t); } }
+      } else if (kit.qname !== 'low' || held()) { for (let cell = 0; cell < 2; cell++) if (prog(cell, t) !== cur[cell] && t - last > 0.5) { last = t; paint(cell, t); } }
     },
   };
 }

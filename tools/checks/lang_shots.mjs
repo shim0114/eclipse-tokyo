@@ -2,6 +2,7 @@
 // usage: node lang_shots.mjs <html> <out-prefix> <lang> [--screens=splash,lobby,opt,duels,fight,pause,how,studio,records] [--knight=tsubaki]
 import { chromium } from '../lib/pw.mjs';
 import fs from 'fs';
+import path from 'path';
 const [html, out, lang] = process.argv.slice(2);
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.split('=')[1] : d; };
 const screens = arg('screens', 'splash,lobby,opt,duels,fight,pause').split(',');
@@ -13,7 +14,7 @@ page.on('pageerror', (e) => console.log('PAGEERROR', e.message));
 await page.addInitScript(([l, dyn]) => { try { localStorage.setItem('gessyoku.lang', JSON.stringify(l)); if (dyn !== null) localStorage.setItem('gessyoku.dynamic', dyn); localStorage.setItem('gessyoku.tut', 'true'); } catch (e) {} }, [lang, arg('dynamic', null)]);
 await page.route('https://fonts.googleapis.com/**', (r) => r.fulfill({ body: '', contentType: 'text/css' }));
 await page.route('https://fonts.gstatic.com/**', (r) => r.abort());
-await page.goto('file://' + html);
+await page.goto('file://' + path.resolve(html));
 await page.waitForFunction("window.__G && window.__G.state === 'title' && !!window.__G.flow", null, { timeout: 180000 });
 await page.evaluate(() => { window.G = window.__G; G.noDRS = true; });
 const shot = async (name) => { await page.screenshot({ path: `${out}_${lang}_${name}.jpg`, type: 'jpeg', quality: 85 }); console.log('shot', name); };

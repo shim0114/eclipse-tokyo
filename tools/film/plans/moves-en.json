@@ -1,0 +1,21 @@
+{
+ "about": "The moves: the game's own training at the Shibuya crossing, lesson by lesson, each with a caption. Two takes: a1_train for the first seven lessons (filmed only where the cut uses it), a2_train for the bullets, Hazy Flash, the ultimate and the closing card (from the bullets on the training does not keep to the same frames from one run to the next, so that part is filmed in one stretch). Each scene's sound is its own take's effects (sound.wav is as long as the whole take: `start` = first frame / 30) over one unbroken piece of the training's music (train_music). The lessons' frames are in each take's log (\"lesson n at frame ...  (picture p)\"): after filming again, read them there and move the ranges.",
+ "root": "../out/takes",
+ "fps": 30,
+ "xfade": 0.03,
+ "scenes": [
+  { "name": "intro", "dir": "a1_train", "frames": [0, 58], "file": "a1_train/sound.wav", "start": 0.0, "fin": 0.05, "fout": 0.08 },
+  { "name": "slash", "dir": "a1_train", "frames": [200, 294], "file": "a1_train/sound.wav", "start": 6.6667, "fin": 0.04, "fout": 0.1, "caption": "SLASH", "sub": "five-hit combo" },
+  { "name": "charged", "dir": "a1_train", "frames": [348, 424], "file": "a1_train/sound.wav", "start": 11.6, "fin": 0.04, "fout": 0.1, "caption": "CHARGED SLASH", "sub": "hold, then let go" },
+  { "name": "dodge", "dir": "a1_train", "frames": [456, 512], "file": "a1_train/sound.wav", "start": 15.2, "fin": 0.04, "fout": 0.1, "caption": "DODGE" },
+  { "name": "moonshadow", "dir": "a1_train", "frames": [600, 710], "file": "a1_train/sound.wav", "start": 20.0, "fin": 0.04, "fout": 0.1, "caption": "MOON SHADOW", "sub": "dodge late: time slows" },
+  { "name": "parry", "dir": "a1_train", "frames": [1070, 1160], "file": "a1_train/sound.wav", "start": 35.6667, "fin": 0.04, "fout": 0.1, "caption": "PARRY", "sub": "answer the white glint" },
+  { "name": "bullets", "dir": "a2_train", "frames": [1358, 1440], "file": "a2_train/sound.wav", "start": 45.2667, "fin": 0.04, "fout": 0.1, "caption": "BULLET RETURN", "sub": "send the shot back" },
+  { "name": "skill", "dir": "a2_train", "frames": [1584, 1640], "file": "a2_train/sound.wav", "start": 52.8, "fin": 0.04, "fout": 0.1, "caption": "HAZY FLASH", "sub": "dash through the line" },
+  { "name": "ultimate", "dir": "a2_train", "frames": [1674, 1794], "file": "a2_train/sound.wav", "start": 55.8, "fin": 0.04, "fout": 0.04, "caption": "ULTIMATE", "sub": "when the gauge is full" },
+  { "name": "end", "dir": "a2_train", "frames": [1794, 1862], "file": "a2_train/sound.wav", "start": 59.8, "fin": 0.04, "fout": 0.5, "vfade_out": 0.5 }
+ ],
+ "beds": [
+  { "file": "train_music/sound.wav", "offset": 0.5, "from": "intro", "to": "end", "fout": 1.0, "gain": 1.0 }
+ ]
+}

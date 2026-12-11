@@ -39,7 +39,7 @@ const KEEN_WHY = { mash: '乱れ — 連打は通じない', again: '早い — 
 // a hit that is not the weapon's own (boons): the numbers as written
 // what she does of her own accord while she waits (the title, the lobby), and the one-shots the idle branch lets run to their end
 const IDLE_ACTS = ['preen', 'lobbyRain', 'lobbyShift', 'lobbyBlade', 'lobbyShift', 'lobbyRain'];
-const ACTING = { victory: 1, preen: 2, lobbyRain: 2, lobbyShift: 2, lobbyBlade: 2 };
+const ACTING = { victory: 1, triumph: 2, preen: 2, lobbyRain: 2, lobbyShift: 2, lobbyBlade: 2 };
 const RAW = { spd: 1, dmg: 1, reach: 1, arc: 0, poise: 1, ult: 1, stop: 1, pitch: 1, rip: 1.5 };
 const ATK = [
   { clip: 'a1', dur: 0.5, cancel: 0.23, lunge: [0.03, 0.17, 1.5], hits: [{ t: 0.135, r: 2.7, arc: 130, dmg: 36, poise: 10, stop: 0.045, shake: 0.2 }], sfx: ['cut1', 0.07, 1.0], face: FACE.battle },

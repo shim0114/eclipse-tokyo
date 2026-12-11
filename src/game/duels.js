@@ -53,10 +53,10 @@ export class DuelMode {
   applyPending() { const G = this.G; if (this.savedDifficulty) { G.setDiff(this.savedDifficulty); this.savedDifficulty = null; } if (G.pendingDiff) { G.setDiff(G.pendingDiff); G.pendingDiff = null; } }
   makeUI() {
     const select = document.createElement('section'); select.id = 'duel-select'; select.className = 'duel-screen hidden'; select.setAttribute('role', 'dialog'); select.setAttribute('aria-modal', 'true'); select.setAttribute('aria-labelledby', 'duel-heading');
-    select.innerHTML = `<header class="duel-top"><button class="duel-back" data-back aria-label="ロビーへ戻る">← <span>LOBBY</span></button><div><span class="duel-eyebrow">THE DUEL ARCHIVE</span><h1 id="duel-heading">五華一閃</h1></div><span class="duel-fixed">一対一 / 三形態 / 基礎能力</span></header>
-      <aside class="duel-roster"><div class="duel-roster-top"><span>対戦相手を選ぶ</span><button data-records aria-pressed="false">戦績</button></div><div data-list></div><p class="duel-roster-foot">上から順に、強さが上がります。<br>すべて三形態。超越者は修羅固定。</p></aside>
+    select.innerHTML = `<header class="duel-top"><button class="duel-back" data-back aria-label="ロビーへ戻る">← <span>LOBBY</span></button><div><span class="duel-eyebrow">THE DUEL ARCHIVE</span><h1 id="duel-heading">五華一閃</h1></div><span class="duel-fixed">一対一 / 基礎能力</span></header>
+      <aside class="duel-roster"><div class="duel-roster-top"><span>対戦相手を選ぶ</span><button data-records aria-pressed="false">戦績</button></div><div data-list></div><p class="duel-roster-foot">上から順に、強さが上がります。<br>超越者は修羅固定。</p></aside>
       <div class="duel-character-label" aria-hidden="true"><span data-big-en></span><i data-big-number></i></div>
-      <article class="duel-detail"><div class="duel-detail-top"><span data-school></span><span data-age></span></div><div class="duel-name"><small data-title></small><h2 data-name></h2></div><p class="duel-style" data-style></p><p class="duel-description" data-description></p><div class="duel-location"><span>LOCATION</span><strong data-location></strong><small data-location-en></small></div><p class="duel-advice" data-advice></p><div class="duel-record-mini"><span>BEST CLEAR <b data-best>—</b></span><span>WIN <b data-wins>0</b></span><span>NO HIT <b data-clean>0</b></span></div><div class="duel-start-row"><button class="duel-start sortie" data-start>この相手に挑む <span>↗</span></button><span class="duel-difficulty" data-difficulty></span></div></article>
+      <article class="duel-detail"><div class="duel-detail-top"><span data-school></span><span data-age></span></div><div class="duel-name"><small data-title></small><h2 data-name></h2></div><p class="duel-style" data-style></p><p class="duel-description" data-description></p><div class="duel-location"><span>LOCATION</span><strong data-location></strong><small data-location-en></small></div><div class="duel-record-mini"><span>BEST CLEAR <b data-best>—</b></span><span>WIN <b data-wins>0</b></span><span>NO HIT <b data-clean>0</b></span></div><div class="duel-start-row"><button class="duel-start sortie" data-start>この相手に挑む <span>↗</span></button><span class="duel-difficulty" data-difficulty></span></div></article>
       <section id="duel-records" class="duel-record-sheet hidden" data-record-sheet aria-label="決闘の戦績"><div class="duel-record-heading"><div><span class="duel-eyebrow">YOUR DUEL RECORDS</span><h2>剣の記録</h2></div><button data-record-close aria-label="戦績を閉じる">×</button></div><p data-record-diff></p><div data-record-table></div><p class="duel-record-note">現在の技構成の戦績を難易度別に記録。旧版の記録は端末に保持しています。ミカゲは原作決戦のクリア回数。一時停止中は計測しません。</p></section>`;
     document.body.appendChild(select); this.selectEl = select;
     const veil = document.createElement('div'); veil.className = 'duel-record-veil hidden'; veil.setAttribute('aria-hidden', 'true'); select.insertBefore(veil, select.querySelector('[data-record-sheet]')); this.recordVeil = veil; veil.addEventListener('click', () => this.showRecords(false));
@@ -173,7 +173,7 @@ export class DuelMode {
     e.style.setProperty('--duelist-accent', d.accent);
     e.querySelector('.duel-record-mini').classList.toggle('hidden', !!d.legacy);
     for (const b of e.querySelectorAll('[data-duelist]')) { const active = b.dataset.duelist === d.id; b.classList.toggle('selected', active); b.setAttribute('aria-pressed', String(active)); b.querySelector('.duel-card-check').textContent = this.record(b.dataset.duelist).wins ? '✓' : ''; }
-    set('big-en', d.en); set('big-number', d.mark); set('school', d.school); set('age', d.ageLabel || `${d.age}歳`); set('title', d.title); set('name', d.name); set('style', d.style); set('description', d.desc); set('location', d.arenaName); set('location-en', d.arenaEn); set('advice', d.advice); set('best', duelTime(r.bestTime)); set('wins', r.wins); set('clean', r.clean); set('difficulty', d.legacy ? '原作の三形態' : `難易度 ${DIFF_NAMES[this.diff()] || this.diff()}${d.difficulty ? ' 固定' : ''} · 三形態`);
+    set('big-en', d.en); set('big-number', d.mark); set('school', d.school); set('age', d.ageLabel || `${d.age}歳`); set('title', d.title); set('name', d.name); set('style', d.style); set('description', d.desc); set('location', d.arenaName); set('location-en', d.arenaEn); set('best', duelTime(r.bestTime)); set('wins', r.wins); set('clean', r.clean); set('difficulty', d.legacy ? '原作の決戦' : `難易度 ${DIFF_NAMES[this.diff()] || this.diff()}${d.difficulty ? ' 固定' : ''}`);
     e.querySelector('[data-start]').innerHTML = d.legacy ? '最初のミカゲに挑む <span>↗</span>' : 'この相手に挑む <span>↗</span>';
   }
   start(id = this.id, again = false) {
@@ -233,13 +233,14 @@ export class DuelMode {
       this.elapsed += dt;
       if (this.elapsed > 4 && (this.hudClock -= dt) <= 0) {
         this.hudClock = .1;
-        G.hud.objective(undefined, undefined, `第${(this.boss?.phase || 0)+1}形態 / 3  ·  ${duelTime(this.elapsed)}  ·  弾き ${p.stats.parry-this.baseStats.parry}  ·  被弾 ${p.stats.hitsTaken-this.baseStats.hitsTaken}`);
+        G.hud.objective(undefined, undefined, `${duelTime(this.elapsed)}  ·  弾き ${p.stats.parry-this.baseStats.parry}  ·  被弾 ${p.stats.hitsTaken-this.baseStats.hitsTaken}`);
       }
       return;
     }
     if (this.screen === 'ending' || this.screen === 'result') {
       p.anim.update(dt); p.h.update(dt,p.pos.y); p.h.updateGhosts(dt);
       if (this.boss) this.boss.sync(dt);
+      this.winPose(dt);
       if (this.screen === 'ending' && (this.resultDelay-=dt) <= 0) { this.screen='result'; conceal('duel-result',false); }
     }
   }
@@ -256,12 +257,12 @@ export class DuelMode {
     const portraitFovScale = G.cam.cam.aspect < 1 ? 1 + (1 - G.cam.cam.aspect) * .8 : 1;
     const lastCamera = dragonWin ? { pos:G.cam.cam.position.toArray(), tgt:G.cam.target.toArray(), fov:G.cam.cam.fov/portraitFovScale } : null;
     // (lost: she is given the time to sink to her knees before the card comes in)
-    this.screen='ending';this.resultDelay=dragonWin?2.85:won?.85:1.6;G.state='duel-result';G.cinematic=true;G.input.wantLock=false;G.input.exitLock();G.flow.stopAll();G.worldFreeze=false;G.playerFrozen=false;G.slowT=0;G.timeScale=1;
+    this.screen='ending';this.resultDelay=dragonWin?2.85:won?1.9:1.6;this.winT=won?0:-1;G.state='duel-result';G.cinematic=true;G.input.wantLock=false;G.input.exitLock();G.flow.stopAll();G.worldFreeze=false;G.playerFrozen=false;G.slowT=0;G.timeScale=1;
     p.control=false;p.invuln=99;p.target=null;G.curTarget=null;G.reticle.visible=false;G.hud.boss(null);G.hud.bars(false);G.hud.prompt(false);G.hud.show(false);G.hud.clearSay();G.projectiles.length=0;G.stage.clearTele();
     if ($('cutin')) $('cutin').classList.remove('show'); G.endCutin?.();
     G.post.u.uSpeed.value=0;G.post.u.uImpact.value=0;
     if(this.boss){this.boss.hazards?.clear();this.boss.art?.onEnd?.(won);this.boss.clearAttack();this.boss.str=null;this.boss.sig=false;this.boss.hittable=false;this.boss.targetable=false;this.boss.vel.set(0,0,0);if(!won){this.boss.state='wait';this.boss.anim.play('stand',{blend:.3,force:true});this.boss.h.setExpression(FACE.neutral);}}
-    if(won){p.setState('idle');p.anim.play('victory',{blend:.25,force:true});p.h.setExpression(FACE.soft);p.h.bladeTarget=0;}p.vel.set(0,0,0);
+    if(won){p.setState('idle');p.anim.play('triumph',{blend:.2,force:true});p.h.setExpression(FACE.soft);p.h.bladeTarget=1;}p.vel.set(0,0,0);
     const who=won?p:this.boss, pos=who.pos.clone(), yaw=who.yaw, cameraYaw=yaw+.25;
     const dragonShot=!won&&!!this.boss.dragonActive;
     // The result card stands at the right of a wide screen and at the foot of a tall one. Whoever is in the picture
@@ -279,8 +280,17 @@ export class DuelMode {
       // The two are set where there is room to film them (under the cut), and seen from behind Kaguya's shoulder.
       const t=this.defeatTableau(p,this.boss), gy=G.stage.groundY||0;
       victoryShot=clearOfCard({pos:[t.px-t.ux*1.9-t.uz*1.25,gy+1.35,t.pz-t.uz*1.9+t.ux*1.25],tgt:[t.px+t.ux*t.D*.55,gy+.85,t.pz+t.uz*t.D*.55],fov:40});
-    } else victoryShot=clearOfCard({pos:[pos.x+Math.sin(cameraYaw)*(dragonShot?12:3.4),pos.y+(dragonShot?5.5:1.55),pos.z+Math.cos(cameraYaw)*(dragonShot?12:3.4)],tgt:[pos.x,pos.y+(dragonShot?2.5:1.12),pos.z],fov:dragonShot?48:36});
+    } else if(!won) victoryShot=clearOfCard({pos:[pos.x+Math.sin(cameraYaw)*12,pos.y+5.5,pos.z+Math.cos(cameraYaw)*12],tgt:[pos.x,pos.y+2.5,pos.z],fov:48});
+    // Won: the blade is flicked clean and goes up onto her shoulder (clips_heroine.js 決め). The camera starts low at her
+    // sword side and comes round to her front as she settles, then keeps a slow drift — she is not left standing in a still.
+    const wonShot=(t)=>{
+      let k=Math.max(0,Math.min(1,t/2.3));k=k*k*(3-2*k);
+      const a=yaw-.98+.58*k+Math.max(0,t-2.3)*.01,d=2.5+.7*k;
+      return clearOfCard({pos:[pos.x+Math.sin(a)*d,pos.y+.82+.18*k,pos.z+Math.cos(a)*d],tgt:[pos.x,pos.y+1.3-.14*k,pos.z],fov:31+6*k});
+    };
+    if(won)victoryShot=wonShot(9);
     G.cam.play((t)=>{
+      if(won&&!lastCamera)return wonShot(t);
       if(!lastCamera)return victoryShot;
       let k=Math.max(0,Math.min(1,(t-1.65)/.95));k=k*k*(3-2*k);
       return {pos:lastCamera.pos.map((v,i)=>v+(victoryShot.pos[i]-v)*k),tgt:lastCamera.tgt.map((v,i)=>v+(victoryShot.tgt[i]-v)*k),fov:lastCamera.fov+(victoryShot.fov-lastCamera.fov)*k};
@@ -291,6 +301,23 @@ export class DuelMode {
     set('result-message',won?(match.hits===0?'無傷の勝利。見事な剣です。':best?'自己最速を更新しました。':`これで ${this.records[key].wins} 勝。次の一太刀へ。`):d.advice);
     this.resultEl.querySelector('[data-next]').classList.toggle('hidden',!won);
     G.input.flush();
+  }
+  // A duel won: when the blade lands on her shoulder its light goes out over the floor, and she looks up with a wink.
+  winPose(dt) {
+    if (!(this.winT >= 0)) return;
+    const G = this.G, p = G.player, t0 = this.winT, t = this.winT += dt, at = (s) => t0 < s && t >= s;
+    if (p.anim.done && p.anim.name === 'triumph') p.anim.play('triumphIdle', { blend: .45 });
+    const c = p.h.pal?.glow || [1.7, .95, 3.2], gy = G.stage?.groundY || 0;
+    if (at(.5)) { G.audio.sfx('swing', .5, 1.5); G.vfx.sparks(new THREE.Vector3(p.pos.x, gy + .5, p.pos.z), new THREE.Vector3(0, 1, 0), 10, { speed: 5, color: c }); }
+    if (at(1.22)) {
+      const s = new THREE.Vector3(p.pos.x, gy + 1.45, p.pos.z);
+      G.audio.sfx('glint', .7, 1.1); G.audio.sfx('koto', .5, 1.2);
+      G.vfx.flare(s, 1.5, c, .2); G.vfx.burst(s, 22, { speed: 3.2, color: c, grav: 0, life: .9 });
+      G.vfx.ring(new THREE.Vector3(p.pos.x, gy + .06, p.pos.z), .3, 3.4, c, .7); G.vfx.ring(new THREE.Vector3(p.pos.x, gy + .09, p.pos.z), .2, 2.1, [1.6, 1.6, 1.9], .5);
+      p.h.setExpression(FACE.wink);
+    }
+    if (at(2.3)) p.h.setExpression(FACE.smile);
+    if (t > 2.6 && Math.floor(t0 * .7) !== Math.floor(t * .7)) G.vfx.motes?.(new THREE.Vector3(p.pos.x, gy + 1.0, p.pos.z), 1.6, 5, c);
   }
   // The picture of a lost duel: she kneels where she fell — drawn in from the rim of the arena if she fell there — and
   // the knight stands a little over two metres in front of her, facing her, her blade lowered and her eyes on her.

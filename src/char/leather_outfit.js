@@ -413,3 +413,6 @@ export function buildLeatherLayers(rig,pal,lite=false){
   add('denim-copper-embroidery-and-lacing',merge(stitches),5);
   return layers;
 }
+
+// (the mesh builders and the garment shader, for the same clothes cut to the new figure: frame_wear.js)
+export const leatherKit = { grid, merge, tube, interpolate, jacketPoint, surfaceZ, radialPoint, thighPoint, fromMesh, material, skin, GARMENT };

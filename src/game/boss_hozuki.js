@@ -37,6 +37,7 @@
 //   Every shockwave ring is unblockable but shows for 0.6 inside its crater before it moves (see GirlBoss.shock).
 import { PARRY_LEAD } from './enemies.js';
 import { GirlBoss, V, angDiff, rand, clamp, ease, lerp } from './boss_girl.js';
+import { DuelForms } from './duel_forms.js';
 import { HozukiModel, PAL_HOZUKI, POSE_OFF as OFF } from '../char/boss_models.js';
 import { buildLantern, disposeSet } from '../char/boss_gear.js';
 import { FACE } from '../char/face_tex.js';
@@ -62,9 +63,10 @@ const CALM = { idle: 1, flinch: 1, stagger: 1, broken: 1, sweepRec: 1, smashRec:
 export class HozukiBoss extends GirlBoss {
   constructor(G, x, z) {
     super(G, x, z, new HozukiModel(G.scene, { faceRes: 512 }), 'ホオズキ');
+    this.forms = new DuelForms(this, 'oni');
     this.name = '近衛鬼姫 ホオズキ'; this.en = 'IMPERIAL ONI PRINCESS — HOZUKI';
     this.hp = this.maxHp = 11500 * G.diff.hp; this.poise = this.maxPoise = 300; this.poiseMul = 0.35;
-    this.radius = 0.58; this.glow = COL; this.speed = 2.1;
+    this.radius = 0.58; this.glow = COL; this.speed = 2.1; this.fx.col = [2.8, 1.1, 0.35];
     this.trail = new BladeTrail(PAL_HOZUKI.trail); this.trail.life = 0.2; G.vfx.addTrail(this.trail); this.trail.u.uAlpha.value = 0;
     this.cb = V(); this.ct = V(); this.swing = 0;
     this.lanterns = []; this.lanPool = []; this.allLan = [];
@@ -95,6 +97,8 @@ export class HozukiBoss extends GirlBoss {
   beat(v = 1) {
     const i = this.drumI = (this.drumI + 1) % 5;
     this.m.drums.hit(i, v); this.G.audio.sfx('hitHeavy', 0.3 + 0.25 * v, 0.4 + i * 0.035);
+    { const G = this.G, a = this.yaw + Math.PI + (i - 2) * 0.5; _a.set(this.pos.x + Math.sin(a) * 0.6, this.pos.y + 1.75 + Math.abs(i - 2) * -0.12, this.pos.z + Math.cos(a) * 0.6);
+      G.vfx.flare(_a, 0.9 + 0.7 * v, [3, 2.2, 0.9], 0.1); G.vfx.sparks(_a, UP, Math.round(3 + 4 * v), { speed: 6, spread: 0.9, color: [3, 2.4, 1.0], size: 0.05, life: 0.3, grav: 4 }); }
   }
   dropTl() { if (this.tl) { this.untele(this.tl); this.tl = null; } }
   toIdle(cool) { this.set('idle'); this.cool = cool / ((1 + 0.2 * this.phase) * (this.G.diff.aggro || 1)); this.swing = 0; this.sig = 0; this.spinPlan = false; this.str = null; this.dmgMul = 1; this.anim.play('hzStand', { blend: 0.3 }); this.face(); }
@@ -146,6 +150,10 @@ export class HozukiBoss extends GirlBoss {
     _a.set(x, gy + 0.06, z);
     G.vfx.ring(_a, 0.4, 3.6 * k, HOT, 0.4); G.vfx.burst(_a, Math.round(36 * k), { speed: 10 * k, color: [2.6, 1.0, 0.5] }); G.vfx.burst(_a, 16, { speed: 5, color: [1.2, 1.0, 0.9], life: 0.8 });
     G.vfx.flare(_b.set(x, gy + 0.4, z), 3.2 * k, [3, 1.4, 0.6], 0.14);
+    for (let i = 1; i <= 4; i++) G.vfx.flare(_b.set(x, gy + 0.4 + i * 0.75 * k, z), (2.6 - i * 0.42) * k, [3, 1.2 - i * 0.12, 0.45], 0.1 + i * 0.035);      // (the column)
+    G.vfx.sparks(_a, UP, Math.round(26 * k), { speed: 15 * k, spread: 0.28, color: [3, 1.5, 0.5], size: 0.08, life: 0.75, grav: 5 });
+    G.vfx.burst(_a, 22, { speed: 3.2, color: [2.8, 0.9, 0.3], grav: -1.6, life: 1.3, size: 0.06, up: 1.6 });      // (embers that go on rising)
+    if (k >= 0.9) this.skyBolt(x, z, [3, 2.3, 1.1], 0.24, 0.7, 3);
     G.audio.sfx('stomp', 0.95, 0.9); G.audio.sfx('koto', 0.5, 0.42); G.cam.shake(0.6 * k); G.post.u.uImpact.value = 1; G.impactT = 0.04;
   }
   // ------------------------------------------------------------ update
@@ -411,6 +419,7 @@ export class HozukiBoss extends GirlBoss {
         if (this.t < 0.5) this.turnTo(dirP, 7, dt);
         if (!this.roared && this.t >= 0.56) {
           this.roared = true; this.h.setExpression(FACE.shout);
+          this.form(this.phase, this.phase >= 2 ? '鬼神' : '鬼火');      // the roar is her change (a14)
           _a.set(this.pos.x, gy + 0.08, this.pos.z);
           G.vfx.ring(_a, 0.5, 9, HOT, 0.8); G.vfx.ring(_a, 0.3, 5, [3, 2.2, 1.4], 0.5); G.vfx.burst(_b.set(this.pos.x, gy + 1.2, this.pos.z), 60, { speed: 10, color: [2.8, 0.9, 0.4], grav: 0, life: 0.9 });
           G.audio.sfx('bigExplode', 0.6); G.audio.sfx('koto', 0.8, 0.35); G.cam.shake(0.9); G.post.u.uFlash.value.set(1, 0.4, 0.2, 0.3);
@@ -501,6 +510,7 @@ export class HozukiBoss extends GirlBoss {
     this.anim.play('hzPlant', { blend: 0.3, force: true }); this.h.setExpression(FACE.shout);
     G.hud.toast('雷太鼓・乱れ打ち'); G.audio.sfx('ultStart', 0.5, 0.8);
     for (let i = 0; i < 5; i++) this.m.drums.hit(i, 1);
+    { const st = G.stage; for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2 + 0.3; this.skyBolt(st.cx + Math.sin(a) * 8.5, st.cz + Math.cos(a) * 8.5, [3, 2.3, 1.1], 0.3 + i * 0.05, 0.9, 4); } G.audio.sfx('zap', 0.5, 0.7); this.kick(1, [3, 2.2, 1.0]); }
   }
   startSweep(wind) {
     const G = this.G, sp = 1 + 0.15 * this.phase;
@@ -572,6 +582,7 @@ export class HozukiBoss extends GirlBoss {
     this.set('phase'); this.vel.set(0, 0, 0);
     this.anim.play('hzRoar', { blend: 0.15, force: true }); this.h.setExpression(FACE.battle);
     G.audio.sfx('ultStart', 0.7); G.slowMo(0.5, 0.6);
+    { const st = G.stage; for (let i = 0; i < 6; i++) { const an = i / 6 * Math.PI * 2; this.skyBolt(st.cx + Math.sin(an) * 9, st.cz + Math.cos(an) * 9, [3, 1.6, 0.6], 0.35 + i * 0.06, 1.0, 4); } this.kick(1, [3, 1.2, 0.4]); }
   }
   // 鬼太鼓・三連落とし: sig = which of the three drops she is on (0 = an ordinary leap)
   startSig() {
@@ -644,10 +655,10 @@ export class HozukiBoss extends GirlBoss {
     const again = HozukiBoss.met; HozukiBoss.met = true;
     // her back to the road, the club stood beside her like a staff, looking up at her lanterns
     this.pos.set(bx, gy, bz); this.yaw = again ? Math.PI : 0; this.gazeMode = 'free';
-    this.anim.play('hzPlant', { blend: 0, force: true }); h.setExpression(FACE.soft); this.sync(0); h.resetSoft();
+    this.anim.play(again ? 'hzTall' : 'hzGaze', { blend: 0, force: true }); h.setExpression(FACE.soft); this.sync(0); h.resetSoft();
     for (let i = 0; i < 4; i++) { const a = 0.6 + i * 1.5; this.addLantern(bx + Math.sin(a) * (3 + (i % 2)), bz + Math.cos(a) * (3 + (i % 2)) + 1.5, { st: 'decor', yT: 2.1 + (i % 3) * 0.5, t: 1 }); }
     if (again) {
-      cam.play((t) => { const k = ease(Math.min(1, t / 3.4)); return { pos: [bx - lerp(1.6, 1.1, k), gy + lerp(0.8, 1.0, k), bz - lerp(3.8, 3.0, k)], tgt: [bx, gy + 1.45, bz], fov: 38 }; });
+      cam.play((t) => { const k = ease(Math.min(1, t / 3.4)); return { pos: [bx - lerp(1.8, 1.25, k), gy + lerp(0.6, 0.95, k), bz - lerp(4.4, 3.3, k)], tgt: [bx, gy + lerp(1.1, 1.32, k), bz], fov: 38 }; });
       this.gazeMode = 'player';
       yield 0.5;
       this.anim.play('hzPoint', { blend: 0.4, force: true }); h.setExpression(FACE.grin);
@@ -661,10 +672,10 @@ export class HozukiBoss extends GirlBoss {
     yield 2.5;
     // she turns: the club comes up onto her shoulder
     cam.play((t) => { const k = ease(Math.min(1, t / 3)); return { pos: [bx - lerp(1.7, 1.25, k), gy + 1.55, bz - lerp(3.4, 2.9, k)], tgt: [bx, gy + 1.52, bz], fov: 34 }; });
-    this.anim.play('hzShoulder', { blend: 0.2, force: true }); this.gazeMode = 'player';
+    this.anim.play('hzTurn', { blend: 0.2, force: true }); this.gazeMode = 'player';
     let t = 0;
     while (t < 1.1) { const dt = yield null; t += dt; this.yaw = Math.PI * ease(Math.min(1, t / 1.0)); }
-    this.yaw = Math.PI; this.anim.play('hzStand', { blend: 0.4 }); h.setExpression(FACE.grin);
+    this.yaw = Math.PI; this.anim.play('hzTall', { blend: 0.4 }); h.setExpression(FACE.grin);
     yield 0.9;
     // Kaguya
     cam.play((tt) => { const k = ease(Math.min(1, tt / 2.8)); return { pos: [px - lerp(1.4, 1.05, k), gy + 1.5, pz + lerp(2.1, 1.75, k)], tgt: [px, gy + 1.45, pz], fov: 34 }; });
@@ -673,11 +684,11 @@ export class HozukiBoss extends GirlBoss {
     yield 3.4;
     // she laughs
     cam.play((tt) => { const k = ease(Math.min(1, tt / 3.6)); return { pos: [bx + lerp(1.0, 0.75, k), gy + 1.66, bz - lerp(2.1, 1.85, k)], tgt: [bx, gy + 1.62, bz], fov: 30 }; });
-    this.anim.play('hzLaugh', { blend: 0.3, force: true }); h.setExpression(FACE.smileClosed);
+    this.anim.play('hzTallLaugh', { blend: 0.3, force: true }); h.setExpression(FACE.smileClosed);
     hud.say('ホオズキ', 'はっはっは！ あの泣き虫が、言うようになったなあ。', 3.4);
     yield 3.7;
-    // and levels the club at her
-    cam.play((tt) => { const k = ease(Math.min(1, tt / 4)); return { pos: [bx - lerp(1.7, 1.2, k), gy + lerp(0.7, 0.9, k), bz - lerp(3.9, 3.1, k)], tgt: [bx, gy + 1.42, bz], fov: 38, roll: lerp(0.06, 0, k) }; });
+    // one step in, and she levels the club at her (a13: the shot opens low on the whole of her and then closes in)
+    cam.play((tt) => { const k = ease(Math.min(1, tt / 4)); return { pos: [bx - lerp(1.9, 1.3, k), gy + lerp(0.6, 0.9, k), bz - lerp(4.5, 3.3, k)], tgt: [bx, gy + lerp(1.1, 1.3, k), bz], fov: 38, roll: lerp(0.06, 0, k) }; });
     this.anim.play('hzPoint', { blend: 0.25, force: true }); h.setExpression(FACE.grin);
     G.audio.sfx('swingHeavy', 0.8, 0.7); G.vfx.flare(this.ct, 2.0, [3, 1.6, 0.6], 0.2);
     for (const l of this.lanterns) if (l.st === 'decor') l.st = 'leave';

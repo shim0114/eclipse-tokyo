@@ -221,7 +221,9 @@ function glass(kit, st) {
   for (let i = 0; i < 14; i++) {
     const a = (i + 0.5) * TAU / 14 + kit.rnd(-0.12, 0.12), r = kit.rnd(34, 62), x = Math.sin(a) * r, z = Math.cos(a) * r;
     const h = kit.rnd(18, 58), w = kit.rnd(2.5, 5.5), yaw = kit.rnd(TAU);
+    if (kit.approach && z < -20 && Math.abs(x) < 20) continue;      // (none stands in the gate)
     const g = new THREE.CylinderGeometry(w * 0.55, w, h, 4, 1, true); g.rotateY(yaw); g.translate(x, h / 2 - 1, z); prisms.push(g);
+    (st.spires = st.spires || []).push({ x, z, top: h - 1, w: w * 0.55, yaw });
     for (let k = 0; k < 4; k++) {
       const f = yaw + k * Math.PI / 2, sx = Math.sin(f), sz = Math.cos(f);
       lines.line([[x + sx * w, -1, z + sz * w], [x + sx * w * 0.55, h - 1, z + sz * w * 0.55]], { col: k % 2 ? 0x76fff2 : 0xc9f4ff, r: 0.05, gain: 1.1, mode: k === 0 ? 3 : 0, speed: 0.5, dash: 6 });
@@ -230,13 +232,14 @@ function glass(kit, st) {
     kit.glow([x, h, z], 0x8af3ff, 2.2, 0, 2);
   }
   const prismGeo = mergeGeometries(prisms); prisms.forEach((g) => g.dispose());
-  emissive(kit, prismGeo, /* glsl */`
+  const spireFx = emissive(kit, prismGeo, /* glsl */`
     vec3 N = normalize(vN), Vd = normalize(cameraPosition - vW); float f = pow(1.0 - abs(dot(N, Vd)), 3.0);
     vec3 refl = kitSky(reflect(-Vd, N));
     float floors = smoothstep(0.92, 1.0, fract(vW.y * 0.33)) * 0.6;
     float lit = step(0.72, bh(floor(vec2(vW.y * 0.33, atan(vW.z, vW.x) * 40.0)))) * 0.5;
     vec3 col = vec3(0.02, 0.07, 0.09) + refl * 0.8 + vec3(0.25, 0.9, 1.0) * (f * 0.7 + floors * 0.25 + lit * 0.35);
     gl_FragColor = vec4(kitFog(col, vW), 0.55 + f * 0.4);`, {}, { blend: 'alpha', side: THREE.DoubleSide, order: 3 });
+  spireFx.mesh.name = 'glass-spires';
   const lineMesh = lines.build(); kit.root.add(lineMesh);
   // (no rings of light on the water: the lines of this place are straight — blades of light, the screens' frames)
   const ringLines = new NeonLines();

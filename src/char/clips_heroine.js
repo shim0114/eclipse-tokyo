@@ -19,6 +19,16 @@ const STAND = {
   rf: [-0.062, 0.115, -0.02], rfr: [0, -4, 0], rk: [-0.015, 0, 1],
 };
 
+// 決め (a duel won): the blade laid on her right shoulder, the left hand on her hip, the weight on the right leg and the left
+// foot set forward and turned out, shoulders a little open and the head turned to the lens.
+const TRIUMPH = {
+  hip: [-0.03, -0.015, 0.0], hipR: [0, -12, -5], spine: [0, 5, 4], chest: [-4, 9, 4], neck: [0, 5, -2], head: [-2, 18, -6],
+  rh: [-0.17, 0.1, 0.17], rb: [-0.14, 0.5, -0.85], rp: [-0.5, -0.8, 0.3],
+  lh: [0.19, -0.17, 0.03], lp: [0.8, -0.1, -0.6], lhr: [20, 0, -35],
+  lf: [0.13, 0.118, 0.12], lfr: [0, 24, 0], lk: [0.22, 0, 1],
+  rf: [-0.07, 0.115, -0.04], rfr: [0, -10, 0], rk: [-0.03, 0, 1],
+};
+
 // The run: well forward, the blade trailing low behind her, long strides.
 const RUN_BASE = {
   hip: [0, -0.07, 0.03], hipR: [22, 0, 0], spine: [6, 0, 0], chest: [5, 0, 0], neck: [-9, 0, 0], head: [-13, 0, 0],
@@ -278,6 +288,24 @@ const defs = {
       { t: 3.4, ease: 'io', hip: [-0.021, -0.013, 0.002], chest: [-2, 3, 2.5], head: [1.5, 5, -2.2] },
     ],
   },
+  // 決め: a duel won. The blade is flicked clean, turned once over the wrist and laid on her shoulder; the free hand goes to
+  // her hip, the weight to one leg, and she looks over at whoever is watching. (triumphIdle holds it: she breathes.)
+  triumph: {
+    dur: 1.7, base: TRIUMPH, keys: [
+      { t: 0, hip: [0, -0.105, 0], hipR: [8, -36, 2], spine: [0, 0, 0], chest: [3, 15, -2], neck: [0, 0, 0], head: [0, 0, 0], rh: [-0.31, -0.3, -0.16], rb: [-0.5, -0.3, -0.81], rp: [-0.7, -0.2, -0.7], lh: [0.16, -0.06, 0.3], lp: [0.7, -0.7, -0.1], lhr: [0, 0, -20], lf: [0.11, 0.115, 0.26], lfr: [0, 4, 0], lk: [0.15, 0, 1], rf: [-0.19, 0.115, -0.26], rfr: [10, -58, 0], rk: [-0.85, 0, 0.5] },
+      { t: 0.28, ease: 'out', hip: [0, -0.05, 0], hipR: [2, 12, 0], spine: [0, 0, 0], chest: [-6, 28, 0], neck: [0, 0, 0], head: [-2, -18, 0], rh: [0.14, 0.36, 0.26], rb: [0.4, 0.9, 0.0], rp: [-0.7, -0.2, -0.7], lh: [0.26, -0.2, -0.12], lp: [0.7, -0.7, -0.1], lhr: [0, 0, 0], lf: [0.11, 0.115, 0.12], lfr: [0, 14, 0], lk: [0.2, 0, 1], rf: [-0.1, 0.115, -0.1], rfr: [0, -20, 0], rk: [-0.3, 0, 1] },
+      { t: 0.5, ease: 'in', hip: [-0.01, -0.04, 0], hipR: [2, -12, -2], spine: [0, 0, 0], chest: [3, -16, 2], neck: [0, 0, 0], head: [0, 14, 0], rh: [-0.38, -0.2, 0.14], rb: [-0.62, -0.72, 0.3], rp: [-0.7, -0.2, -0.7], lh: [0.22, -0.16, 0.02], lp: [0.8, -0.1, -0.6], lhr: [0, 0, 0], lf: [0.1, 0.115, 0.1], lfr: [0, 14, 0], lk: [0.2, 0, 1], rf: [-0.09, 0.115, -0.06], rfr: [0, -16, 0], rk: [-0.2, 0, 1] },
+      { t: 0.86, ease: 'io', hip: [-0.02, -0.02, 0], hipR: [0, -6, -3], chest: [-5, -4, 2], head: [-4, 6, 0], rh: [-0.3, 0.2, 0.26], rb: [-0.25, 0.9, 0.36], rp: [-0.6, -0.6, 0.2] },
+      { t: 1.2, ease: 'out', rb: [-0.14, 0.62, -0.77] },
+      { t: 1.34, ease: 'io', rb: [-0.14, 0.44, -0.89], hip: [-0.032, -0.022, 0] },
+      { t: 1.7, ease: 'io' },
+    ],
+  },
+  triumphIdle: {
+    dur: 4.6, loop: true, base: TRIUMPH, keys: [
+      { t: 0 }, { t: 2.3, hip: [-0.034, -0.018, 0.002], chest: [-5, 9, 4.6], head: [-2, 19, -6.5], rh: [-0.172, 0.106, 0.172], lf: [0.13, 0.119, 0.118] },
+    ],
+  },
 };
 
 let compiled = null;
@@ -294,6 +322,40 @@ function alignCombatLegs(pose) {
   }
   return out;
 }
+// ---- the sequel's movement: she leaves the ground. (Height is the controller's; these are only how she holds herself.) ----
+const AIR = {
+  hip: [0, 0.0, 0.0], hipR: [6, 0, 0], spine: [-2, 0, 0], chest: [-6, 0, 0], neck: [0, 0, 0], head: [-4, 0, 0],
+  rh: [-0.3, -0.2, -0.2], rb: [-0.25, -0.2, -0.94], rp: [-0.7, 0.1, -0.7],
+  lh: [0.24, -0.06, 0.16], lp: [0.8, -0.4, -0.4],
+  lf: [0.08, 0.36, 0.14], lfr: [28, 2, 0], lk: [0.08, 0, 1],
+  rf: [-0.09, 0.2, -0.2], rfr: [58, -4, 0], rk: [-0.08, 0, 1],
+};
+defs.jump = { // off the ground: from the push, up into a long line with the front knee lifted
+  dur: 0.3, base: AIR, keys: [
+    { t: 0, ease: 'out', hip: [0, -0.2, 0.03], hipR: [20, 0, 0], chest: [8, 0, 0], head: [-14, 0, 0], lf: [0.08, 0.13, 0.12], lfr: [0, 2, 0], rf: [-0.09, 0.13, -0.14], rfr: [20, -4, 0], lh: [0.2, -0.24, -0.12], rh: [-0.3, -0.24, -0.28] },
+    { t: 0.3, ease: 'out' },
+  ],
+};
+defs.fall = { // coming down: arms out for balance, legs loose, looking where she will land
+  dur: 1.1, loop: true, base: AIR, keys: [
+    { t: 0, ease: 'io', hipR: [2, 0, 0], chest: [2, 0, 0], head: [6, 0, 0], lf: [0.11, 0.26, 0.08], lfr: [22, 6, 0], rf: [-0.11, 0.2, -0.08], rfr: [40, -6, 0], lh: [0.34, 0.04, 0.04], lp: [0.9, 0.1, -0.3], rh: [-0.36, -0.06, -0.1], rb: [-0.55, 0.25, -0.8] },
+    { t: 0.55, ease: 'io', hipR: [4, 0, 0], chest: [3, 0, 0], head: [8, 0, 0], lf: [0.11, 0.29, 0.1], lfr: [26, 6, 0], rf: [-0.11, 0.18, -0.1], rfr: [44, -6, 0], lh: [0.35, 0.07, 0.02], lp: [0.9, 0.1, -0.3], rh: [-0.37, -0.03, -0.12], rb: [-0.55, 0.3, -0.78] },
+  ],
+};
+defs.land = { // the knees take it, and she is up again
+  dur: 0.26, base: STAND, keys: [
+    { t: 0, ease: 'out', hip: [0, -0.3, 0.04], hipR: [26, 0, 0], spine: [6, 0, 0], chest: [10, 0, 0], head: [-18, 0, 0], lf: [0.12, 0.118, 0.14], lfr: [0, 8, 0], lk: [0.2, 0, 1], rf: [-0.12, 0.115, -0.1], rfr: [10, -10, 0], rk: [-0.2, 0, 1], lh: [0.26, -0.2, 0.14], rh: [-0.3, -0.22, -0.1] },
+    { t: 0.26, ease: 'io' },
+  ],
+};
+defs.spin = { // the second jump: one full turn in the air, knees drawn up, the blade carried round level
+  dur: 0.46, base: AIR, keys: [
+    { t: 0, ease: 'lin', root: [0, 0, 0], hip: [0, 0.02, 0], hipR: [10, 0, 0], chest: [4, 20, 0], head: [-4, -10, 0], lf: [0.07, 0.48, 0.12], lfr: [30, 0, 0], rf: [-0.07, 0.42, 0.02], rfr: [40, 0, 0], lh: [0.16, -0.04, 0.2], rh: [-0.34, 0.0, 0.1], rb: [-0.95, 0.1, 0.2] },
+    { t: 0.36, ease: 'lin', root: [-360, 0, 0], hip: [0, 0.02, 0], hipR: [10, 0, 0], chest: [4, -20, 0], head: [-4, 10, 0], lf: [0.07, 0.48, 0.12], lfr: [30, 0, 0], rf: [-0.07, 0.42, 0.02], rfr: [40, 0, 0], lh: [0.16, -0.04, 0.2], rh: [-0.34, 0.0, 0.1], rb: [-0.95, 0.1, 0.2] },
+    { t: 0.46, ease: 'out', root: [-360, 0, 0] },
+  ],
+};
+
 export function heroineClips() {
   if (compiled) return compiled;
   const out = {};

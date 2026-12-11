@@ -25,7 +25,7 @@ const WATER_MOVES=[
  {name:'rainNeedles',w:t=>.5+1.0*t.sharp+.5*t.turtle,near:6.5,cd:4,say:t=>t.turtle>.6&&'受けるだけでは、水は止まりません。'},
  {name:'tideStep',w:t=>.3+1.3*t.hugging+.6*t.aggressive,near:5,cd:6,say:t=>t.hugging>.55&&'近すぎます。'},
  {name:'stillWater',w:t=>.25+1.4*t.aggressive,near:6.5,cd:8,say:t=>t.aggressive>.6&&'流れに逆らえば、呑まれます。'},
- {name:'rippleShots',w:t=>.2+1.4*t.distant+.5*t.evasive,far:4.5,cd:7,say:t=>t.distant>.6&&'遠くても、雫は届きます。'},
+ // (rippleShots — 流れ礫 — is no longer chosen: no knight of the duels throws orbs now. The method stays, unused.)
  {name:'standoff',w:t=>.4+1.1*t.distant+.6*t.sharp,cd:10,say:t=>t.sharp>.4&&'……先に動いた方が、斬られます。'},
  {name:'whirlpool',w:t=>.4+1.2*t.evasive+.6*t.distant,cd:9,say:t=>t.evasive>.5&&'逃げても、流れは追いつきます。'},
 ];
@@ -40,12 +40,11 @@ const SCARLET_MOVES=[
  {name:'breaker',w:t=>.5+1.2*t.turtle,near:6,cd:4},
  {name:'crown',w:.8,phase:1,near:7},
  {name:'crystalArray',w:t=>.1+.3*t.turtle,cd:16},
- {name:'thornVolley',w:t=>.08+.5*t.distant,far:5,cd:14},
+ // (thornVolley — 棘の投槍 — and rally — 打ち返し — are no longer chosen: no knight of the duels throws orbs now.)
  {name:'camelliaStance',w:t=>.3+1.5*t.aggressive+.4*t.hugging,near:6.5,cd:8,say:t=>t.aggressive>.6&&'剣を急ぎすぎね。'},
  {name:'petalDance',w:t=>.5+1.2*t.sharp+.4*t.turtle,near:7,cd:3,say:t=>t.sharp>.5&&'返しが上手ね。……なら、間を変えるわ。'},
  {name:'crystalStep',w:t=>.3+1.3*t.hugging+.5*t.aggressive,near:4.5,cd:6},
  {name:'shieldBash',w:t=>.3+1.4*t.turtle,near:5,cd:5,say:t=>t.turtle>.6&&'守りだけでは、薔薇は散らせない。'},
- {name:'rally',w:t=>.45+1.3*t.distant+.5*t.sharp,cd:9,say:t=>t.distant>.55&&'離れていたいなら、打ち合いましょう。'},
  {name:'leap',w:t=>.5+1.0*t.distant+.6*t.evasive,cd:5,say:t=>t.evasive>.55&&'逃げ場は、上にもないわ。'},
  {name:'knightCharge',w:t=>.4+1.0*t.sharp+.5*t.aggressive,cd:12},
 ];
@@ -355,9 +354,9 @@ export class WaterDuel extends BladeDuel {
   // 流れ礫: drops flicked from the blade that swing out wide and come back onto her mark, one by one, each from the other
   // side; every one can be parried straight back at her.
   rippleShots(){
-    this.lastPattern='ripple';const p=this.phase,n=3+p,list=[];
+    this.lastPattern='ripple';const p=this.phase,n=p>=2?3:2,list=[];
     for(let i=0;i<n;i++){const s=i%2?this.side:-this.side;list.push({at:.35+i*.3,side:0,bow:s*(1.6+.3*(i%3)),speed:11+p*.6,damage:76+p*5,charge:.55,clip:i%2?'waterReturn':'waterCut'});}
-    this.volleyStart(list,['水鏡・流れ礫','水鏡・八重の流れ礫','鏡花・渦巻く流れ礫'][p],1.0,0x9de4ff,20);
+    this.volleyStart(list,['水鏡・流れ礫','水鏡・八重の流れ礫','鏡花・渦巻く流れ礫'][p],.5,0x9de4ff,24,true);
   }
   // 居合の間: she gives ground to the length of one draw, sheathes, and waits. A drop gathers at the mouth of the
   // scabbard and falls; when it meets the floor she draws across the whole distance (the glint still comes first).
@@ -435,9 +434,9 @@ export class ScarletDuel extends BladeDuel {
     shot.root.add(shell,core);shot.orb.scale.setScalar(.5);
   }
   thornVolley(){
-    this.lastPattern='volley';const p=this.phase,n=3+p,list=[];
+    this.lastPattern='volley';const p=this.phase,n=p>=2?3:2,list=[];
     for(let i=0;i<n;i++)list.push({at:.42+i*.34,side:i===0?0:(i%2?this.side:-this.side),speed:11+p*.6,damage:90+p*6,charge:.62,clip:i%2?'scarletReturn':'scarletCut'});
-    this.volleyStart(list,['紅晶・棘の投槍','紅晶・四条の棘槍','聖紅・五条の棘槍'][p],1.25,0xffc9d6,24);
+    this.volleyStart(list,['紅晶・棘の投槍','紅晶・四条の棘槍','聖紅・五条の棘槍'][p],.55,0xffc9d6,28,true);
   }
   // 椿の構え: strike her guard and she ripostes (a full white glint, parry it for a clean opening); wait her out and the
   // camellia falls anyway; roll round to her back and she is caught open.

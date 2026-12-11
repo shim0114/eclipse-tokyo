@@ -28,9 +28,9 @@ export class Jiggle {
   // Velocity impulse in the parent bone's frame, in m/s. Queue it until the
   // animated matrices are current; repeated pointer events cannot accumulate an
   // unbounded kick. The normal spring limits also apply to the resulting motion.
-  impulse(v) {
+  impulse(v, cap = 0.32) {      // cap (m/s): a touch that is meant to be seen asks for more than a passing brush
     if (!v || ![v.x, v.y, v.z].every(Number.isFinite)) return false;
-    this.pendingImpulse.add(_x.copy(v).clampLength(0, 0.32)).clampLength(0, 0.4);
+    this.pendingImpulse.add(_x.copy(v).clampLength(0, cap)).clampLength(0, cap * 1.25);
     return true;
   }
   shift(dx, dy, dz) { this.p.x += dx; this.p.y += dy; this.p.z += dz; this.tp.x += dx; this.tp.y += dy; this.tp.z += dz; }

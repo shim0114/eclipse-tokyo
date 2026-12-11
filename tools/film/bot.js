@@ -1,5 +1,6 @@
 // The film's player: answers glints, keeps out of drawn hazards, rolls through what cannot be parried, cuts when it is safe.
 // window.__bot.on = true; options in __bot.opts: { dist, strafe, attack (0/1), react, hold (stand still) }
+// window.__bot.hold = n: the cut button is kept down for n frames (a charged crescent)
 (() => {
   const B = window.__bot = { on: false, t: 0, queue: [], guardUntil: -1, held: {}, opts: {}, taps: {}, lastDodge: -9, note: '' };
   const set = (k, v) => { const inp = window.G.input; if (!!B.held[k] !== v) { inp._set(k, 'film', v); B.held[k] = v; } };
@@ -81,7 +82,8 @@
     const open = boss.broken > 0 || (boss.state === 'recover' && boss.recOpen);
     const soon = B.queue.some((q) => q - B.t < 0.45) || (pending && boss.cueT < 0.5);
     const wantCut = (o.attack ?? 1) && B.fight >= (o.attackAfter ?? 0) && !guarding && !danger && d < 3.3 && (open || (!soon && !pending));
-    set('attack', !!wantCut && Math.floor(B.t * 8) % 2 === 1);
+    // (hold: the cut button kept down for that many frames, whatever else she is doing — a charged crescent; set by the scene)
+    if (B.hold > 0) { B.hold--; set('attack', true); } else set('attack', !!wantCut && Math.floor(B.t * 8) % 2 === 1);
     if (o.ult && G.canUlt() && p.ult >= (p.ultMax || 100) && open) { B.taps.ult = 2; }
     set('ult', (B.taps.ult || 0) > 0); if (B.taps.ult) B.taps.ult--;
   };

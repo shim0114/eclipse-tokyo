@@ -1,4 +1,5 @@
-// Readable, silhouette-changing second/final forms for the four new rivals.
+// Readable, silhouette-changing second/final forms for the four new rivals — and (a14) for Mikage's two keepers, ヒバナ
+// ('neon') and ホオズキ ('oni'), who pass the kind in (boss_hibana.js, boss_hozuki.js; hooks in boss_girl.js).
 // Decorations own their resources. Phase uniforms and visibility select authored
 // costume layers without replacing the live character, rig or material objects.
 import { makeToonSet, applyToonSet, solidSurf } from '../char/toon.js';
@@ -8,7 +9,8 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const KINDS = { tsubaki: 'scarlet', shizuru: 'water', nagi: 'power', astraya: 'astral' };
 const _sp = new THREE.Vector3(), _sv = new THREE.Vector3(), _sq = new THREE.Quaternion(), _sm = new THREE.Matrix4(), _sl = new THREE.Matrix4();
 const FLAT = new Set(['water-ribbon', 'water-mirror', 'astral-wing']);
-const LIGHTS = { scarlet: [1.0, .26, .48], water: [.24, .92, .80], power: [1.0, .08, .52], astral: [.80, .68, 1.0] };
+// (the keepers' lights: Hibana's cyan; Hozuki's an orange gold — never the red that marks what cannot be blocked)
+const LIGHTS = { scarlet: [1.0, .26, .48], water: [.24, .92, .80], power: [1.0, .08, .52], astral: [.80, .68, 1.0], neon: [.25, .88, 1.0], oni: [1.0, .52, .14] };
 const VERTEX = `varying vec2 vUv;varying vec3 vN,vV;void main(){vUv=uv;vec4 mv=modelViewMatrix*vec4(position,1.0);vN=normalize(normalMatrix*normal);vV=-mv.xyz;gl_Position=projectionMatrix*mv;}`;
 // The light of the knights' implements: a lit filament (hot where it faces the eye, coloured at its edges), a slow breath,
 // and packets of light running along every line — more of them, and brighter, in each later form (uPhase). HDR on purpose:
@@ -130,6 +132,31 @@ function panel(points, depth = 0) {
   return g;
 }
 
+// Square tiles on a grid, for things drawn in pixels (Hibana's wings and crown). rows: strings, top row first; a cell is
+// drawn where its character is `pick`. The grid starts at the origin and runs to +x (or -x: sd) and up; `hang` hangs it below
+// the origin instead. u runs along the columns, so the light that travels a line travels from the root to the tip.
+function tiles(rows, pitch, gap, sd = 1, pick = '#', hang = false) {
+  const p = [], uv = [], ix = [], n = rows.length, m = rows[0].length, h = (pitch - gap) / 2;
+  for (let r = 0; r < n; r++) for (let c = 0; c < m; c++) {
+    if (rows[r][c] !== pick) continue;
+    const x = sd * (c + .5) * pitch, y = (n - 1 - r + .5) * pitch - (hang ? n * pitch : 0), k = p.length / 3, u = (c + .5) / m, v = r / n;
+    p.push(x - h, y - h, 0, x + h, y - h, 0, x + h, y + h, 0, x - h, y + h, 0); uv.push(u, v, u, v, u, v, u, v); ix.push(k, k + 1, k + 2, k, k + 2, k + 3);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix); g.computeVertexNormals(); return g;
+}
+// The same tiles set round a circle (radius R, about y), facing out: heights[k] tiles stand in column k.
+function tileRing(heights, R, pitch, gap) {
+  const p = [], uv = [], ix = [], n = heights.length, h = (pitch - gap) / 2;
+  for (let c = 0; c < n; c++) for (let r = 0; r < heights[c]; r++) {
+    const a = c / n * Math.PI * 2, sx = Math.sin(a), cz = Math.cos(a), tx = cz, tz = -sx, y = (r + .5) * pitch, k = p.length / 3, u = c / n;
+    for (const [e, f] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) p.push(sx * R + tx * h * e, y + h * f, cz * R + tz * h * e);
+    uv.push(u, 0, u, 0, u, 1, u, 1); ix.push(k, k + 1, k + 2, k, k + 2, k + 3);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix); g.computeVertexNormals(); return g;
+}
+
 function needleBlade(base, tip) {
   // A curved, constant-width section avoids triangulating a concave five-point
   // silhouette as a fan (which created a broad triangle beside the thin blade).
@@ -147,8 +174,8 @@ function needleBlade(base, tip) {
 }
 
 export class DuelForms {
-  constructor(boss) {
-    this.boss = boss; this.h = boss.h; this.kind = KINDS[boss.duel?.id] || '';
+  constructor(boss, kind = '') {
+    this.boss = boss; this.h = boss.h; this.kind = kind || KINDS[boss.duel?.id] || '';
     this.phase = 0; this.time = 0; this.burst = 0; this.disposed = false;
     this.ownedRoots = []; this.geometries = new Set(); this.materials = new Set();
     this.sets = new Map(); this.energy = new Map(); this.parts = []; this.waves = []; this.orbits = []; this.bits = []; this.swings = [];
@@ -159,8 +186,10 @@ export class DuelForms {
     if (this.kind === 'water') this.buildWater();
     if (this.kind === 'power') this.buildPower();
     if (this.kind === 'astral') this.buildAstral();
-    this.spins = [];
+    this.spins = []; this.flick = [];
     if (this.kind) this.buildAscension();
+    if (this.kind === 'neon') this.buildNeon();
+    if (this.kind === 'oni') this.buildOni();
     this.batchRigids();
     if (this.kind) {
       // (pale: a ring round her at a change must never read as a red warning)
@@ -209,7 +238,7 @@ export class DuelForms {
   glow(name, color, opacity) {
     if (this.energy.has(name)) return this.energy.get(name);
     const m = new THREE.ShaderMaterial({ vertexShader: VERTEX, fragmentShader: ENERGY,
-      uniforms: { uColor: { value: V(...color) }, uOpacity: { value: opacity }, uTime: { value: 0 }, uSoft: { value: name.startsWith('silk') ? 1 : 0 }, uPhase: { value: 0 }, uFlow: { value: name === 'transition' || name === 'astral-pane' ? 0 : 1 }, uFlat: { value: FLAT.has(name) ? 1 : 0 } },
+      uniforms: { uColor: { value: V(...color) }, uOpacity: { value: opacity }, uTime: { value: 0 }, uSoft: { value: name.startsWith('silk') || name.startsWith('flame') ? 1 : 0 }, uPhase: { value: 0 }, uFlow: { value: name === 'transition' || name === 'astral-pane' ? 0 : 1 }, uFlat: { value: FLAT.has(name) ? 1 : 0 } },
       transparent: true, depthWrite: false, side: THREE.DoubleSide,
       blending: name.startsWith('silk') ? THREE.NormalBlending : THREE.AdditiveBlending });
     m.userData.opacity = opacity; this.materials.add(m); this.energy.set(name, m); return m;
@@ -313,6 +342,93 @@ export class DuelForms {
           this.mesh(panel(pts), pane, wing); this.line([base, side, tip], edge, wing, .003);
         }
         const gem = this.mesh(new THREE.OctahedronGeometry(.02), gold, wing); gem.position.set(sd * .03, 0, .01); gem.scale.y = 1.6;
+      }
+    }
+  }
+  // ---- ヒバナ (a14). 第二形態「ボーナスステージ」: wings drawn in pixels open from her shoulder blades, and a gunsight turns
+  // behind her head. 最終形態「ラストステージ」: a second pair of wings under the first, a second ring round the sight, the
+  // crown of the top score turning over her head, and a ring of tiles running round her hips. All light, nothing solid.
+  buildNeon() {
+    // (the tiles are plates of lit plastic, not light: against Akihabara's signs a glow the colour of the signs is lost, and
+    //  bright enough to be seen it washed her out. Only the thin lines — the sight, the hoop — are light.)
+    const tile = this.solid('neon-tile', [.10, .78, 1.0], [.07, .46, .66]), tileHot = this.solid('neon-tile-hot', [1.0, .82, .16], [.55, .38, .04]), edge = this.glow('neon-edge', [.4, 1.0, 1.25], .85);
+    const WING = ['.....##o', '...####.', '.#####.o', '#####...', '###..o..', '#.......'];
+    const WING2 = ['###...', '.###..', '..##o.', '...#.o'];
+    for (const sd of [-1, 1]) {
+      const w1 = this.group(this.chest, 1); w1.position.set(sd * .15, 1.33, -.17); w1.rotation.set(0, sd * .3, sd * .2);
+      this.mesh(tiles(WING, .064, .01, sd, '#'), tile, w1); this.mesh(tiles(WING, .064, .01, sd, 'o'), tileHot, w1);
+      const w2 = this.group(this.chest, 2); w2.position.set(sd * .15, 1.27, -.165); w2.rotation.set(0, sd * .46, -sd * .1);
+      this.mesh(tiles(WING2, .058, .009, sd, '#', true), tile, w2); this.mesh(tiles(WING2, .058, .009, sd, 'o', true), tileHot, w2);
+    }
+    // the gunsight: a ring with four ticks, turning; in the last form a second ring of dots turns the other way round it
+    const sight = this.group(this.head, 1); sight.position.set(0, 1.635, -.14);
+    const r1 = new THREE.Group(); sight.add(r1); this.spin(r1, .7, 'z');
+    this.mesh(new THREE.TorusGeometry(.21, .0045, 6, 64), edge, r1);
+    for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4, c = Math.cos(a), sn = Math.sin(a); this.line([[c * .165, sn * .165, 0], [c * .21, sn * .21, 0], [c * .27, sn * .27, 0]], edge, r1, .0055); }
+    const r2 = this.group(sight, 2); this.spin(r2, -.45, 'z');
+    const dots = tileRing(new Array(16).fill(0).map((_, i) => (i % 2 ? 0 : 1)), .33, .03, .005); dots.rotateX(Math.PI / 2);
+    this.mesh(dots, tile, r2);
+    // the crown of the top score
+    const crown = this.group(this.head, 2); crown.position.set(0, 1.83, -.005); this.spin(crown, .9, 'y');
+    this.mesh(tileRing([3, 1, 2, 1, 3, 1, 2, 1, 3, 1, 2, 1], .088, .031, .005), tileHot, crown);
+    // the ring round her hips
+    const tilt = this.group(this.float, 2); tilt.position.y = .98; tilt.rotation.x = .2;
+    const orb = new THREE.Group(); tilt.add(orb); this.spin(orb, 1.15, 'y');
+    const hoop = new THREE.TorusGeometry(.48, .0038, 6, 72); hoop.rotateX(Math.PI / 2); this.mesh(hoop, edge, orb);
+    const beads = tileRing(new Array(24).fill(0).map((_, i) => (i % 3 === 0 ? 1 : 0)), .48, .046, .008); beads.translate(0, -.023, 0); this.mesh(beads, tile, orb);
+  }
+  // ---- ホオズキ (a14). 第二形態「鬼火」: her horns take fire, will-o'-the-wisps circle her, and a ring of fire runs through
+  // the thunder drums. 最終形態「鬼神」: the horns' fire stands twice as tall, more wisps, and the ring grows the flames of a
+  // wrathful god's halo (火焔光背) with lightning running from drum to drum.
+  buildOni() {
+    const ember = this.glow('oni-ember', [1.0, .46, .10], .5), hoop = this.glow('oni-ring', [.9, .4, .08], .36), bolt = this.glow('oni-bolt', [1.0, .88, .55], .9), flame = this.glow('flame-oni', [1.0, .5, .13], .62), halo = this.glow('flame-oni-halo', [1.0, .44, .10], .5);
+    halo.uniforms.uFlow.value = .3;      // (at full strength the travelling light banded every tongue like a tiger's tail)
+    const up = V(0, 1, 0);
+    for (const sd of [-1, 1]) {
+      const tip = V(sd * .155, 1.975, .097), d = V(sd * .11, .96, -.24).normalize();      // the point of her horn, and the way it runs (boss_models.js scales the horns)
+      for (const [ph, len, rad] of [[1, .16, .017], [2, .3, .022]]) {
+        const g = this.group(this.head, ph, ph);
+        const cone = this.mesh(new THREE.ConeGeometry(rad, len, 10, 1, true), ember, g); cone.position.copy(tip).addScaledVector(d, len / 2 - .035); cone.quaternion.setFromUnitVectors(up, d);
+        for (const turn of [0, Math.PI / 2]) {      // a tongue of flame off the point, in two crossed sheets
+          const t = new THREE.Group(); g.add(t); t.position.copy(tip).addScaledVector(d, len * .45); t.rotation.y = turn;
+          this.waving(this.mesh(ribbon([[0, 0, 0], [sd * .012, len * .45, 0], [-sd * .01, len * .9, 0], [sd * .014, len * 1.35, 0]], .05 + len * .09), flame, t), .016, sd + ph + turn);
+        }
+      }
+    }
+    // 鬼火
+    const wisp = (holder, a, R, y, seed) => {
+      const core = this.mesh(new THREE.OctahedronGeometry(.05, 1), ember, holder); core.position.set(Math.sin(a) * R, y, Math.cos(a) * R); core.scale.set(1, 1.35, 1);
+      const pts = []; for (let k = 0; k <= 7; k++) { const b = a - k * .13; pts.push([Math.sin(b) * R, y + .02 + .05 * Math.sin(k * .9 + seed) * (k / 7), Math.cos(b) * R]); }
+      this.mesh(ribbon(pts, .11), flame, holder);
+    };
+    const o1 = this.group(this.float, 1); this.spin(o1, 1.35, 'y');
+    for (let i = 0; i < 3; i++) wisp(o1, i / 3 * Math.PI * 2, .62, [1.0, 1.32, 1.6][i], i);
+    const o2 = this.group(this.float, 2); this.spin(o2, -.9, 'y');
+    for (let i = 0; i < 3; i++) wisp(o2, i / 3 * Math.PI * 2 + 1, .82, [.75, 1.5, 1.15][i], i + 3);
+    // the drums (boss_models.js HozukiModel: an arc of five, radius 0.66, in a group that floats behind her)
+    const dg = this.boss.m && this.boss.m.drumG; if (!dg) return;
+    const drum = this.anchor(dg, 'form-drums'), R = .66, da = (i) => (i - 2) * .62;
+    const ring = this.group(drum, 1); ring.position.z = -.03;
+    this.mesh(new THREE.TorusGeometry(R, .008, 6, 80), hoop, ring);
+    // tongues of flame standing off the ring, each a soft spindle (five over the drums in the second form; in the last, the
+    // whole ring of a 火焔光背 — long over the drums, short between, none straight below her where her legs are)
+    const tongue = (holder, a, r, len, w, seed) => {
+      const g = new THREE.Group(); holder.add(g); g.position.set(Math.sin(a) * r, Math.cos(a) * r, 0); g.rotation.z = -a;
+      const m = this.mesh(ribbon([[0, 0, 0], [w * .18, len * .35, 0], [-w * .1, len * .7, 0], [w * .06, len, 0]], w), halo, g);
+      if (seed !== undefined) this.waving(m, .022, seed);
+    };
+    const f1 = this.group(drum, 1, 1); f1.position.z = -.04;
+    for (let i = 0; i < 5; i++) tongue(f1, da(i), R + .13, .22, .1, i);
+    const f2 = this.group(drum, 2); f2.position.z = -.04;
+    for (let i = 0; i < 17; i++) { const a = (-146 + i * 18.25) * Math.PI / 180; if (i % 2) tongue(f2, a, R + .02, .26, .1); else tongue(f2, a, R + .13, .44, .14, i); }
+    // lightning from drum to drum: two drawings of it, shown by turns
+    const arcs = this.group(drum, 2); arcs.position.z = .09;
+    for (let v = 0; v < 2; v++) {
+      const g = new THREE.Group(); arcs.add(g); this.flick.push({ node: g, seed: v * 2.4, rate: 23 + v * 6 });
+      for (let i = 0; i < 4; i++) {
+        const A = [Math.sin(da(i)) * R, Math.cos(da(i)) * R], B = [Math.sin(da(i + 1)) * R, Math.cos(da(i + 1)) * R], nx = -(B[1] - A[1]), ny = B[0] - A[0];
+        let last = [A[0], A[1], 0];
+        for (let k = 1; k <= 4; k++) { const t = k / 4, j = k < 4 ? Math.sin(i * 7.3 + k * 4.1 + v * 2.9) * .16 : 0, q = [A[0] + (B[0] - A[0]) * t + nx * j, A[1] + (B[1] - A[1]) * t + ny * j, 0]; this.line([last, q], bolt, g, .0065); last = q; }
       }
     }
   }
@@ -573,6 +689,7 @@ export class DuelForms {
     for (const m of this.energy.values()) { m.uniforms.uTime.value = this.time; m.uniforms.uPhase.value = this.phase + this.burst * .8; }
     for (const o of this.orbits) o.mesh.rotation.z = o.z + this.time * o.speed;
     for (const sp of this.spins) sp.node.rotation[sp.axis] = sp.base + this.time * sp.speed;
+    for (const f of this.flick) f.node.visible = Math.sin(this.time * f.rate + f.seed) + .6 * Math.sin(this.time * f.rate * 2.7 + f.seed * 3.1) > .25;
     // an aura rises off her in the later forms (and pours off her at a change)
     const G = this.boss.G, rate = (this.visualPhase === 1 ? 5 : this.visualPhase === 2 ? 12 : 0) + this.burst * 40;
     if (this.kind && delta > 0 && rate > 0 && G?.vfx && this.boss.alive && this.h.group.visible && !this.boss.dragonActive && Math.random() < delta * rate) {

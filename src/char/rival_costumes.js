@@ -1,6 +1,7 @@
 // Four couture armour silhouettes. The original Mikage and the player's wardrobe
 // never enter this module. One merged skinned layer keeps the extra relief cheap.
 import { heroineBodyGeometry } from './heroine_body.js';
+import { frameBodyGeometry } from './frame_suit.js';
 import { classicToonSet, buildClassicBody } from './classic_body.js';
 import { applyToonSet, solidSurf } from './toon.js';
 import { Atelier, V, ease, grid, tube, loft, plate, ribbon,backCurve,refine,trunkOf,shellOf,limbsOf} from './rival_atelier.js';
@@ -9,12 +10,25 @@ import { buildWaterHeavyRegalia } from './water_heavy_regalia.js';
 import { buildNagiDress } from './nagi_dress.js';
 import { GEAR_GLOW } from './gear_glow.js';
 const KINDS=['naval','crimson','obsidian','astral'],S2=Math.SQRT1_2;
+export let NEW_FIGURE=true;export const setNewFigure=v=>{NEW_FIGURE=!!v;};      // (false: the knights as they were first cut — kept for comparing)
 // Shizuru's sash and skirt (her harness of the first form is laid on these same surfaces)
 // how square the front of a cuirass is at each height: over the bust it has to be squarer than a waist is (trunkOf)
 export const BUST_K=y=>2.6+2.2*ease(1.19,1.25,y)*(1-ease(1.345,1.395,y));
 const WATER_OBI=[[1.091,.132,.113,.109],[1.17,.124,.115,.106]];
 const WATER_SKIRT=[[1.09,.13,.108,.108,2.6],[1.00,.166,.136,.162,2.6],[.87,.198,.152,.185,2.6],[.775,.207,.162,.182,2.6]];
 export const isRivalCostume=name=>KINDS.includes(name);
+// The knights stand on the figure 月鋼・改 is cut from (frame_sculpt.js), each in her own build (1 = Kaguya's girths):
+//   Shizuru  — the slimmest of them: long and narrow, the measure of slimness her silk was cut to
+//   Nagi     — small and wiry under the dress; the power is in the armour and the dragon, not the frame
+//   Astraea  — tall-reading and statuesque: a fuller line than the other two, held very upright
+//   Tsubaki  — a swordswoman who carries shield and banner: shoulders, arms and thighs of someone who trains in plate
+// (the rig of the knights is 15 cm from the middle to a shoulder joint: the girdle is cut to that)
+export const RIVAL_SHAPE={
+ naval:{bust:.78,bustY:.012,hip:.84,thigh:.80,waist:.94,ribs:.95,calf:.88,arm:.90,shoulder:.15},
+ obsidian:{bust:.70,bustY:.014,hip:.86,thigh:.86,waist:.98,ribs:.95,calf:.92,arm:.94,shoulder:.15},
+ astral:{bust:.93,bustY:.02,hip:.93,thigh:.92,waist:.98,ribs:1,calf:.95,arm:.96,shoulder:.15},
+ crimson:{bust:.90,bustY:.012,hip:.94,thigh:.96,waist:1.02,ribs:1.02,calf:1,arm:1.05,shoulder:.15},
+};
 const u3=a=>({value:V(...a)});
 function uniformSet(pal,kind){return{C_SKIN:u3(pal.skin),C_BASE:u3(pal.suit),C_LIGHT:u3(pal.white),C_ACCENT:u3(pal.accent),C_METAL:u3(kind==='naval'?[.64,.82,.85]:kind==='obsidian'?[.38,.32,.47]:[.85,.73,.48]),uKind:{value:KINDS.indexOf(kind)},uFormGlow:{value:1},uCostumePhase:{value:0}};}
 const COMMON=/*glsl*/`
@@ -104,7 +118,7 @@ export function buildRivalBody(rig,pal,kind,lite=false){
   const body=buildClassicBody(rig,{...pal,white:lacquer,gold:kind==='naval'?[.64,.82,.85]:[.85,.73,.48],glow:pal.accent.map(c=>c*1.35)},'moonClassic',lite);
   body.mesh.name=kind+'-sculpted-armour-underlayer';return body;
  }
- const source=heroineBodyGeometry(rig,lite?.0085:.005,true),g=new THREE.BufferGeometry();
+ const source=NEW_FIGURE?frameBodyGeometry(rig,lite?.0085:.005,'plain',RIVAL_SHAPE[kind]):heroineBodyGeometry(rig,lite?.0085:.005,true),g=new THREE.BufferGeometry();
  for(const k of ['position','normal','skinIndex','skinWeight'])g.setAttribute(k,source.attributes[k].clone());g.setIndex(source.index.clone());g.setAttribute('aClothBind',g.attributes.position.clone());
  const set=classicToonSet(BODY,g,{skinning:true,bump:true,uniforms:uniformSet(pal,kind)});
  const mesh=new THREE.SkinnedMesh(g,applyToonSet(g,set));mesh.name=kind+'-tailored-underlayer';mesh.frustumCulled=false;mesh.bind(rig.skeleton,new THREE.Matrix4());return{mesh,set};

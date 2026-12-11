@@ -14,22 +14,27 @@
 #              differ less from one to the next make a smaller GIF)
 # needs: ffmpeg
 import json, os, shutil, subprocess, sys, tempfile
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from captions import caption_filters, picture_size
 args = [a for a in sys.argv[1:] if not a.startswith('--')]; opts = dict(a[2:].split('=', 1) for a in sys.argv[1:] if a.startswith('--') and '=' in a)
 if len(args) != 2: sys.exit('usage: gif.py <plan.json> <out.gif> [--w=640] [--fps=15] [--colors=256] [--dither=bayer:bayer_scale=4] [--palette=one|each]')
 plan_file, out = os.path.abspath(args[0]), os.path.abspath(args[1])
 plan = json.load(open(plan_file)); root = os.path.normpath(os.path.join(os.path.dirname(plan_file), plan.get('root', '.')))
 SRC = int(plan.get('fps', 30)); FPS = int(opts.get('fps', 15)); W = int(opts.get('w', 640))
-tmp = tempfile.mkdtemp(prefix='gif_'); n = 0
+tmp = tempfile.mkdtemp(prefix='gif_'); n = 0; caps = []; size = None
 try:
     for s in plan['scenes']:
-        d = s['dir'] if os.path.isabs(s['dir']) else os.path.join(root, s['dir']); a, b = s['frames']; k = 0
+        d = s['dir'] if os.path.isabs(s['dir']) else os.path.join(root, s['dir']); a, b = s['frames']; k = 0; n0 = n
         for f in (a + i * SRC // FPS for i in range(-(-(b - a) * FPS // SRC))):
             src = os.path.join(d, f'f{f:05d}.jpg')
             if not os.path.exists(src): sys.exit(f'missing {src}')
             os.symlink(src, os.path.join(tmp, f'{n:05d}.jpg')); n += 1; k += 1
+        if size is None: sw, sh = picture_size(os.path.join(d, f'f{a:05d}.jpg')); size = (W, round(W * sh / sw / 2) * 2)
+        # (a scene's caption, drawn on the scaled pictures of that scene only; --captions=0 leaves them out)
+        if s.get('caption') and opts.get('captions', '1') != '0': caps.append(caption_filters(s, size, plan, enable=f'between(n,{n0},{n - 1})'))
         print(f"{s['name']}: frames {a}..{b - 1}, {k} pictures = {k / FPS:.2f} s")
     inp = ['-framerate', str(FPS), '-i', os.path.join(tmp, '%05d.jpg')]
-    sc = (opts['pre'] + ',' if opts.get('pre') else '') + f'scale={W}:-2:flags=lanczos'; dither = opts.get('dither', 'bayer:bayer_scale=4'); colors = opts.get('colors', '256')
+    sc = (opts['pre'] + ',' if opts.get('pre') else '') + f'scale={W}:-2:flags=lanczos' + ''.join(',' + c for c in caps); dither = opts.get('dither', 'bayer:bayer_scale=4'); colors = opts.get('colors', '256')
     if out.lower().endswith('.webp'):
         tmpout = out + '.tmp.webp'
         cmd = ['ffmpeg', '-v', 'error', '-y'] + inp + ['-vf', sc, '-c:v', 'libwebp_anim', '-lossless', '0', '-q:v', opts.get('q', '60'), '-compression_level', '6', '-loop', '0', '-an', tmpout]

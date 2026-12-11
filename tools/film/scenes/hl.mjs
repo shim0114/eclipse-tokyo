@@ -6,6 +6,11 @@ const BOT = JSON.parse(E.BOT || '{"dist":5,"attack":0}');
 const LEAD = +(E.LEAD || 0);       // pictures taken before the move is set off (she stands ready; then she begins)
 const S = {};
 const STEPS = JSON.parse(E.STEPS || '[]'), ROLLS = JSON.parse(E.ROLLS || '[]');
+// THEN: a second move of her art, set off on the frame the first one is over (her recovery is skipped: one art runs into the
+// next). THEN_BOT: the player's options from that frame; THEN_STEPS: [[frames after it, {bot options}], ...]
+// HOLDS: [[frame after the move was set off, frames], ...] — the cut button held down that long (a charged crescent)
+const HOLDS = JSON.parse(E.HOLDS || '[]');
+const THEN = E.THEN || '', THEN_BOT = E.THEN_BOT ? JSON.parse(E.THEN_BOT) : null, THEN_STEPS = JSON.parse(E.THEN_STEPS || '[]');
 export default { name: `hl_${K}_${MOVE}`, secs: +(E.SECS || 6),
   async setup(page, api) {
     await page.evaluate(() => { G.noEstablish = true; G.flow.enterLobby(true); });
@@ -48,9 +53,15 @@ export default { name: `hl_${K}_${MOVE}`, secs: +(E.SECS || 6),
     if (LEAD && f === LEAD) await S.go();
     // the heroine's part, by the frame after the move was set off: STEPS [[frame, {bot options}], ...], ROLLS [frame, ...]
     for (const [at, o] of STEPS) if (f === LEAD + at) await page.evaluate((o) => { window.__bot.opts = o; }, o);
+    if (THEN && S.then === undefined && f > LEAD + 20 && await page.evaluate(() => { const b = G.duels.boss || G.enemies.find((e) => e.duel) || G.flow.boss; return !b.art.active; })) {
+      S.then = f; console.log(`   the first move is over at frame ${f} (${(f / 30).toFixed(2)} s): ${THEN} begins`);
+      await page.evaluate(({ THEN, THEN_BOT }) => { const b = G.duels.boss || G.enemies.find((e) => e.duel) || G.flow.boss; b.cool = 0; b.art[THEN](); if (THEN_BOT) window.__bot.opts = THEN_BOT; }, { THEN, THEN_BOT });
+    }
+    if (S.then !== undefined) for (const [at, o] of THEN_STEPS) if (f === S.then + at) await page.evaluate((o) => { window.__bot.opts = o; }, o);
+    for (const [at, n] of HOLDS) if (f === LEAD + at) await page.evaluate((n) => { window.__bot.hold = n; }, n);
     if (ROLLS.includes(f - LEAD)) await page.evaluate(() => { window.__bot.taps.dodge = 2; window.__bot.lastDodge = window.__bot.t; });
     // STOP_HIT (frames): the take ends that long after the heroine's first cut lands on the knight
-    if (E.STOP_HIT && f > LEAD) { const hp = await page.evaluate(() => { const b = G.duels.boss || G.enemies.find((e) => e.duel) || G.flow.boss; return b.hp / b.maxHp; });
+    if (E.STOP_HIT && f > LEAD && (!THEN || S.then !== undefined)) { const hp = await page.evaluate(() => { const b = G.duels.boss || G.enemies.find((e) => e.duel) || G.flow.boss; return b.hp / b.maxHp; });
       if (S.hp0 === undefined) S.hp0 = hp;
       if (S.hit === undefined && hp < S.hp0 - 1e-4) { S.hit = f; console.log(`   first cut lands at frame ${f} (${(f / 30).toFixed(2)} s)`); }
       if (S.hit !== undefined && f >= S.hit + +E.STOP_HIT) return 'stop'; }

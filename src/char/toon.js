@@ -145,6 +145,12 @@ float gReal = 0.0, gRough = 0.5, gF0 = 0.045, gAO = 1.0, gH = 0.0, gCoat = 0.0;
 uniform sampler2D uSelfMap; uniform mat4 uSelfMat; uniform float uSelfOn, uSelfTexel, uSuitGlow;
 float gSelf = 1.0, gSL = 1.0;
 float gSoftSpec = 0.0;      // 1: woven silk — its light is a soft sheen, not the cut shape that lacquer and leather take
+// A surface may name the colour it takes in shade (hair: a deeper, cooler tone of its own colour, as it is painted, instead of
+// the scene's one grey-violet over everything) and the colour of its own outline (gLineK > 0: gLine, not near-black).
+vec3 gShadeCol = vec3(0.0); float gShadeK = 0.0; vec3 gLine = vec3(0.0); float gLineK = 0.0;
+// A surface may also say that it is not there (gClip 1: nothing is drawn) or that it has no outline here (gClip 0.5: its
+// far side is not drawn in line — cloth that goes into other cloth of its own colour then leaves no mark where it does).
+float gClip = 0.0;
 float unpackD(vec4 c){ return dot(c, vec4(1.0, 1.0 / 255.0, 1.0 / 65025.0, 1.0 / 16581375.0)); }
 float selfLit(vec3 N){
   if (uSelfOn < 0.5 || gSelf <= 0.0) return 1.0;
@@ -152,13 +158,15 @@ float selfLit(vec3 N){
   if (ndl <= 0.0) return 1.0;                                   // turned from the light: the shading already has it dark
   vec4 sc = uSelfMat * vec4(vW + N * (0.004 + 0.012 * (1.0 - ndl)), 1.0);
   if (sc.x < 0.01 || sc.x > 0.99 || sc.y < 0.01 || sc.y > 0.99 || sc.z > 0.999) return 1.0;
-  float z = sc.z - 0.0008, e = uSelfTexel * 1.4, a = 0.0;
-  a += step(z, unpackD(texture2D(uSelfMap, sc.xy)));
-  a += step(z, unpackD(texture2D(uSelfMap, sc.xy + vec2(e, e))));
-  a += step(z, unpackD(texture2D(uSelfMap, sc.xy + vec2(-e, e))));
-  a += step(z, unpackD(texture2D(uSelfMap, sc.xy + vec2(e, -e))));
-  a += step(z, unpackD(texture2D(uSelfMap, sc.xy + vec2(-e, -e))));
-  return mix(1.0, smoothstep(0.15, 0.85, a * 0.2), gSelf);
+  // nine texels round the point, weighted as two overlapping bilinear taps would weight them: the edge of a shadow then
+  // moves smoothly across the texels of the map instead of stepping from one to the next (which showed as blocks on skin)
+  float z = sc.z - 0.0008, a = 0.0;
+  vec2 u = sc.xy / uSelfTexel - 0.5, n = floor(u + 0.5), g = u - n;
+  for (int j = 0; j < 3; j++) for (int i = 0; i < 3; i++) {
+    float wx = i == 0 ? 0.5 - g.x : i == 1 ? 1.0 : 0.5 + g.x, wy = j == 0 ? 0.5 - g.y : j == 1 ? 1.0 : 0.5 + g.y;
+    a += wx * wy * step(z, unpackD(texture2D(uSelfMap, (n + vec2(float(i) - 0.5, float(j) - 0.5)) * uSelfTexel)));
+  }
+  return mix(1.0, smoothstep(0.2, 0.8, a * 0.25), gSelf);
 }
 #ifdef USE_BUMP
 vec3 bumpNormal(vec3 N, float h){
@@ -228,7 +236,7 @@ vec3 toonShadeCel(Surf s, vec3 N, vec3 V){
   // sheer fabric: skin shows through where the cloth faces the eye and stretches thin
   if (gSheer > 0.0) { float see = pow(ndv, 1.6) * gSheer; s.base = mix(s.base, gSheerSkin * mix(vec3(0.5, 0.38, 0.5), vec3(0.74, 0.6, 0.7), ndv), see); s.skin = max(s.skin, see * 0.6); }
   vec3 shadeMul = mix(uShadeCol, uSkinShade, s.skin);
-  vec3 col = s.base * mix(shadeMul, uLightCol, lit);
+  vec3 col = mix(mix(s.base * shadeMul, gShadeCol * mix(vec3(1.0), shadeMul, 0.3), gShadeK), s.base * uLightCol, lit);
   // warm scatter band on skin terminator
   float band = lit * (1.0 - lit) * 4.0;
   col += s.skin * band * vec3(0.13, 0.022, 0.03);
@@ -261,7 +269,7 @@ vec3 toonShadeCel(Surf s, vec3 N, vec3 V){
   col += uRimCol2 * rim * smoothstep(0.0, 0.5, dot(N, uRimDir2)) * 0.5;
   // glow from the blade
   vec3 bl = uBladePos - vW; float bd = dot(bl, bl);
-  col += s.base * uBladeCol * uBladeInt * max(dot(N, normalize(bl)), 0.0) / (1.0 + bd * 3.0);
+  col += s.base * uBladeCol * uBladeInt * max(dot(N, normalize(bl)), 0.0) / (1.0 + bd * 3.0) * (1.0 - 0.5 * s.skin);      // (bare skin beside the blade would burn out to white)
   col += s.emis;
   return col;
 }
@@ -325,6 +333,7 @@ void main(){
   #endif
   vec3 V = normalize(cameraPosition - vW);
   Surf s = surface(vBind, N);
+  if (gClip > 0.75) discard;
   #ifdef USE_BUMP
     N = bumpNormal(N, gH);
   #endif
@@ -350,8 +359,10 @@ void main(){
 void main(){
   dissolveClip();
   Surf s = surface(vBind, normalize(vN));
+  if (gClip > 0.25) discard;
   vec3 col = mix(s.base * s.base * vec3(0.34, 0.2, 0.3), vec3(0.03, 0.02, 0.06), 0.45);
   col = mix(col, s.base * vec3(0.5, 0.26, 0.3), s.skin * 0.75);
+  col = mix(col, gLine, gLineK);
   if (uGhost > 0.0) discard;
   gl_FragColor = vec4(finish(col), 1.0);
 }`,

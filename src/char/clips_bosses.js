@@ -109,16 +109,21 @@ const HB_STAR = {      // cartwheel: arms and legs a straight X (the whole body 
   RH: [-0.42, 1.82, 0], RB: [0, 0, -1], RP: [-0.3, 0, -1], LH: [0.42, 1.82, 0], LP: [0.3, 0, -1],
   lf: [0.6, 0.4, 0], lfr: [30, 0, 50], lk: [0.3, 0, 1], rf: [-0.6, 0.4, 0], rfr: [30, 0, -50], rk: [-0.3, 0, 1],
 };
-const HB_LAND = {      // three-point landing
-  hip: [0, -0.5, 0.04], hipR: [30, -20, 0], spine: [8, -4, 0], chest: [8, -8, 0], neck: [-12, 10, 0], head: [-22, 14, 0],
-  RH: [-0.52, 0.78, -0.3], RB: [0, 1, 0], RP: [-0.3, 0.6, -0.8], LH: [0.12, 0.13, 0.5], LP: [0.9, 0.2, -0.2],
-  rf: [-0.2, 0.115, 0.26], rfr: [0, -14, 0], rk: [-0.5, 0.2, 1], lf: [0.2, 0.1, -0.44], lfr: [66, 10, 0], lk: [0.3, -0.5, 1],
+const HB_LAND = {      // landing: down on the balls of both feet with her knees together, both guns flung out behind her like wings
+  hip: [0, -0.47, -0.03], hipR: [26, 0, 0], spine: [10, 0, 0], chest: [8, 0, 0], neck: [-14, 0, 0], head: [-24, 0, 0],
+  RH: [-0.5, 0.8, -0.22], RB: [-0.5, -0.3, -0.8], RP: [-0.7, 0.5, -0.5], LH: [0.5, 0.8, -0.22], LP: [0.7, 0.5, -0.5],
+  rf: [-0.085, 0.16, 0.03], rfr: [34, -4, 0], rk: [0.08, 0.2, 1], lf: [0.085, 0.16, -0.01], lfr: [34, 4, 0], lk: [-0.08, 0.2, 1],
 };
 const HB_EASY = {      // off guard: weight on one hip, left fist on it, right gun idling by the shoulder
   hip: [-0.035, -0.015, 0], hipR: [0, -8, -5], spine: [0, 3, 3], chest: [-4, 6, 4], neck: [0, 2, -2], head: [4, 6, -6],
   RH: [-0.3, 1.46, 0.16], RB: [0, 0, -1], RE: [-0.1, 1, 0], RP: [-0.4, -0.9, -0.2], LH: [0.27, 1.0, 0.0], LP: [0.9, 0.05, -0.45],
-  lf: [0.15, 0.115, 0.08], lfr: [0, 26, 0], lk: [0.45, 0, 1], rf: [-0.09, 0.115, -0.03], rfr: [0, -10, 0], rk: [-0.15, 0, 1],
+  // (a13: the legs close together — she stands on the right one, the left set down just in front of it on the ball of
+  //  the foot, its knee turned in. Until a12 the left foot stood out to the side with the knee turned out.)
+  rf: [-0.075, 0.115, -0.02], rfr: [0, -8, 0], rk: [-0.1, 0, 1], lf: [0.03, 0.135, 0.09], lfr: [16, 4, 0], lk: [-0.08, 0, 1],
 };
+const HB_EASY_WIDE = P(HB_EASY, {   // the stance HB_EASY had until a12: only the reload in the fight still stands on it
+  lf: [0.15, 0.115, 0.08], lfr: [0, 26, 0], lk: [0.45, 0, 1], rf: [-0.09, 0.115, -0.03], rfr: [0, -10, 0], rk: [-0.15, 0, 1],
+});
 const HB_DOWN = {      // poise broken: sat down hard between her heels, propped on both fists
   hip: [0, -0.76, -0.05], hipR: [10, 0, 0], spine: [10, 0, 0], chest: [12, 0, 0], neck: [10, 0, 6], head: [14, 0, 10],
   RH: [-0.18, 0.12, 0.3], RB: [0.3, 0.2, 0.93], RP: [-0.9, 0.2, -0.3], LH: [0.18, 0.12, 0.3], LP: [0.9, 0.2, -0.3],
@@ -192,7 +197,7 @@ const hbDefs = {
       P(HB_ST, { t: 0.56, ease: 'in', hip: [-0.05, -0.2, 0], hipR: [10, 0, 6], lf: [0.2, 0.115, 0.03], rf: [-0.3, 0.115, -0.03] }),
     ],
   },
-  hbLand: { dur: 0.6, base: HB, keys: [P(HB_LAND, { t: 0, hip: [0, -0.56, 0.04] }), P(HB_LAND, { t: 0.14, ease: 'out' }), P(HB_LAND, { t: 0.6 })] },
+  hbLand: { dur: 0.6, base: HB, keys: [P(HB_LAND, { t: 0, hip: [0, -0.55, -0.03], chest: [14, 0, 0] }), P(HB_LAND, { t: 0.14, ease: 'out' }), P(HB_LAND, { t: 0.6 })] },
   // --- signature: both guns emptied into the sky while she spins on the spot (the game turns her)
   hbRainUp: {
     dur: 0.4, loop: true, base: HB, keys: [
@@ -219,14 +224,15 @@ const hbDefs = {
       { t: 1.6, ease: 'io' },
     ],
   },
-  hbPose: {    // her card: right gun down the lens, left gun up by her cheek
+  hbPose: {    // her card: leaning in to the lens over one straight leg, the other heel kicked up behind her; right gun down the lens, left gun up by her cheek
+    // (a13. Until a12 she stood low and wide for it, the back knee turned out: bow-legged from the low camera of the scene.)
     dur: 1.2, loop: true, base: HB, keys: [
-      { t: 0, hip: [0.03, -0.08, 0], hipR: [2, 24, 4], spine: [0, 0, -3], chest: [-2, -6, -4], neck: [0, -6, 4], head: [-2, -10, 8], RH: [-0.1, 1.38, 0.55], RB: [0.5, 0.86, 0], RE: [0, 0, 1], RP: [-0.8, -0.5, 0.1], LH: [0.27, 1.5, 0.02], LP: [0.5, -0.85, -0.2], rf: [-0.15, 0.115, 0.2], rfr: [0, -12, 0], rk: [-0.25, 0, 1], lf: [0.2, 0.115, -0.14], lfr: [6, 40, 0], lk: [0.75, 0, 0.65] },
-      { t: 0.6, hip: [0.03, -0.095, 0], hipR: [2, 24, 4], spine: [0, 0, -3], chest: [-1, -6, -4], neck: [0, -6, 4], head: [-2, -10, 8], RH: [-0.1, 1.375, 0.55], RB: [0.5, 0.86, 0], RE: [0, 0, 1], RP: [-0.8, -0.5, 0.1], LH: [0.27, 1.49, 0.02], LP: [0.5, -0.85, -0.2], rf: [-0.15, 0.115, 0.2], rfr: [0, -12, 0], rk: [-0.25, 0, 1], lf: [0.2, 0.115, -0.14], lfr: [6, 40, 0], lk: [0.75, 0, 0.65] },
+      { t: 0, hip: [-0.015, -0.035, -0.05], hipR: [14, 16, -3], spine: [6, 0, -2], chest: [4, -8, -3], neck: [-8, -6, 4], head: [-12, -8, 8], RH: [-0.12, 1.3, 0.6], RB: [0.5, 0.86, 0], RE: [0, 0, 1], RP: [-0.8, -0.5, 0.1], LH: [0.26, 1.46, 0.12], LP: [0.5, -0.85, -0.2], rf: [-0.045, 0.115, 0.08], rfr: [0, -6, 0], rk: [-0.04, 0, 1], lf: [0.05, 0.5, -0.4], lfr: [96, 6, 0], lk: [0.0, -0.2, 1] },
+      { t: 0.6, hip: [-0.015, -0.05, -0.05], hipR: [14, 16, -3], spine: [6, 0, -2], chest: [5, -8, -3], neck: [-8, -6, 4], head: [-12, -8, 8], RH: [-0.12, 1.295, 0.6], RB: [0.5, 0.86, 0], RE: [0, 0, 1], RP: [-0.8, -0.5, 0.1], LH: [0.26, 1.45, 0.12], LP: [0.5, -0.85, -0.2], rf: [-0.045, 0.115, 0.08], rfr: [0, -6, 0], rk: [-0.04, 0, 1], lf: [0.05, 0.545, -0.39], lfr: [104, 6, 0], lk: [0.0, -0.2, 1] },
     ],
   },
   hbReload: {  // spent: she shakes the heat out of both guns
-    dur: 1.6, base: HB_EASY, keys: [
+    dur: 1.6, base: HB_EASY_WIDE, keys: [
       { t: 0 },
       { t: 0.3, ease: 'out', hip: [0, -0.06, 0], hipR: [8, 0, 0], chest: [6, 0, 0], head: [10, -16, 0], RH: [-0.3, 1.2, 0.3], RB: [0.6, 0.6, -0.5], RE: [-0.5, 0.8, 0.3], LH: [0.3, 1.2, 0.3], LP: [0.7, -0.7, 0], lf: [0.15, 0.115, 0.04], rf: [-0.15, 0.115, -0.04] },
       { t: 0.5, hip: [0, -0.07, 0], hipR: [8, 0, 0], chest: [6, 0, 0], head: [10, -18, 0], RH: [-0.3, 1.12, 0.3], RB: [0.6, 0.6, -0.5], RE: [-0.5, 0.8, 0.3], LH: [0.3, 1.26, 0.3], LP: [0.7, -0.7, 0], lf: [0.15, 0.115, 0.04], rf: [-0.15, 0.115, -0.04] },
@@ -324,6 +330,30 @@ const HZ_PLANT = P(ONE, {     // the club stood on its head beside her like a st
   hip: [0.02, -0.02, 0], hipR: [0, 6, 3], spine: [-2, -2, -2], chest: [-6, -4, -2], neck: [0, 0, 0], head: [-2, 0, 2],
   RH: [-0.2, 1.28, 0.3], RB: [0.04, -1, 0.02], RP: [-0.7, -0.6, -0.3], LH: [0.27, 1.0, 0.0], LP: [0.9, 0.05, -0.45],
   lf: [0.16, 0.115, 0.06], lfr: [0, 22, 0], lk: [0.4, 0, 1], rf: [-0.14, 0.115, -0.04], rfr: [0, -18, 0], rk: [-0.3, 0, 1],
+});
+// --- her entrance (a13): tall and narrow. She stands on the right leg throughout, so the turn is a pivot on that foot and
+//     the last beat is one step in with the left. (Until a12 the scene stood on HZ/HZ_PLANT: feet apart and toes out, and
+//     it ended in a low wide lunge with the back knee turned out — bow-legged from the scene's low camera.)
+const HZ_TALL = P(ONE, {      // club on the right shoulder, left fist on her hip; the left foot set down in front, knee to the front
+  hip: [-0.04, -0.012, 0], hipR: [0, -6, -5], spine: [-2, 2, 4], chest: [-6, 3, 3], neck: [0, 0, -1], head: [-3, 0, -3],
+  RH: [-0.25, 1.3, 0.2], RB: [-0.12, 0.44, -0.89], RP: [-0.5, -0.8, -0.2],
+  LH: [0.2, 0.985, 0.0], LP: [0.9, 0.05, -0.45],
+  rf: [-0.07, 0.115, -0.02], rfr: [0, -10, 0], rk: [-0.08, 0, 1],
+  lf: [0.03, 0.13, 0.13], lfr: [12, 3, 0], lk: [-0.04, 0, 1],
+});
+const HZ_GAZE = P(ONE, {      // her back to the road: the club stood beside her like a staff, the left foot resting on its toe behind her, looking up
+  hip: [-0.045, -0.012, 0], hipR: [0, 4, -6], spine: [-3, -2, 4], chest: [-8, -3, 4], neck: [-6, 4, -1], head: [-12, 8, -3],
+  RH: [-0.3, 1.26, 0.24], RB: [0.04, -1, 0.02], RP: [-0.7, -0.6, -0.3],
+  LH: [0.195, 0.985, 0.0], LP: [0.9, 0.05, -0.45],
+  rf: [-0.07, 0.115, 0.0], rfr: [0, -10, 0], rk: [-0.08, 0, 1],
+  lf: [-0.03, 0.17, -0.2], lfr: [58, 14, 0], lk: [0.12, 0, 1],
+});
+const HZ_AIM = P(ONE, {       // one step in with the left foot, the right heel off the ground behind her: the club levelled at her opponent
+  hip: [0.0, -0.035, 0.1], hipR: [3, -14, 2], spine: [0, 2, 0], chest: [-2, 10, -1], neck: [0, 2, 0], head: [-4, 4, 3],
+  RH: [-0.12, 1.33, 0.57], RB: [0.02, 0.06, 1], RP: [-0.8, -0.5, 0],
+  LH: [0.235, 0.99, 0.09], LP: [0.9, 0.05, -0.45],
+  lf: [0.045, 0.115, 0.25], lfr: [0, 6, 0], lk: [0.02, 0, 1],
+  rf: [-0.06, 0.16, -0.2], rfr: [42, -8, 0], rk: [0.0, 0, 1],
 });
 const HZ_DOWN = P(TWO, {      // on one knee, hanging on the club with its head on the ground
   hip: [0, -0.44, 0], hipR: [14, 0, 0], spine: [10, 0, 0], chest: [12, 0, 0], neck: [10, 0, 0], head: [18, 0, 0],
@@ -491,11 +521,28 @@ const hzDefs = {
       P(ONE, { t: 0.9, ease: 'io' }),
     ],
   },
-  hzPoint: {     // the club levelled at her opponent, one-handed
-    dur: 1.4, base: HZ, keys: [
+  // --- the entrance scene (a13)
+  hzGaze: { dur: 3.2, loop: true, base: HZ_TALL, keys: [P(HZ_GAZE, { t: 0 }), P(HZ_GAZE, { t: 1.6, hip: [-0.045, -0.022, 0], chest: [-7, -3, 4], head: [-13, 8, -3] })] },
+  hzTurn: {      // she comes round on the right foot (the game turns her), the left swinging round to the front; the club comes up off the ground onto her shoulder
+    dur: 1.0, base: HZ_TALL, keys: [
+      P(HZ_GAZE, { t: 0 }),
+      { t: 0.45, ease: 'io', hip: [-0.045, -0.03, 0], hipR: [0, 0, -5], RH: [-0.34, 1.2, 0.36], RB: [-0.3, 0.2, 0.93], RP: [-0.7, -0.6, -0.3], lf: [0.03, 0.2, -0.04], lfr: [30, 6, 0], lk: [0.04, 0, 1], rf: [-0.07, 0.125, -0.01], rfr: [8, -10, 0] },
+      { t: 1.0, ease: 'io' },
+    ],
+  },
+  hzTall: { dur: 3.6, loop: true, base: HZ_TALL, keys: [{ t: 0 }, { t: 1.8, hip: [-0.042, -0.022, 0], chest: [-5, 3, 3], head: [-2, -1, -4] }] },
+  hzTallLaugh: { // head back, shoulders going
+    dur: 0.44, loop: true, base: HZ_TALL, keys: [
+      { t: 0, hip: [-0.04, -0.012, -0.02], chest: [-13, 3, 3], neck: [-8, 0, 0], head: [-20, 0, -2], clavL: [0, 0, 7], clavR: [0, 0, -7] },
+      { t: 0.22, hip: [-0.04, -0.028, -0.02], chest: [-10, 3, 3], neck: [-7, 0, 0], head: [-18, 0, -2], clavL: [0, 0, 0], clavR: [0, 0, 0] },
+    ],
+  },
+  hzPoint: {     // one step in, and the club comes down off her shoulder to be levelled at her opponent, one-handed
+    dur: 1.6, base: HZ_TALL, keys: [
       { t: 0 },
-      P(ONE, { t: 0.35, ease: 'out', hip: [0.02, -0.06, 0.02], hipR: [2, 26, 2], spine: [0, 0, 0], chest: [-2, -4, 0], neck: [0, -8, 0], head: [-4, -14, 4], RH: [-0.1, 1.32, 0.5], RB: [0.02, 0.06, 1], RP: [-0.8, -0.5, 0], rf: [-0.13, 0.115, 0.2], rfr: [0, -6, 0], lf: [0.17, 0.115, -0.14], lfr: [4, 36, 0], lk: [0.7, 0, 0.7] }),
-      P(ONE, { t: 1.4, hip: [0.02, -0.07, 0.02], hipR: [2, 26, 2], spine: [0, 0, 0], chest: [-1, -4, 0], neck: [0, -8, 0], head: [-4, -14, 4], RH: [-0.1, 1.315, 0.5], RB: [0.02, 0.05, 1], RP: [-0.8, -0.5, 0], rf: [-0.13, 0.115, 0.2], rfr: [0, -6, 0], lf: [0.17, 0.115, -0.14], lfr: [4, 36, 0], lk: [0.7, 0, 0.7] }),
+      { t: 0.2, ease: 'in', hip: [-0.02, -0.02, 0.05], RH: [-0.2, 1.62, 0.16], RB: [-0.05, 0.9, -0.43], RP: [-0.9, -0.2, -0.2], lf: [0.04, 0.2, 0.2], lfr: [-6, 4, 0], lk: [0.0, 0, 1], rf: [-0.07, 0.125, -0.03], rfr: [10, -10, 0] },
+      P(HZ_AIM, { t: 0.42, ease: 'out' }),
+      P(HZ_AIM, { t: 1.6, hip: [0.0, -0.045, 0.1], chest: [-1, 10, -1], RH: [-0.12, 1.325, 0.57], RB: [0.02, 0.05, 1] }),
     ],
   },
   hzSit: { dur: 1.2, base: HZ, keys: [P(HZ_DOWN, { t: 0 }), P(HZ_SIT, { t: 0.8, ease: 'io' }), P(HZ_SIT, { t: 1.2, hip: [0, -0.805, -0.05] })] },

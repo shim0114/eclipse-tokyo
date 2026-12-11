@@ -19,8 +19,17 @@ export const POSE_OFF = OFF;   // channel -> index into Animator.pose / Animator
 const HAND_L_T = new THREE.Matrix4().makeBasis(V(S2, -S2, 0), V(S2, S2, 0), V(0, 0, 1)).transpose();
 const HAND_R_T = new THREE.Matrix4().makeBasis(V(-S2, -S2, 0), V(S2, -S2, 0), V(0, 0, 1)).transpose();
 
-// ヒバナ: black suit, hazard-yellow panels, cyan light; blonde hair with a cyan under-colour; teal eyes
+// ヒバナ: black leather over a hazard-yellow top, black denim, cyan light; blonde hair with a cyan under-colour; teal eyes.
+// (On the new figure she wears its レザー — the jacket, the ribbed top, the shorts and the strap at her thigh: what she always
+// wore, cut for this body.)
 export const PAL_HIBANA = {
+  suitStyle: 5, bareHands: true, denim: [0.055, 0.06, 0.085],
+  // Slimmer thighs than Kaguya's. Her clips were drawn for slim legs — feet close together, one stepping across the other —
+  // and at Kaguya's girth the two thighs met from the fork down and read as one mass. (a9 moved the feet apart instead,
+  // which left her bow-legged; the stance is as it was drawn again.)
+  // (a14: back to this build, a10/a11's. a12 had drawn the thigh up nearly straight — { thigh: 0.72, thighOut: 0.8,
+  //  thighIn: 1.32 }; with the bow-legged poses of her entrance gone (a13), the fuller thigh of a11 was the better one.)
+  frameShape: { thigh: 0.86 },
   skin: [1.0, 0.912, 0.862], suit: [0.075, 0.08, 0.115], white: [1.0, 0.8, 0.1], gold: [0.82, 0.97, 1.0], accent: [0.2, 0.9, 1.0], glow: [0.45, 2.3, 2.9],
   hair: [0.98, 0.79, 0.26], hairHi: [1.0, 0.98, 0.78], hairIn: [0.22, 0.88, 1.0], hairIn2: [0.72, 1.0, 0.95],
   blade: [0.3, 0.95, 1.0], trail: [0.35, 0.95, 1.0],
@@ -31,11 +40,15 @@ export const PAL_HIBANA = {
     corona: 'rgba(150,240,255,0.55)', irisGlow: 'rgba(240,255,225,0.98)', irisGlow2: 'rgba(255,238,140,0.6)', moon: '#fff8c8',
     lash: '#33261a', lashTip: '#8a5a22', brow: 'rgba(168,124,52,0.92)', scleraTop: '#b9cfe2', mole: 'rgba(0,0,0,0)',
     eyeTilt: 0.6,     // upturned, cat-like
+    blushK: 1.5, highlightScale: 1.12,
   },
 };
-// ホオズキ: black and crimson with a lot of gold; flame-red hair with ember tips; amber eyes; sun-warmed skin
+// ホオズキ: crimson and black with a lot of gold; flame-red hair with ember tips; amber eyes; sun-warmed skin.
+// (On the new figure she wears its 波紋 — the wrapped front and the sash: festival dress for the keeper of the lantern ward.)
 export const PAL_HOZUKI = {
-  skin: [0.99, 0.855, 0.775], suit: [0.085, 0.07, 0.085], white: [0.74, 0.09, 0.12], gold: [0.96, 0.76, 0.38], accent: [1.0, 0.45, 0.16], glow: [3.0, 0.95, 0.3],
+  suitStyle: 8,
+  frameShape: { thigh: 0.88 },      // (as ヒバナ's: a little slimmer than Kaguya's, hers the stronger of the two; a14: a11's build again)
+  skin: [0.99, 0.855, 0.775], suit: [0.42, 0.045, 0.07], white: [0.97, 0.9, 0.8], gold: [0.96, 0.76, 0.38], accent: [1.0, 0.45, 0.16], glow: [3.0, 0.95, 0.3],
   hair: [0.6, 0.085, 0.1], hairHi: [1.0, 0.62, 0.45], hairIn: [1.0, 0.45, 0.12], hairIn2: [1.0, 0.82, 0.36],
   blade: [1.0, 0.4, 0.15], trail: [1.0, 0.42, 0.16],
   capeOut: [0.09, 0.07, 0.085], capeOut2: [0.6, 0.07, 0.1], capeIn: [0.5, 0.07, 0.08], capeIn2: [1.0, 0.6, 0.2],
@@ -46,6 +59,7 @@ export const PAL_HOZUKI = {
     lash: '#2a1410', lashTip: '#7a2a1a', brow: 'rgba(112,30,30,0.92)', scleraTop: '#d8c2b8', mole: 'rgba(0,0,0,0)',
     lip: 'rgba(226,84,96,0.78)',
     eyeTilt: -0.75,   // gentle, drooping at the outer corners
+    blushK: 1.35, highlightScale: 1.1,
   },
 };
 
@@ -54,7 +68,8 @@ function leftFist(h) {
   if (!h.hands || !h.hands[1]) return;
   const old = h.hands[1];
   if (old.mesh.parent) old.mesh.parent.remove(old.mesh);
-  const nh = buildHand_(h.rig, h.pal, 'L', 'fist', h.lite);
+  const wear = h.frame ? (h.pal.suitStyle | 0) : 0, handPal = (wear >= 4 && wear <= 7) || wear === 11 ? { ...h.pal, bareHands: true } : h.pal;      // (as heroine.js builds her hands)
+  const nh = buildHand_(h.rig, handPal, 'L', 'fist', h.lite, h.luna, h.classic);
   const i = h.sets.indexOf(old.set);
   if (i >= 0) h.sets[i] = nh.set; else h.sets.push(nh.set);
   h.hands[1] = nh;
@@ -68,7 +83,9 @@ function dropRibbon(h) {
 
 class GirlModel {
   constructor(scene, pal, look, scale, opt = {}) {
-    const h = this.h = new Heroine(scene, pal, { faceRes: opt.faceRes || 512, look, lite: true });
+    if (opt.shape) pal = Object.assign({}, pal, { frameShape: opt.shape });      // (opt.shape: the lab's comparison of builds)
+    const h = this.h = new Heroine(scene, pal, { faceRes: opt.faceRes || 512, look, lite: opt.lite !== undefined ? !!opt.lite : true });      // (opt.lite: the lab's comparison of the coarse and the full build)
+    if (h.frame) h.head.set.uniforms.uEyeSize.value.set(1.0, 0.97);      // (the new figure draws Kaguya's eyes a size smaller, an adult's; the two retainers keep theirs large)
     this.scale = scale;
     h.group.scale.setScalar(scale); h.rig.worldScale = scale;
     h.group.rotation.order = 'YXZ';
@@ -109,7 +126,7 @@ class GirlModel {
 // ---------------------------------------------------------------- ヒバナ
 export class HibanaModel extends GirlModel {
   constructor(scene, opt = {}) {
-    super(scene, PAL_HIBANA, { hair: 'twin', outfit: 'suit', bust: 0.3, hip: 0.42, ears: false }, 0.965, opt);
+    super(scene, PAL_HIBANA, { hair: 'twin', outfit: 'frame', bust: 0.36, hip: 0.46, waist: 0.5, ears: false }, 0.965, opt);
     const h = this.h;
     this.gunR = this.addGear(buildPistol(h.rig, 'R'));
     this.gunL = this.addGear(buildPistol(h.rig, 'L'));
@@ -117,12 +134,11 @@ export class HibanaModel extends GirlModel {
     h._headLocalGroup().add(this.headset.mesh);
     // round 2: oversized pistols, stage jacket (collar, hood, puffed shoulders), swallow tails, four gun-bits
     for (const g of [this.gunR, this.gunL]) g.pivot.scale.setScalar(1.32);
-    this.jacket = this.addGear(buildHibanaJacket()); bindGroup(h.rig, 'chest').add(this.jacket.mesh);
-    const shL = this.addGear(buildHibanaShoulder(1)), shR = this.addGear(buildHibanaShoulder(-1));
-    bindGroup(h.rig, 'uarmL').add(shL.mesh); bindGroup(h.rig, 'uarmR').add(shR.mesh);
+    // (the stage jacket and its puffed shoulders were cut for the old body: the new figure's own leather jacket takes their place)
     this.tails = this.addGear(buildCoatTails());
     this.tailG = new THREE.Group(); this.tailG.position.set(0, 0.05, -0.105); h.rig.b('hips').add(this.tailG); this.tailG.add(this.tails.mesh);
     this.tailA = 0.15; this.tailV = 0; this.hipPrev = V(); this.hipOn = false;
+    this.tails.mesh.visible = false;      // (the swallow tails were stiff planks behind the new figure: she is cleaner without them)
     this.bits = [];
     for (let i = 0; i < 4; i++) {
       const km = this.addGear(buildGunBit(i ? this.bits[0].km : null));
@@ -196,7 +212,7 @@ export class HibanaModel extends GirlModel {
 // ---------------------------------------------------------------- ホオズキ
 export class HozukiModel extends GirlModel {
   constructor(scene, opt = {}) {
-    super(scene, PAL_HOZUKI, { hair: 'pony', outfit: 'dress', bust: 0.85, hip: 0.75, ears: false }, 1.07, opt);
+    super(scene, PAL_HOZUKI, { hair: 'pony', outfit: 'frame', bust: 0.66, hip: 0.6, waist: 0.5, ears: false }, 1.05, opt);
     const h = this.h;
     if (h.hairCap && h.hairCap.ahoge) h.hairCap.ahoge.visible = false;
     this.club = this.addGear(buildKanabo());

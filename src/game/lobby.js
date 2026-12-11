@@ -74,6 +74,16 @@ export class Lobby {
     this.G = G; this.on = false; this.t = 0; this.sayT = 0; this.idleT = 9; this.ctx = null;
     this.yaw = 0; this.yawT = 0; this.yawHold = 0; this.taps = 0; this.tapT = 0; this.typeN = 0; this.text = ''; this.queue = [];
     this.drag = null; this.motion = new LobbyMotion(G); this.reactAt = -Infinity;
+    // How near the camera stands: 0 the close portrait, 1 drawn back and low — her from above the knee, and the street up to
+    // its roofs over her. The wheel (or two fingers) sets it; flow.js's lobby camera reads `zoom`. It is kept between visits.
+    this.zoom = this.zoomT = 0; this.pts = new Map(); this.pinch = 0; this.zoomShown = -1;      // (she is met close, as she always was; where the wheel leaves the camera is kept)
+    try { const v = localStorage.getItem('gessyoku.lobbyZoom'), z = +v; if (v !== null && v !== '' && z >= 0 && z <= 1) this.zoom = this.zoomT = z; } catch (e) { /* it starts close */ }
+    const keepZoom = () => { try { localStorage.setItem('gessyoku.lobbyZoom', this.zoomT.toFixed(2)); } catch (e) { /* not kept */ } };
+    const spread = () => { const [a, b] = [...this.pts.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };
+    window.addEventListener('wheel', (e) => {
+      if (!this.active() || e.ctrlKey) return;
+      e.preventDefault(); this.zoomT = Math.max(0, Math.min(1, this.zoomT + Math.max(-100, Math.min(100, e.deltaY * (e.deltaMode === 1 ? 33 : 1))) * 0.0025)); keepZoom();
+    }, { passive: false });
     const el = document.getElementById('stage');
     el.addEventListener('pointerdown', (e) => {
       if (!this.active() || e.button > 0 || this.drag) return;
@@ -81,8 +91,16 @@ export class Lobby {
       this.drag = { x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, t: performance.now(), id: e.pointerId, moved: 0, stroked: false, pet: hit?.where === 'head', hit };
       el.setPointerCapture?.(e.pointerId);
     });
+    // two fingers: apart brings the camera in, together draws it back (and neither turns nor touches her)
+    el.addEventListener('pointerdown', (e) => { if (!this.active()) return; this.pts.set(e.pointerId, [e.clientX, e.clientY]); if (this.pts.size === 2) { this.drag = null; this.pinch = Math.max(1, spread()); this.pinchZ = this.zoomT; } });
     window.addEventListener('pointermove', (e) => {
-      const d = this.drag; if (!d || e.pointerId !== d.id) return;
+      if (!this.pts.has(e.pointerId)) return; this.pts.set(e.pointerId, [e.clientX, e.clientY]);
+      if (this.pts.size === 2 && this.pinch) this.zoomT = Math.max(0, Math.min(1, this.pinchZ - (spread() / this.pinch - 1) * 0.9));
+    });
+    const lift = (e) => { if (!this.pts.delete(e.pointerId)) return; if (this.pts.size < 2 && this.pinch) { this.pinch = 0; keepZoom(); } };
+    window.addEventListener('pointerup', lift); window.addEventListener('pointercancel', lift);
+    window.addEventListener('pointermove', (e) => {
+      const d = this.drag; if (!d || e.pointerId !== d.id || this.pinch) return;
       if (!this.active()) { this.drag = null; return; }
       const dx = e.clientX - d.lx, dy = e.clientY - d.ly;
       d.moved += Math.hypot(dx, dy); d.lx = e.clientX; d.ly = e.clientY;
@@ -109,7 +127,7 @@ export class Lobby {
     window.addEventListener('pointerup', up); window.addEventListener('pointercancel', () => { this.drag = null; });
   }
   // she is on show: the lobby is up and nothing lies over it
-  active() { const G = this.G; return this.on && !G.studio?.on && !G.duels?.visible && !G.skirmish?.visible && G.state === 'title' && shown('title') && !['p-shop', 'p-opt', 'p-how', 'p-gift', 'p-feats', 'p-custom'].some(shown); }
+  active() { const G = this.G; return this.on && !G.studio?.on && !G.duels?.visible && !G.skirmish?.visible && G.state === 'title' && shown('title') && !['p-shop', 'p-opt', 'p-how', 'p-gift', 'p-feats', 'p-custom', 'p-story'].some(shown); }
   enter(quiet) {
     const G = this.G, t = $('title');
     this.on = true; this.t = 0; this.yaw = this.yawT = 0; this.taps = 0; this.idleT = 14 + Math.random() * 8; this.queue.length = 0;
@@ -135,7 +153,6 @@ export class Lobby {
     else if (c && c.kind === 'first') l = pick(L.first);
     else { const h = new Date().getHours(); l = pick(L.hello[h < 5 ? (h < 1 ? 'night' : 'late') : h < 10 ? 'morning' : h < 17 ? 'day' : h < 21 ? 'evening' : 'night']); }
     this.say(l, 0.9);
-    if (M.newPay) this.say([INABA.feat(M.newPay), null, 3.6, 'イナバ']);
   }
   // ---------------------------------------------------------------- the daily supply
   gift() {
@@ -220,8 +237,8 @@ export class Lobby {
     $('lb-weapon').textContent = '月光刀 / FIXED';
     $('lb-mission-act').textContent = `ACT ${String(act).padStart(2, '0')} / ${STORY_ACTS[act]}`;
     $('lb-mission-name').textContent = '物語モード';
-    $('m-start-s').textContent = G.resumeAct ? `第${act}幕「${STORY_ACTS[act]}」から、物語を再開。` : '渋谷から天ノ柱へ。月を巡る五つの幕。';
-    $('m-new').classList.toggle('hidden', !G.resumeAct);
+    $('m-start-s').textContent = `第${act}幕「${STORY_ACTS[act]}」${G.resumeAct ? 'の続きから' : 'から'}`;
+    if (G.fitModes) G.fitModes();
     $('lb-sh').textContent = d.shards.toLocaleString('en-US');
     const supplyDue = M.giftDue();
     $('lb-dot-gift').classList.toggle('hidden', !supplyDue);
@@ -232,7 +249,7 @@ export class Lobby {
     $('m-shop').title = `${complete} / ${count} 人に勝利`;
     $('lb-dot-shop').classList.add('hidden');
     $('m-endless-s').textContent = '倒れるまで戦う';
-    $('m-duels').setAttribute('aria-label', `一対一決闘：${count}人の騎士、各三つの形態`);
+    $('m-duels').setAttribute('aria-label', `一対一決闘：${count}人の騎士`);
     $('lb-dot-feats').classList.toggle('hidden', !M.newPay);
     const done = FEATS.filter((f) => d.feats[f.k]).length;
     $('lb-rank').textContent = d.st.clear > 0 ? `月を斬った者　勲 ${done}` : `月読流 継承者　勲 ${done}`;
@@ -250,6 +267,8 @@ export class Lobby {
     if (this.yawHold > 0 && !this.drag) this.yawHold -= dt;
     if (this.yawHold <= 0) this.yawT += (0 - this.yawT) * Math.min(1, dt * 1.6);
     this.yaw += (this.yawT - this.yaw) * Math.min(1, dt * 9);
+    this.zoom += (this.zoomT - this.zoom) * Math.min(1, dt * 6); if (Math.abs(this.zoomT - this.zoom) < 0.0015) this.zoom = this.zoomT;
+    if (Math.abs(this.zoom - this.zoomShown) > 0.004 || (this.zoom === this.zoomT && this.zoomShown !== this.zoom)) { this.zoomShown = this.zoom; $('title').style.setProperty('--lz', this.zoom.toFixed(3)); }
     // speech: one line at a time, typed out
     if (this.sayT > 0) {
       this.sayT -= dt;

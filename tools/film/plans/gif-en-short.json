@@ -1,14 +1,14 @@
 {
- "about": "The 13 s GIF: the title screen, then the heart of each knight's signature move (tighter ranges than gif-en.json, and Nagi's change of form without the long close-up: her take is cut at its own camera cuts, frames 52 and 149). For tools/film/gif.py.",
+ "about": "The 13 s teaser (a GIF for a web page): the title screen, then the heart of each knight's move — the trailer cut down further. Nagi's change of form is cut at its own camera cuts (frames 52 and 149); Astraea's is her lanes and the cut that answers them. For tools/film/gif.py.",
  "root": "../out/takes",
  "fps": 30,
  "scenes": [
   { "name": "title", "dir": "title", "frames": [0, 30] },
-  { "name": "hl1_mikage", "dir": "hl1_mikage", "frames": [36, 104] },
-  { "name": "hl2_tsubaki", "dir": "hl2_tsubaki", "frames": [24, 87] },
+  { "name": "hl1_mikage", "dir": "hl1_mikage", "frames": [44, 104] },
+  { "name": "hl2_tsubaki", "dir": "hl2_tsubaki", "frames": [30, 96] },
   { "name": "hl3_shizuru", "dir": "hl3_shizuru", "frames": [0, 66] },
   { "name": "hl4_nagi_a", "dir": "hl4_nagi", "frames": [0, 52] },
   { "name": "hl4_nagi_b", "dir": "hl4_nagi", "frames": [149, 180] },
-  { "name": "hl5_astraea", "dir": "hl5_astraea", "frames": [24, 107] }
+  { "name": "hl5_astraea", "dir": "hl5_astraea", "frames": [123, 207] }
  ]
 }

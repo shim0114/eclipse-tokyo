@@ -165,7 +165,9 @@ export function buildGlassCity(kit, owned) {
   for(let i=0;i<28;i++) {
     const a=i*2.399+.13,r=kit.rnd(87,156),x=Math.sin(a)*r,z=Math.cos(a)*r,w=kit.rnd(8,18),d=kit.rnd(9,19),h=kit.rnd(28,77);
     const col=kit.pick([0x60777e,0x72878b,0x8b9b9f,0x778e95]);
+    if(kit.approach&&z<-40&&Math.abs(x)<95)continue;
     solid.box(x,h/2-3,z,w,h,d,stone(col,.57,.12));solid.box(x,h-2.6,z,w+.5,.9,d+.5,stone(0xaab7b8,.48,.1));
+    (kit.farList=kit.farList||[]).push({x,z,w,d,h:h-3});
     if(i%3===0)solid.box(x+w*.18,h+2,z,w*.55,8,d*.58,stone(col,.6,.1));
     for(let y=2;y<h-4;y+=3.5)trim.box(x,y,z+d*.501,w,.055,.025,stone(0xb8c3c4,.35,.08));
     for(let j=1;j<5;j++)trim.box(x-w/2+j*w/5,h/2-3,z+d*.504,.035,h,.025,metal(0xc3d0ce,.35));

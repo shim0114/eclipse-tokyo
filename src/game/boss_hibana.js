@@ -37,6 +37,7 @@
 //                fill, 80 each) chase the player. Afterwards she is "reloading" for 1.7.
 import { PARRY_LEAD } from './enemies.js';
 import { GirlBoss, V, angDiff, rand, clamp, ease, lerp } from './boss_girl.js';
+import { DuelForms } from './duel_forms.js';
 import { HibanaModel, POSE_OFF as OFF } from '../char/boss_models.js';
 import { buildMine, disposeSet } from '../char/boss_gear.js';
 import { FACE, MOUTHS } from '../char/face_tex.js';
@@ -45,7 +46,8 @@ const _a = V(), _b = V(), _c = V();
 const UP = V(0, 1, 0);
 const DEG = Math.PI / 180;
 const COL = [1.0, 0.85, 0.2], BOLT = [1.7, 1.3, 0.3], CY = [0.5, 2.0, 2.6], GHOST = [0.3, 0.85, 1.05];
-const BROKEN_T = 3.4, REFLECT_POISE = 27;
+const BROKEN_T = 3.4, REFLECT_POISE = 34;      // (a7: 27 — three shots sent back are an opening now, so the gunplay turns into swordplay sooner)
+const WORKS = [[0.5, 2.2, 2.8], [2.8, 2.2, 0.5], [2.8, 0.7, 1.9], [0.9, 2.6, 1.1]];      // 電脳花火: cyan, yellow, pink, green
 const SLIDE_V = 15, WHIP_T = 0.22, POINT_T = 0.3, MINE_R = 2.3, RAIN_R = 2.0;
 const FAN = [-38, 38, -25, 25, -12, 12, 0];
 // states she can be talked out of (phase change waits for one of these)
@@ -56,9 +58,10 @@ const LANDED = ['ヒットぉ！ コンボ、つながるよ〜！', 'あは、�
 export class HibanaBoss extends GirlBoss {
   constructor(G, x, z) {
     super(G, x, z, new HibanaModel(G.scene, { faceRes: 512 }), 'ヒバナ');
+    this.forms = new DuelForms(this, 'neon');
     this.name = '近衛銃姫 ヒバナ'; this.en = 'IMPERIAL GUNNER — HIBANA';
     this.hp = this.maxHp = 12500 * G.diff.hp; this.poise = this.maxPoise = 150; this.poiseMul = 0.5;
-    this.glow = COL; this.speed = 3.8;
+    this.glow = COL; this.speed = 3.8; this.fx.col = [0.6, 2.0, 2.5];
     this.strafe = Math.random() < 0.5 ? 1 : -1; this.strafeT = 2; this.nearT = 0; this.evadeCD = 0; this.rainCD = 0;
     this.nAtk = 0; this.last = ''; this.rep = 0; this.chain = false; this.reflN = 0;
     this.mines = []; this.minePool = []; this.rainQ = []; this.strikes = []; this.fanB = []; this.recoil = [0, 0]; this.aimT = [0, 0]; this.ghT = 0;
@@ -144,6 +147,7 @@ export class HibanaBoss extends GirlBoss {
     _b.set(tx - _a.x, ty - _a.y, tz - _a.z).normalize();
     G.spawnBolt(_a, _b, speed, dmg * G.diff.dmg, this, BOLT, opt);
     G.vfx.flare(_a, flare, [2.6, 2.2, 0.8], 0.08); G.audio.sfx('shot', 0.7, 1.25 + Math.random() * 0.15);
+    G.vfx.sparks(_a, _b, 5, { speed: 12, spread: 0.22, color: [2.8, 2.3, 0.9], size: 0.05, life: 0.22, grav: 0 }); G.vfx.ring(_a, 0.05, 0.42, CY, 0.16, false, _b);
     this.m.kick(gi); this.recoil[gi] = 1;
     return G.projectiles[G.projectiles.length - 1];
   }
@@ -479,6 +483,7 @@ export class HibanaBoss extends GirlBoss {
     G.vfx.burst(_a, 34, { speed: 9, color: [0.8, 2.2, 2.6] }); G.vfx.flare(_a, 3.4, [1.2, 2.4, 2.8], 0.16);
     G.vfx.ring(_b.set(M.to.x, M.to.y + 0.06, M.to.z), 0.4, MINE_R * 1.12, [0.6, 2.2, 2.8], 0.35);
     G.audio.sfx('explode', 0.6, 1.1); G.cam.shake(0.3);
+    this.skyBolt(M.to.x, M.to.z, CY, 0.34, 1.0); this.firework(M.to.x, M.to.z, 5.5 + Math.random() * 2, WORKS[(Math.random() * WORKS.length) | 0], 0.05);
     this.blast(M.to.x, M.to.z, MINE_R, 105, 9);
   }
   // a mine left at her own feet as she flips away (short fuse: 0.7 from the drop)
@@ -575,6 +580,7 @@ export class HibanaBoss extends GirlBoss {
     this.anim.play('hbFlip', { blend: 0.05, force: true, speed: 0.62 / 0.8 }); this.h.setExpression(FACE.cat);
     G.audio.sfx('dodge', 0.9, 1.0); G.slowMo(0.5, 0.5);
     _a.set(this.pos.x, this.pos.y + 0.08, this.pos.z); G.vfx.ring(_a, 0.3, 3.4, CY, 0.4);
+    for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + 0.4; this.firework(st.cx + Math.sin(a) * 7, st.cz + Math.cos(a) * 7, 8 + (i % 3) * 2, WORKS[i % WORKS.length], 0.25 + i * 0.16); }
   }
   upPhase(dt) {
     const G = this.G, st = G.stage, m = this.m, T = 0.8;
@@ -587,6 +593,7 @@ export class HibanaBoss extends GirlBoss {
     } else if (!this.phLanded) {
       this.phLanded = true; m.pitch = 0; m.lift = 0; this.warp(st.cx, st.cz); this.yaw = this.dirP();
       this.anim.play('hbLand', { blend: 0.05, force: true }); this.h.setExpression(FACE.grin);
+      this.form(this.phase, this.phase >= 2 ? 'ラストステージ' : 'ボーナスステージ');      // she lands changed (a14)
       _a.set(this.pos.x, this.pos.y + 0.08, this.pos.z); G.vfx.ring(_a, 0.4, 5, [1.0, 2.2, 2.6], 0.5); G.vfx.burst(_a, 30, { speed: 8, color: [1.8, 1.6, 0.6] });
       G.audio.sfx('stomp', 0.7); G.cam.shake(0.4);
       this.bark('phase' + this.phase, this.phase >= 2 ? 'うそ、ここまで来ちゃう！？ ……いいよ、ラストステージ！ 全弾もってけ〜！' : 'あはっ、姫ちゃんやるぅ！ ——じゃ、ボーナスステージ、いっくよー！', 3.4, { force: true });
@@ -606,6 +613,7 @@ export class HibanaBoss extends GirlBoss {
     this.anim.play('hbRainUp', { blend: 0.18, force: true }); this.h.setExpression(FACE.shout);
     G.hud.toast(this.rainKind ? '電脳花火・ラストステージ' : '電脳花火・スターマイン'); G.audio.sfx('ultStart', 0.6);
     _a.set(this.pos.x, this.pos.y + 0.08, this.pos.z); G.vfx.ring(_a, 0.4, 6, [1.0, 2.2, 2.6], 0.6);
+    { const st = G.stage; for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2, r = 6 + (i % 2) * 3.5; this.firework(st.cx + Math.sin(a) * r, st.cz + Math.cos(a) * r, 9 + (i % 4) * 1.8, WORKS[i % WORKS.length], 0.2 + i * 0.22); } }
   }
   upRain(dt) {
     const G = this.G, p = G.player, st = G.stage, m = this.m;
@@ -668,12 +676,14 @@ export class HibanaBoss extends GirlBoss {
         _a.set(q.x, gy + 0.06, q.z);
         G.vfx.ring(_a, 0.3, R * 1.1, [0.8, 2.2, 2.8], 0.3); G.vfx.burst(_a, 18, { speed: 8, color: [1.8, 1.8, 0.8] }); G.vfx.flare(_b.set(q.x, gy + 0.4, q.z), 2.6, [1.4, 2.4, 2.8], 0.12);
         G.audio.sfx('explode', 0.4, 1.5); G.cam.shake(0.18);
+        if (Math.random() < 0.5) this.firework(q.x, q.z, 6 + Math.random() * 3, WORKS[(Math.random() * WORKS.length) | 0], 0.1);
         this.blast(q.x, q.z, R, 95, 7);
       }
     }
   }
   // beams are immediate-mode: every live streak is drawn each frame
   drawFx(raw) {
+    super.drawFx(raw);
     const G = this.G, gy = G.stage.groundY;
     for (let i = this.strikes.length - 1; i >= 0; i--) {
       const s = this.strikes[i]; s.t += raw;
@@ -712,7 +722,7 @@ export class HibanaBoss extends GirlBoss {
     { let q = 0; m.bitSpin = 0.01; while (q < 0.9) { const dt = yield null; q += dt; m.bitSpin += dt * 8; } m.bitSpin = 0; }
     if (again) {
       this.anim.play('hbPose', { blend: 0.4, force: true }); h.setExpression(FACE.wink); this.lensAim = true;
-      cam.play((tt) => { const k = ease(Math.min(1, tt / 3)); return { pos: [bx - lerp(1.3, 0.9, k), gy + lerp(0.8, 0.95, k), bz - lerp(3.0, 2.4, k)], tgt: [bx, gy + 1.28, bz], fov: 36 }; });
+      cam.play((tt) => { const k = ease(Math.min(1, tt / 3)); return { pos: [bx - lerp(1.45, 1.0, k), gy + lerp(0.6, 0.92, k), bz - lerp(3.7, 2.7, k)], tgt: [bx, gy + lerp(0.95, 1.2, k), bz], fov: 36 }; });
       hud.say('ヒバナ', '——もう一回、遊ぼ！ 今度こそハイスコア！', 2.8);
       yield 2.6;
       return;
@@ -734,8 +744,8 @@ export class HibanaBoss extends GirlBoss {
     this.anim.play('hbSalute', { blend: 0.3, force: true }); h.setExpression(FACE.cat);
     hud.say('ヒバナ', 'ごっこじゃないよ、姫ちゃん。師匠に「通すな」って言われてるの。', 3.6);
     yield 4.0;
-    // and the invitation, down the sights
-    cam.play((tt) => { const k = ease(Math.min(1, tt / 4)); return { pos: [bx - lerp(1.3, 0.85, k), gy + lerp(0.75, 0.95, k), bz - lerp(3.1, 2.3, k)], tgt: [bx, gy + 1.28, bz], fov: 36, roll: lerp(-0.07, 0, k) }; });
+    // and the invitation, down the sights (a13: the shot opens low on the whole of her, so the pose is read from the feet up, and then closes in)
+    cam.play((tt) => { const k = ease(Math.min(1, tt / 4)); return { pos: [bx - lerp(1.45, 0.95, k), gy + lerp(0.6, 0.92, k), bz - lerp(3.7, 2.6, k)], tgt: [bx, gy + lerp(0.95, 1.2, k), bz], fov: 36, roll: lerp(-0.07, 0, k) }; });
     this.anim.play('hbPose', { blend: 0.25, force: true }); h.setExpression(FACE.wink); this.lensAim = true;
     // the bits fan out over her head and look down the lens with her
     for (const b of m.bits) { const a = (b.i - 1.5) * 0.62; b.free = true; b.tgt.set(bx + Math.sin(a) * 1.55, gy + 2.02 - Math.abs(b.i - 1.5) * 0.3, bz - 0.25); b.aim.copy(G.camera.position); }
