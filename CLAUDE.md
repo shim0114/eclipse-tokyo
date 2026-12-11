@@ -35,8 +35,8 @@ The check and film tools need the dev dependencies (`npm install`, `npx playwrig
 - These checks are software-rendered stills and numbers. Say what was checked and what was not: nobody has watched the
   motion or heard the sound unless a person did.
 - Publish only the file that was tested (`cmp` the tested build against the one that goes out).
-- Every change gets a section in `notes/SESSION_CHANGES_V12.md` (Japanese: what changed and why, the files, and per
-  edition "what was checked" and "what was not seen").
+- Every change gets a section in `notes/SESSION_CHANGES_ALPHA.md` (Japanese: what changed and why, the files, and per
+  edition "what was checked" and "what was not seen"). `notes/SESSION_CHANGES_V12.md` is the Beta's log, kept as it is.
 
 ## Skills
 
