@@ -27,7 +27,15 @@
     </a>
 </p>
 
-https://github.com/user-attachments/assets/ae05b01f-0c8f-48f2-a7c5-325c7a8bb767
+<div align="center">
+  <table>
+    <tr>
+      <td width="829">
+        <video src="https://github.com/user-attachments/assets/ae05b01f-0c8f-48f2-a7c5-325c7a8bb767"></video>
+      </td>
+    </tr>
+  </table>
+</div>
 
 <p align="center">
   <sub>Preview. <a href="docs/media/eclipse-tokyo-alpha-trailer-1080p.mp4?raw=true">Download the trailer with sound</a> (1080p mp4, 42 s, 47 MB)</sub>
@@ -51,7 +59,15 @@ rules in [`CLAUDE.md`](CLAUDE.md). Use them as-is, or as a pattern for your own 
 
 ## ⚔️ Actions
 
-https://github.com/user-attachments/assets/93c0bfd5-8b74-4a61-a046-ec384e617b80
+<div align="center">
+  <table>
+    <tr>
+      <td width="749">
+        <video src="https://github.com/user-attachments/assets/93c0bfd5-8b74-4a61-a046-ec384e617b80"></video>
+      </td>
+    </tr>
+  </table>
+</div>
 
 Slash, charged slash, dodge, parry, bullet return, Hazy Flash, ultimate. **A white glint can be parried. Red cannot be
 blocked: move.** Dodge at the last instant and time slows. The story opens with this training.
@@ -60,7 +76,15 @@ blocked: move.** Dodge at the last instant and time slows. The story opens with 
 
 ## 🗺 Three ways to play
 
-https://github.com/user-attachments/assets/f4cbf5d1-9518-4a2c-8b88-8bd09ce7c03b
+<div align="center">
+  <table>
+    <tr>
+      <td width="749">
+        <video src="https://github.com/user-attachments/assets/f4cbf5d1-9518-4a2c-8b88-8bd09ce7c03b"></video>
+      </td>
+    </tr>
+  </table>
+</div>
 
 - **Story**: five acts across Tokyo. Shibuya, Akihabara, Asakusa, Tokyo Tower, the Pillar of Heaven.
 - **Endless**: wave after wave through the same five wards, until you fall.
@@ -70,7 +94,15 @@ https://github.com/user-attachments/assets/f4cbf5d1-9518-4a2c-8b88-8bd09ce7c03b
 
 ## 👘 Dress-up
 
-https://github.com/user-attachments/assets/907e75af-8446-400b-9827-ed7889629a91
+<div align="center">
+  <table>
+    <tr>
+      <td width="749">
+        <video src="https://github.com/user-attachments/assets/907e75af-8446-400b-9827-ed7889629a91"></video>
+      </td>
+    </tr>
+  </table>
+</div>
 
 Ten outfits (one of them seasonal), four suit colors, two haircuts, 15 hair colors, 17 eye colors, seven blade
 lights. Turn her round. Touch her, and she answers.
