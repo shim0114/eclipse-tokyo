@@ -120,6 +120,7 @@ There are four films, one plan each: the trailer (`plans/demo-en.json`), the mov
    ```
    Each scene is encoded once to its own file (same settings), joined with `-c copy`, and the sound is muxed with
    `-c:v copy`. Changing one scene's frames re-encodes only that scene; changing only the sound re-encodes no pictures.
+   A scene whose take was filmed again is re-encoded too (its file in `<out>.work/` is older than the take's pictures).
    Loudness is normalised to −15 LUFS, AAC 192 kb/s. Video: x264 `crf 19` with a 22 Mb/s rate limit, which a scene of
    a few seconds can still exceed. This game's rain, grain and glow are costly: count on 2.6 to 3.5 MB per second (the
    character room, mostly still, 1.9).
@@ -129,7 +130,7 @@ There are four films, one plan each: the trailer (`plans/demo-en.json`), the mov
 
 ## The copies that are kept and shown
 
-A master is too large to keep: the trailer (42 s) is 114 MB, the modes film (52 s) 134 MB, the moves (27 s) 95 MB.
+A master is too large to keep: the trailer (42 s) is 114 MB, the modes film (50 s) 129 MB, the moves (27 s) 95 MB.
 GitHub refuses a file over 100 MiB and warns over 50 MiB. `fit.py` re-encodes a finished video to stay under a size
 (two-pass, at the bitrate the size allows), scaled down if asked:
 
@@ -138,7 +139,7 @@ python3 tools/film/fit.py out/eclipse-tokyo-alpha-trailer-1080p.mp4 docs/media/e
 python3 tools/film/fit.py out/eclipse-tokyo-alpha-trailer-1080p.mp4 out/trailer-720p.mp4 --mb=9.5 --h=720
 ```
 
-At 48 MB the trailer keeps 8.8 Mb/s for its pictures, the modes film 7.1 Mb/s and the moves 13.8 Mb/s: a little softer
+At 48 MB the trailer keeps 8.8 Mb/s for its pictures, the modes film 7.4 Mb/s and the moves 13.8 Mb/s: a little softer
 than the master in fine texture, close otherwise. The character room (25 s, 46 MB) is kept as assembled. A copy for a
 site's upload box has to be far smaller: look up the site's current limit and aim a little under it. At 9.5 MB and
 720p the four films are left with 1.3 to 2.9 Mb/s for their pictures: the lettering and the figures hold, the rain and
@@ -157,7 +158,7 @@ python3 tools/film/gif.py tools/film/plans/gif-en.json docs/media/trailer.webp -
 That is the picture at the top of the README: the title and the five knights, 407 pictures, 27 s, 8.3 MB, a few
 minutes to encode. The other three films' pictures are made the same way, from their own plans (`moves-en.json`,
 `dress-en.json`; `modes-gif-en.json` is the modes film cut shorter): the moves at 720 px and `--q=40` (328 pictures,
-27 s, 7.8 MB), the modes at 800 px and `--q=40` (426 pictures, 36 s, 8.0 MB), the character room at 800 px (301
+27 s, 7.8 MB), the modes at 800 px and `--q=40` (426 pictures, 36 s, 7.8 MB), the character room at 800 px (301
 pictures, 25 s, 3.7 MB). Wet streets cost the most: the moves at 800 px and `--q=45` were 10.2 MB, the whole modes film
 12.5 MB. Prefer WebP whenever the place that shows it accepts it: full colour, and a fraction of a GIF's size. Every
 one of them is loaded by everybody who opens the page, so add them up (28 MB here). Do not begin a range inside a fade

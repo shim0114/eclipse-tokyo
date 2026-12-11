@@ -29,6 +29,8 @@ for s in plan['scenes']:
     a, b = s['frames']; n = b - a; s['secs'] = n / FPS
     cap = caption_filters(s, picture_size(os.path.join(s['dir'], f'f{a:05d}.jpg')), plan)
     v = f"v_{s['name']}_{a}_{b}{'_fo' if s.get('vfade_out') else ''}{'_fi' if s.get('vfade_in') else ''}{'_c' + hashlib.md5(cap.encode()).hexdigest()[:8] if cap else ''}.mp4"
+    # (a scene made before its take was filmed again is made anew: its file is older than the take's pictures)
+    if os.path.exists(v) and os.path.getmtime(v) < os.path.getmtime(os.path.join(s['dir'], f'f{a:05d}.jpg')): os.remove(v)
     if not os.path.exists(v):
         tmp = 'tmp_' + v
         enc = list(ENC)

@@ -13,7 +13,7 @@
   { "name": "tower", "dir": "m5_tower", "frames": [42, 88] },
   { "name": "endless_menu", "dir": "m6_endless", "frames": [26, 46], "caption": "ENDLESS", "sub": "fight until you fall" },
   { "name": "endless_ward", "dir": "m6_endless", "frames": [64, 120], "caption": "ENDLESS", "sub": "fight until you fall" },
-  { "name": "endless_fight", "dir": "m6_endless", "frames": [300, 405], "caption": "ENDLESS" },
+  { "name": "endless_fight", "dir": "m6_endless", "frames": [266, 371], "caption": "ENDLESS" },
   { "name": "duel_menu", "dir": "m7_duel", "frames": [30, 198], "caption": "1 VS 1", "sub": "duel a knight" },
   { "name": "duel_fight", "dir": "m7_duel", "frames": [332, 460], "caption": "1 VS 1" }
  ]
