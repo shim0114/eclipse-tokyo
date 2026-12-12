@@ -73,7 +73,7 @@
 - **無限**:同じ 5 つの街を巡りながら、倒れるまで続く波状戦。
 - **1 vs 1**:五人の騎士から一人を選んで一騎討ち。騎士はそれぞれ 3 つの形態を持ちます。
 
-[音つきの動画をダウンロード](docs/media/eclipse-tokyo-alpha-modes-1080p.mp4?raw=true) (1080p mp4・52 秒・46 MB)
+[音つきの動画をダウンロード](docs/media/eclipse-tokyo-alpha-modes-1080p.mp4?raw=true) (1080p mp4・50 秒・46 MB)
 
 ## 👘 着せ替え
 

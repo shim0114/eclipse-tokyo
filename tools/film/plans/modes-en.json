@@ -13,7 +13,7 @@
   { "name": "asakusa", "dir": "m4_asakusa", "frames": [30, 104], "file": "m4_asakusa/sound.wav", "start": 1.0, "fin": 0.05, "fout": 0.1 },
   { "name": "tower", "dir": "m5_tower", "frames": [30, 104], "file": "m5_tower/sound.wav", "start": 1.0, "fin": 0.05, "fout": 0.1 },
   { "name": "endless_menu", "dir": "m6_endless", "frames": [10, 120], "file": "m6_endless/sound.wav", "start": 0.3333, "fin": 0.05, "fout": 0.1, "caption": "ENDLESS", "sub": "fight until you fall" },
-  { "name": "endless_fight", "dir": "m6_endless", "frames": [264, 430], "file": "m6_endless/sound.wav", "start": 8.8, "fin": 0.04, "fout": 0.12, "caption": "ENDLESS" },
+  { "name": "endless_fight", "dir": "m6_endless", "frames": [264, 371], "file": "m6_endless/sound.wav", "start": 8.8, "fin": 0.04, "fout": 0.12, "caption": "ENDLESS" },
   { "name": "duel_menu", "dir": "m7_duel", "frames": [10, 198], "file": "m7_duel/sound.wav", "start": 0.3333, "fin": 0.05, "fout": 0.04, "caption": "1 VS 1", "sub": "duel a knight" },
   { "name": "duel_arena", "dir": "m7_duel", "frames": [198, 286], "file": "m7_duel/sound.wav", "start": 6.6, "fin": 0.04, "fout": 0.1 },
   { "name": "duel_fight", "dir": "m7_duel", "frames": [332, 543], "file": "m7_duel/sound.wav", "start": 11.0667, "fin": 0.04, "fout": 0.5, "caption": "1 VS 1", "vfade_out": 0.5 }

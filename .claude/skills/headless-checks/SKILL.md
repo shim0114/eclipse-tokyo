@@ -37,6 +37,7 @@ Check the readable build while working. Before a release, run the same checks on
 | The character room (`#custom`; her choices are saved as `gessyoku.sel`) | No probe of its own yet. `tools/film/scenes/dress.mjs` works it through its own chips: a sparse run is a quick look (`node tools/film/film.mjs dist/index.html tools/film/scenes/dress.mjs out/room --ranges=60-700 --every=8 --nosound=1`) |
 | The Beta's wardrobe, customiser and studio (their code is still in the page, but in the Alpha no button leads to them) | `default_ui.mjs`, `santa_ui.mjs`, `way_test.mjs`, `flip_test.mjs` |
 | On-screen text, languages | `lang_shots.mjs <html> <prefix> <lang>`, `harvest.mjs <html> <lang>`, `splash_shots.mjs` (see the add-translations skill) |
+| The title card of a stage or a boss (`hud.card`: how a long name is set in columns) | `card_shots.mjs <html> <prefix> --langs=en,ja --sizes=1920x1080,844x390 [--behind=endless]`: per name the letters of each column, where each starts and ends, the size; `!!` marks a card to look at |
 | The ultimate's camera | `ult_shots.mjs` |
 | Anything at all | `shot.mjs` (a general screenshot tool with `--eval` and `--steps`), `npm run check:combat` |
 

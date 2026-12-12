@@ -56,6 +56,12 @@ and recorded in `window.__i18nMiss`.
   type the result; the container carries `data-noi18n`. A half-typed sentence can never be looked up.
 - **Scenery stays Japanese:** shop signs and painted textures (`src/world/`, `src/char/mech_tex.js`) are part of the
   picture and are not extracted.
+- **The title card of a stage or a boss** (`hud.card`) is set down the page in every language. A name that does not fit
+  one column (a long English name; most names on a phone) is set in columns by `cardColumns` in `src/game/hud.js`: parted
+  at its `·`, before a quoted part, or between two words, and made smaller until the columns keep clear of the top and
+  the bottom of the window. After adding or rewording a stage's or a boss's name, run
+  `node tools/checks/card_shots.mjs dist/index.html out/card --langs=en,ja,zh-Hans,ko --sizes=1920x1080,844x390` and
+  read where each name parts.
 - **Text that does not fit:** first try a shorter wording. If the box is the problem, the language block near the end of
   the styles in `src/index.html` holds per-language rules (`html[lang="en"] …`). Translated text carries `data-tr`, which
   is how English and Korean get tighter letter-spacing than kana. Per-language font stacks are set there too.

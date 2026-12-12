@@ -90,7 +90,7 @@ blocked: move.** Dodge at the last instant and time slows. The story opens with 
 - **Endless**: wave after wave through the same five wards, until you fall.
 - **1 vs 1**: duel one of five knights. Each has three forms.
 
-[Download the full video with sound](docs/media/eclipse-tokyo-alpha-modes-1080p.mp4?raw=true) (1080p mp4, 52 s, 46 MB)
+[Download the full video with sound](docs/media/eclipse-tokyo-alpha-modes-1080p.mp4?raw=true) (1080p mp4, 50 s, 46 MB)
 
 ## 👘 Dress-up
 

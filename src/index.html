@@ -324,6 +324,8 @@ body.cine.qte #pad { opacity: .92; } body.cine.qte #pad .ab { pointer-events: au
 #card .k { writing-mode: vertical-rl; font-family: var(--font-display); font-size: clamp(40px, 9vh, 92px); letter-spacing: .2em; text-shadow: 0 0 30px var(--violet), 0 0 6px #fff; }
 #card .s { writing-mode: vertical-rl; font-family: var(--font-ui); font-size: 14.5px; letter-spacing: .6em; color: var(--gold); border-right: 1px solid var(--gold); padding-right: 10px; }
 #card.boss .k { text-shadow: 0 0 30px var(--danger), 0 0 6px #fff; }
+/* a name, or its small line, too long for one column: hud.card() sets it in columns — each .col one column, their tops level */
+#card .col { display: block; white-space: nowrap; }
 #card.show { animation: card 2.6s ease both; }
 @keyframes card { 0% { opacity: 0; transform: scale(1.12); filter: blur(8px); } 14% { opacity: 1; transform: scale(1); filter: none; } 80% { opacity: 1; } 100% { opacity: 0; transform: scale(.98); } }
 #cutin { z-index: 16; overflow: hidden; opacity: 0; background: #05031024; }
