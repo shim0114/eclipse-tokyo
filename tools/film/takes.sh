@@ -51,13 +51,15 @@ want clash main && take v1_clash clash "$SFX" KNIGHT=mikage PHASE=1 SECS=20 LEAD
 # and both street fights (the plan's bed). From STOP_AT (the take's own length) nothing pulls at the mix any more.
 if want clash_music main; then
   N=$(ls "$OUT/v1_clash" 2>/dev/null | grep -c '^f[0-9]*\.jpg$')
-  if [ "$N" -gt 0 ]; then take clash_music clash "$MUSIC" KNIGHT=mikage PHASE=1 SECS=34 LEAD=8 STOP_AT=$N SEED=7 "BEATS=$CLASH_BEATS" "BOT=$CLASH_BOT"
+  if [ "$N" -gt 0 ]; then take clash_music clash "$MUSIC" KNIGHT=mikage PHASE=1 SECS=40 LEAD=8 STOP_AT=$N SEED=7 "BEATS=$CLASH_BEATS" "BOT=$CLASH_BOT"
   else echo "clash_music: film v1_clash first (its length decides where the mix is left alone from)"; fi
 fi
-# two street fights, each one wave of a city course fought by the scripted hand of scenes/street.mjs: the dash cut through
-# the line, parries and the riposte, every second white cut rolled through late
-want run_shibuya main && take v2_shibuya street "$SFX" COURSE=shibuya WAVE=2 SECS=10 SEED=7 'HAND={"roll":2}'
-want run_akiba   main && take v3_akiba   street "$SFX" COURSE=akiba   WAVE=3 SECS=10 SEED=7 'HAND={"roll":2}'
+# two street fights from the story, fought by the scripted hand of scenes/street.mjs — the dash cut through the line, a
+# roll begun late (月影), parries and the riposte: the first wave of Shibuya, the second of Akihabara (its marksmen).
+# In Shibuya she is told to show a roll ("show"): whether a run brings her a blow to answer is otherwise left to chance,
+# and a take at full size does not play out as its small preview did.
+want run_shibuya main && take v2_shibuya street "$SFX" ACT=1 FROM=w0 SECS=9 SEED=7 'HAND={"show":["roll"]}'
+want run_akiba   main && take v3_akiba   street "$SFX" ACT=2 FROM=w1 SECS=9.2 SEED=7 'HAND={"roll":2}'
 # the closing card, and the title screen alone
 want title main && take s5_title title "" SECS=2.6 SEED=7
 
@@ -66,21 +68,23 @@ want title main && take s5_title title "" SECS=2.6 SEED=7
 # frames later in one run than in another, and from the bullets on the training takes its own time: the gunner walks to
 # his place first, a hundred frames more or less. So the first seven lessons are filmed in ranges with room to spare, and
 # the last three in one stretch, from a second run.)
-want train       moves && take a1_train    train "$SFX $(rng 0-60,160-530,560-740,1040-1180)" SECS=42 SEED=7
-want train2      moves && take a2_train    train "$SFX $(rng 0-3,1340-2220)" SECS=74 STOP_AFTER=75 SEED=7
+want train       moves && take a1_train    train "$SFX $(rng 0-60,160-480,540-760,1020-1200)" SECS=42 SEED=7
+want train2      moves && take a2_train    train "$SFX $(rng 0-3,1300-2220)" SECS=74 STOP_AFTER=75 SEED=7
 want train_music moves && take train_music train "$MUSIC" SECS=64 SEED=7 MIX_FREEZE=40
 
-# ---------------------------------------------------------------- 3. three ways to play: Story, Endless, 1 vs 1
+# ---------------------------------------------------------------- 3. four ways to play: Story, Lunar Tide, Endless, 1 vs 1
 want story   modes && take m1_story   mode "$SFX" MODE=story SECS=8 SEED=7
-# Story, act 1: Shibuya from above, the act's card, the street fight (the game's autopilot), the ultimate
-want shibuya modes && take m2_shibuya act  "$SFX $(rng 0-170,360-780)" ACT=1 SECS=26 SEED=7
+# Story, act 1: Shibuya from above, the act's card, the street fight (the game's autopilot)
+want shibuya modes && take m2_shibuya act  "$SFX $(rng 0-175,370-610)" ACT=1 SECS=20.4 SEED=7
 want shibuya_music modes && take shibuya_music act "$MUSIC" ACT=1 SECS=75 SEED=7 MIX_FREEZE=430
-# ... and the first look at the next three wards
-want akiba   modes && take m3_akiba   act  "$SFX" ACT=2 SECS=3.6 AUTO=0 SEED=7
+# ... and the first look at two more wards (Akihabara is in the main film)
 want asakusa modes && take m4_asakusa act  "$SFX" ACT=3 SECS=3.6 AUTO=0 SEED=7
 want tower   modes && take m5_tower   act  "$SFX" ACT=4 SECS=3.6 AUTO=0 SEED=7
+# Lunar Tide: from the lobby onto Tokyo Bay; the autopilot lets the ultimate go on the first wave. When it does is the
+# autopilot's own throw of the dice, so the take is filmed whole and its ranges are read off afterwards
+want moon    modes && take m0_moon    mode "$SFX" MODE=moon SECS=11.5 SEED=7
 # Endless: from the lobby, then a later ward of the night (the game's testing switch starts the run there)
-want endless modes && take m6_endless mode "$SFX $(rng 0-125,262-432)" MODE=endless SECS=14.5 SEED=7 'ENDLESS={"ward":2,"i":3}'
+want endless modes && take m6_endless mode "$SFX $(rng 0-128,262-432)" MODE=endless SECS=14.5 SEED=7 'ENDLESS={"ward":2,"i":3}'
 # 1 vs 1: from the lobby, the duel select (the pointer visits three knights), the arena, the first exchanges
 want duel    modes && take m7_duel    mode "$SFX $(rng 0-305,325-545)" MODE=duel SECS=18.2 SEED=7
 
@@ -89,4 +93,7 @@ want duel    modes && take m7_duel    mode "$SFX $(rng 0-305,325-545)" MODE=duel
 # eyes, the blade's light, the suit's colour, a turn each way, a touch
 DRESS_STEPS='["style:13","style:7","style:8","hair:ginfuji","cut:kiri","#cu-view","eye:kogane","eye:oddD","#cu-view","style:5","blade:shinku","turn:1","style:4","turn:-1","hair:aka","style:12","suit:shiro","touch:head","suit:enji","style:9","style:3","style:11","style:6","#cu-done"]'
 want dress dress && take d1_dress dress "" SEED=7 "STEPS=$DRESS_STEPS"
+# ... and the room once more for its effects alone, without pictures (the pointer's presses fall on the same frames in every
+# run): the main film ends on pictures of d1_dress, laid on the main film's own music
+want dress_sfx main && take dress_sfx dress "$SFX --audioonly=1" SEED=7 "STEPS=$DRESS_STEPS"
 echo "ALL DONE $(date +%H:%M:%S)"

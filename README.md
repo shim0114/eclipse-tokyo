@@ -1,59 +1,134 @@
-<h1 align="center">Eclipse Tokyo　月蝕トーキョー</h1>
-<p align="center"><strong>Astra 6.3</strong> · A 3D sword action game in a single HTML file</p>
+<h1 align="center">Eclipse Tokyo (月蝕トーキョー)</h1>
+
 <p align="center">
-  <a href="https://eclipse-tokyo-afterglow.funnypenny1.chatgpt.site/"><strong>▶ Play in your browser</strong></a>  ·
-  <a href="README.ja.md">日本語</a>  ·
-  <a href="https://github.com/shim0114/eclipse-tokyo/tree/f08bdffc2018003dfe02439a749d45c9fbbe3615">Original Fable 5.2 edition</a>
+    <b>A 3D sword-action game in one HTML file</b><br>
+    (every character, city, motion and sound is written in code: no asset files)
 </p>
 
-[![Kaguya draws her blade during the eclipse. Play Eclipse Tokyo in your browser.](docs/media/astra-eclipse.jpg)](https://eclipse-tokyo-afterglow.funnypenny1.chatgpt.site/)
+<p align="center">
+    <b>🌙 Astra 6.3: plays in your browser, nothing to install 🌙</b>
+</p>
 
-The moon goes dark. Kaguya draws her blade. Fight through Shibuya and Akihabara or go straight to a duel with Mikage. In her third phase, try to parry all seven hits of her signature attack.
+<p align="center">
+    <a href="https://eclipse-tokyo-afterglow.funnypenny1.chatgpt.site/">
+      <img alt="Play Astra 6.3" src="https://img.shields.io/badge/%E2%96%B6%20Play-Astra%206.3-d9ff58.svg">
+    </a>
+    <a href="docs/media/eclipse-tokyo-astra-main-1080p.mp4?raw=true">
+      <img alt="Download the main video with sound" src="https://img.shields.io/badge/%F0%9F%8E%A5%20Video-with%20sound-b31b1b.svg">
+    </a>
+    <a href="#-two-editions-and-the-claude-skills">
+      <img alt="Claude skills in this repository" src="https://img.shields.io/badge/%F0%9F%9B%A0%20Claude%20Skills-4%20included-8a63d2.svg">
+    </a>
+    <a href="README.ja.md">
+      <img alt="README in Japanese" src="https://img.shields.io/badge/%F0%9F%8C%90%20README-%E6%97%A5%E6%9C%AC%E8%AA%9E-blue.svg">
+    </a>
+    <a href="https://github.com/shim0114/eclipse-tokyo/tree/20261212-claude-fable-5.2">
+      <img alt="The Fable 5.2 edition, the original" src="https://img.shields.io/badge/Fable%205.2-the%20original-lightgrey.svg">
+    </a>
+</p>
 
-## Start playing
+<p align="center">
+  <a href="https://eclipse-tokyo-afterglow.funnypenny1.chatgpt.site/">
+    <img src="docs/media/main.webp" alt="The ultimate under the eclipse, a duel with Mikage, street fights in Shibuya and Akihabara, the character room" width="800">
+  </a>
+</p>
 
-- **Duel Mikage** — On the title screen, tap the right arrow once, then choose **Duel**.
-- **Try the ultimate** — Choose **Lunar Tide**. You start with a full gauge. Wait for the first enemy to get close and press **Q**.
+<p align="center">
+  <sub>Silent preview. <a href="docs/media/eclipse-tokyo-astra-main-1080p.mp4?raw=true">Download the main video with sound</a> (1080p mp4, 36 s, 47 MB)</sub>
+</p>
 
-| Move | Attack | Guard / parry | Dodge | Dash cut | Ultimate |
-| --- | --- | --- | --- | --- | --- |
-| WASD | J | K | Space | E | Q |
+The moon goes dark, and Kaguya draws her blade. Tokyo is locked down by the Lunar Empire: cut your way from rainy
+Shibuya up the Pillar of Heaven, or go straight to a duel with one of five knights. The whole game is one HTML file of
+under 8 MB with three.js r128 inside it. It was first built with Claude Fable 5.2; this edition is its remake by
+GPT-6.3 Astra.
 
-The game also supports touch controls and gamepads. Available in Japanese, English, Simplified Chinese, Traditional Chinese and Korean.
-
-## Editions
-
-The original game was built with Claude Fable 5.2. The GPT-6.3 Astra remake revisits the characters, the city, combat timing and the eclipse sequence. The original game and its development tools remain available.
+## 🛠 Two editions, and the Claude skills
 
 | Edition | Play | Source |
 | --- | --- | --- |
-| Astra 6.3 | [Play the remake](https://eclipse-tokyo-afterglow.funnypenny1.chatgpt.site/) | [Current source](src/) · [Development notes in Japanese](notes/ASTRA_6_3.md) |
-| Fable 5.2 · Alpha 16 | [Play the original](https://claude.ai/artifact/StXe8pLTTrnpY9w539RQvL) | [Original README, source and videos](https://github.com/shim0114/eclipse-tokyo/tree/f08bdffc2018003dfe02439a749d45c9fbbe3615) · [Original Claude skills](.claude/skills/) |
+| **Astra 6.3**: the remake by GPT-6.3 Astra (characters, city, the timing of combat, the eclipse that opens the ultimate) | [Play the remake](https://eclipse-tokyo-afterglow.funnypenny1.chatgpt.site/) | This branch · [notes in Japanese](notes/ASTRA_6_3.md) |
+| **Fable 5.2** (Alpha 16): the original, by Claude Fable 5.2 | [Play the original](https://claude.ai/artifact/StXe8pLTTrnpY9w539RQvL) | [`20261212-claude-fable-5.2`](https://github.com/shim0114/eclipse-tokyo/tree/20261212-claude-fable-5.2) |
 
-[Earlier Beta](https://claude.ai/artifact/CyjqtkvLjsEodbUcUfVP6B) · [Alpha videos](docs/demo.html)
+The original was written by Claude following four skills. They are still here, in [`.claude/skills/`](.claude/skills/),
+with the project's rules in [`CLAUDE.md`](CLAUDE.md). Use them as-is, or as a pattern for your own game.
 
-## Build and test
+| Skill | What it does |
+| --- | --- |
+| [`headless-checks`](.claude/skills/headless-checks/SKILL.md) | Checks a change on the built page: stills, measurements, automatic fights |
+| [`add-translations`](.claude/skills/add-translations/SKILL.md) | Adds or changes on-screen text in five languages |
+| [`film-demo-video`](.claude/skills/film-demo-video/SKILL.md) | Films the game into a video with sound: every video on this page |
+| [`release-edition`](.claude/skills/release-edition/SKILL.md) | Build, test, change log, publish |
 
-Open the downloaded [docs/index.html](docs/index.html) in a WebGL-capable browser. To build it from source, use Node.js 22 or newer.
+## ⚔️ Actions
+
+Slash, charged slash, dodge, parry, bullet return, Hazy Flash, ultimate. **A white glint can be parried. Red cannot be
+blocked: move.** Dodge at the last instant and time slows. The story opens with this training.
+
+| Move | Slash | Guard / parry | Dodge | Hazy Flash | Ultimate |
+| --- | --- | --- | --- | --- | --- |
+| WASD | J | K | Space | E | Q |
+
+Touch controls and gamepads work too.
+
+
+## 🗺 Four ways to play
+
+- **Story**: six acts. Shibuya, Akihabara, Asakusa, Tokyo Tower, the Pillar of Heaven, the Sea of Tranquility.
+- **Lunar Tide**: three waves on Tokyo Bay, with the ultimate ready from the start.
+- **Endless**: wave after wave through the wards, until you fall.
+- **1 vs 1**: duel one of five knights. Each has three forms.
+
+
+## 👘 Dress-up
+
+<p align="center">
+  <img src="docs/media/dressup.webp" alt="The character room: outfits, hair, eyes, the blade's light" width="720">
+</p>
+
+Eleven outfits (one of them seasonal), four suit colors, two haircuts, 15 hair colors, 17 eye colors, seven blade
+lights. Turn her round. Touch her, and she answers.
+
+[Download the full video with sound](docs/media/eclipse-tokyo-astra-dressup-1080p.mp4?raw=true) (1080p mp4, 27 s, 19 MB)
+
+## Build
+
+Node 22 or later.
 
 ```sh
-npm ci
-npm run build:min
-npm run check:combat
-node tools/check-action.mjs
-node tools/check-clash.mjs
+npm ci --omit=dev
+npm run build        # dist/index.html, readable
+npm run build:min    # dist/index.html, minified: the file that is published
 ```
 
-The build writes `dist/index.html`. Run `npm run pages` to refresh the tracked copy in `docs/`. Neither build command deploys the hosted game.
+Open the file. It needs no server. `npm run pages` also refreshes the copy in `docs/`; neither command deploys the
+hosted game.
 
-- [src/](src/) contains the characters, animation, combat, environments and effects.
-- [tools/render/](tools/render/) contains optional Linux offscreen rendering checks. [tools/blender/](tools/blender/) contains mesh generation scripts.
-- [tools/i18n/](tools/i18n/) contains the translation sheets. Regenerating them requires Python and `opencc-python-reimplemented`.
+## What is where
+
+| Path | What it is |
+| --- | --- |
+| `src/` | The game: `char/` characters and animation, `game/` combat, modes and sound, `world/` stages, `fx/` effects |
+| `tools/checks/`, `tools/check-*.mjs` | Headless probes: stills, measurements, automatic fights |
+| `tools/film/` | Films the game frame by frame, with its sound |
+| `tools/render/`, `tools/blender/` | Offscreen rendering checks (Linux) and the scripts that generate meshes |
+| `tools/i18n/` | The translation sheets and their build script (Python with `opencc-python-reimplemented`) |
+| `docs/` | The built game (`index.html`) and the videos (`media/`) |
+| `notes/` | Change log and design notes, in Japanese |
+
+The game speaks 日本語, English, 简体中文, 繁體中文 and 한국어. The translations were written by machine.
+
+## Earlier editions
+
+- Fable 5.2 (Alpha 16), the original: [play it](https://claude.ai/artifact/StXe8pLTTrnpY9w539RQvL), or read its
+  [README, source and videos](https://github.com/shim0114/eclipse-tokyo/tree/20261212-claude-fable-5.2).
+- The Beta before it: [play the Beta](https://claude.ai/artifact/CyjqtkvLjsEodbUcUfVP6B).
 
 ## Credits and licence
 
-- [three.js r128](vendor/three.min.js) © three.js authors, MIT.
-- [Bundled fonts and licences](vendor/fonts/) — Chakra Petch, Dela Gothic One, Yuji Boku, Zen Antique and Zen Kaku Gothic New, SIL Open Font License.
-- esbuild, Playwright and Fontsource support development and testing.
+- three.js r128: MIT, © three.js authors (`vendor/three.min.js`).
+- Fonts (SIL Open Font License), all inside the page (`vendor/fonts/`, with their licences): Chakra Petch, Dela Gothic
+  One, Yuji Boku, Zen Antique and Zen Kaku Gothic New.
+- esbuild (build), Playwright and Fontsource (checks and filming).
 
-All rights reserved for the original characters, designs, code and music. No separate licence has been granted for them.
+Characters, designs, code and music in this repository are original to this project. No licence has been chosen for them
+yet: until a `LICENSE` file is added, all rights are reserved.
