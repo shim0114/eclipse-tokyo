@@ -27,11 +27,11 @@
     </a>
 </p>
 
-<p align="center">
-  <a href="https://eclipse-tokyo-afterglow.funnypenny1.chatgpt.site/">
-    <img src="docs/media/main.webp" alt="The ultimate under the eclipse, a duel with Mikage, street fights in Shibuya and Akihabara, the character room" width="800">
-  </a>
-</p>
+
+
+https://github.com/user-attachments/assets/59765435-0771-442a-a654-3ac302dcda2b
+
+
 
 <p align="center">
   <sub>Silent preview. <a href="docs/media/eclipse-tokyo-astra-main-1080p.mp4?raw=true">Download the main video with sound</a> (1080p mp4, 36 s, 47 MB)</sub>
@@ -61,9 +61,11 @@ with the project's rules in [`CLAUDE.md`](CLAUDE.md). Use them as-is, or as a pa
 
 ## ⚔️ Actions
 
-<p align="center">
-  <img src="docs/media/moves.webp" alt="The training: slash, charged slash, dodge, parry, bullet return, Hazy Flash, ultimate" width="720">
-</p>
+
+
+https://github.com/user-attachments/assets/9e8cd15d-9405-4f24-9ecc-aa04b8181d1a
+
+
 
 Slash, charged slash, dodge, parry, bullet return, Hazy Flash, ultimate. **A white glint can be parried. Red cannot be
 blocked: move.** Dodge at the last instant and time slows. The story opens with this training.
@@ -78,9 +80,11 @@ Touch controls and gamepads work too.
 
 ## 🗺 Four ways to play
 
-<p align="center">
-  <img src="docs/media/modes.webp" alt="The story in Shibuya, Lunar Tide on Tokyo Bay, the endless night, a 1 vs 1 duel" width="720">
-</p>
+
+
+https://github.com/user-attachments/assets/0b2a8d07-57b1-44a6-b1a3-9f09c6b96f51
+
+
 
 - **Story**: six acts. Shibuya, Akihabara, Asakusa, Tokyo Tower, the Pillar of Heaven, the Sea of Tranquility.
 - **Lunar Tide**: three waves on Tokyo Bay, with the ultimate ready from the start.
@@ -91,9 +95,11 @@ Touch controls and gamepads work too.
 
 ## 👘 Dress-up
 
-<p align="center">
-  <img src="docs/media/dressup.webp" alt="The character room: outfits, hair, eyes, the blade's light" width="720">
-</p>
+
+
+https://github.com/user-attachments/assets/64e087bc-c396-44bf-b472-4af85faeab21
+
+
 
 Eleven outfits (one of them seasonal), four suit colors, two haircuts, 15 hair colors, 17 eye colors, seven blade
 lights. Turn her round. Touch her, and she answers.
