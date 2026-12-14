@@ -91,7 +91,7 @@ Claude Fable 5.2 で作った初代を、GPT-6.3 Astra でリメイクした版�
   <table>
     <tr>
       <td width="749">
-        <video src="https://github.com/user-attachments/assets/c34277cf-1bd5-4372-9ade-2c6d09c54089"></video>
+        <video src="https://github.com/user-attachments/assets/93999756-ff10-4622-a6bd-07e51a068491"></video>
       </td>
     </tr>
   </table>
