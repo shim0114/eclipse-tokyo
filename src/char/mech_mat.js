@@ -1,4 +1,5 @@
-// Realistic machine rendering: one physically-styled shader for every piece of Lunarian hardware.
+import { strikeGLSL } from '../fx/impact_light.js';
+// Lacquer, glass and metal rendering: one physically-styled shader for every piece of Lunarian hardware.
 // The anime characters keep their cel shading (toon.js); machines get metalness / roughness, Fresnel, reflections of the
 // stage environment (ENV_GLSL), a crisp key-light highlight, rain sheen and procedural surface detail. No outlines.
 //
@@ -44,6 +45,20 @@ export function mechPalette(spec = {}) {
   const A = [], B = [], E = [];
   for (const k in S) {
     const d = Object.assign({}, DEFAULT_PAL[k], spec[k] || {});
+    // Pale titanium and warm gilt pick up the same studio lights in every stage.
+    // Keeping part of the diffuse response makes a gold band read even against black sky.
+    if (k==='GOLD') Object.assign(d,{c:[1,.65,.229],m:.69,r:.255,p1:0});
+    if (d.cls==='PAINT') {
+      d.p2=0; // keep the enamel clear on narrow mirrored ornament
+      d.p1=0; // the shell now has modelled panel edges
+      const lift=Math.max(0,1-Math.max(...d.c)*3.1);
+      d.c=d.c.map((v,i)=>v+lift*[.028,.035,.083][i]);
+      d.r=Math.min(d.r,.285);
+      d.m=Math.max(d.m||0,.295);
+    }
+    if(k==='GUN')Object.assign(d,{c:[.012,.017,.025],m:.58,r:.18,p1:0,p2:0,cls:'METAL'});
+    if(k==='FRAME')Object.assign(d,{c:[.043,.049,.068],m:.52,r:.315,p1:0,p2:0,cls:'METAL'});
+    if(k==='STEEL')Object.assign(d,{c:[.603,.652,.724],m:.83,r:.215,p1:0});
     const i = S[k];
     A[i] = new THREE.Vector4(d.c[0], d.c[1], d.c[2], d.r);
     B[i] = new THREE.Vector4(d.m || 0, CLS[d.cls], d.p1 || 0, d.p2 || 0);
@@ -53,6 +68,38 @@ export function mechPalette(spec = {}) {
   return { uPalA: { value: A }, uPalB: { value: B }, uPalE: { value: E } };
 }
 
+// The stage probe carries the sky and its broad light. Add a narrow strip
+// of silhouetted façades, lit windows and their reflections in the road.
+// These are light masks, tinted by the current stage. Reuse a single map
+// and let the hardware filter rows of windows off in distant crowds.
+let skyline;
+function reflectedWindows(){
+  if(skyline)return skyline;
+  const c=document.createElement('canvas');c.width=1024;c.height=128;
+  const ctx=c.getContext('2d');
+  let seed=8721;
+  const random=()=>((seed=Math.imul(seed,1664525)+1013904223)>>>0)/4294967296;
+  ctx.fillStyle='#000';ctx.fillRect(0,0,1024,128);
+  for(let x=0;x<1024;){
+    const w=7+Math.floor(random()*25),h=9+Math.floor(random()**2*51);
+    ctx.fillStyle='#f00';ctx.fillRect(x,68-h,w,h);
+    ctx.fillStyle='#0f0';
+    for(let y=65;y>69-h;y-=4){
+      if(random()<.27)continue;
+      for(let k=x+2;k<x+w-2;k+=4)if(random()<.53)ctx.fillRect(k,y,2,1);
+    }
+    ctx.fillStyle='#00f';
+    if(random()<.6)ctx.fillRect(x+1,69-h,1,h-4);
+    if(random()<.54)ctx.fillRect(x+2,59,w-4,2);
+    ctx.fillStyle='#008';ctx.fillRect(x+2,74,w-4,1);
+    ctx.fillStyle='#004';ctx.fillRect(x+1,79,2,random()*18);
+    x+=w+1+Math.floor(random()*5);
+  }
+  skyline=new THREE.CanvasTexture(c);
+  skyline.wrapS=THREE.RepeatWrapping;
+  skyline.minFilter=THREE.LinearMipmapLinearFilter;
+  return skyline;
+}
 const MECH_VERT = /* glsl */`
 #include <common>
 #include <skinning_pars_vertex>
@@ -110,7 +157,8 @@ precision highp float;
 uniform vec3 uLightDir, uLightCol, uShadeCol, uRimCol, uRimDir, uRimCol2, uRimDir2, uFogCol, uBladePos, uBladeCol, uGlowC;
 uniform float uTime, uFogDensity, uBladeInt, uDissolve, uCharge, uWet, uDScale;
 uniform vec4 uFlash;
-uniform sampler2D uDetail, uDecal;
+${strikeGLSL}
+uniform sampler2D uDetail, uDecal, uMachineCity;
 varying vec4 vW; varying vec3 vN; varying vec4 vF; varying vec4 vM; varying vec4 vCA; varying vec4 vCB; varying vec4 vP;
 ${NOISE_GLSL}
 ${ENV_GLSL}
@@ -231,7 +279,7 @@ void main(){
     // grime: recesses, around seams and bolts, under everything
     float dirt = smoothstep(0.35, 0.85, dt.g + (1.0 - ao) * 0.6 + seam * 0.5 + boltRing * 0.4) * (0.35 + 0.65 * wear) * pk;
     float streak = smoothstep(0.5, 0.9, vnoise(vec2(vP.z * 46.0 + seed * 9.0, vP.w * 2.3))) * 0.55 * wear * pk;
-    alb *= 1.0 - 0.58 * max(dirt, streak);
+    alb *= 1.0 - 0.135 * max(dirt, streak);
     rough = min(1.0, rough + 0.22 * dirt);
     alb *= 1.0 - 0.75 * seam * pk;
     h -= seam * gw * 1.3 * pk;
@@ -240,9 +288,9 @@ void main(){
   {
     float mk = cls(kind, 1.0);
     float grain = dt.r - 0.5;
-    alb *= mix(1.0, 0.82 + 0.3 * dt.g + grain * 0.2, mk);
-    rough += (dt.g - 0.5) * 0.24 * mk + smoothstep(0.5, 0.9, dt.b) * 0.15 * mk;
-    alb *= 1.0 - 0.45 * smoothstep(0.5, 0.95, dt.a + (1.0 - ao) * 0.7) * mk;
+    alb *= mix(1.0, 0.952 + 0.08 * dt.g + grain * 0.05, mk);
+    rough += (dt.g - 0.5) * 0.089 * mk + smoothstep(0.5, 0.9, dt.b) * 0.05 * mk;
+    alb *= 1.0 - 0.10 * smoothstep(0.5, 0.95, dt.a + (1.0 - ao) * 0.7) * mk;
   }
   // bolts stand proud of paint and metal alike
   {
@@ -289,7 +337,7 @@ void main(){
   {
     float gk = cls(kind, 3.0);
     float pulse = 0.86 + 0.14 * sin(uTime * 5.0 + vP.z * 20.0);
-    float seg = mix(1.0, 0.72 + 0.28 * step(0.18, fract(uv.x / 0.011)), step(hf.x, 40.0) * (1.0 - radial));
+    float seg = .94+.06*smoothstep(-.12,.27,Ng.y);
     emis += vCB.rgb * vM.z * pulse * seg * gk;
     alb = mix(alb, vCB.rgb * 0.12, gk);
   }
@@ -297,12 +345,16 @@ void main(){
   {
     float lk = cls(kind, 4.0);
     float lr = mix(length(uv / max(hf, vec2(1e-4))), rr / max(hf.x, 1e-4), radial);
-    float iris = smoothstep(0.92, 0.8, lr) * (0.35 + 0.65 * smoothstep(0.25, 0.5, lr) * (0.8 + 0.2 * sin(ang * 18.0)));
-    float pupil = exp(-lr * lr * 9.0);
-    float scan = 0.85 + 0.15 * sin(lr * 34.0 - uTime * 3.0);
-    emis += vCB.rgb * vM.z * (iris * 0.3 * scan + pupil * 0.9) * lk;
-    alb = mix(alb, vec3(0.012, 0.012, 0.016), lk);
-    h -= smoothstep(0.86, 0.98, lr) * 0.0015 * lk;
+    // A ball has continuous normals but no planar disc UV. Let refraction slide
+    // the pupil towards the viewer, keeping a dark rim and a thin inner iris.
+    float facing = clamp(dot(Ng,V),0.,1.);
+    lr = mix(lr,sqrt(max(0.,1.-facing*facing)),step(40.,hf.x));
+    float iris = aaBand(abs(lr-.69),.036)+.37*aaBand(abs(lr-.485),.013);
+    float pupil = 1.-smoothstep(.18,.51,lr);
+    float scan = .76+.19*sin(lr*22.0-uTime*2.45);
+    float glow = .074+.323*iris+.71*pupil+.249*scan*smoothstep(.23,.78,lr)*(1.-smoothstep(.69,.89,lr));
+    emis += (vCB.rgb*glow+vec3(.44,.49,.66)*pupil*pupil)*vM.z*lk;
+    alb = mix(alb,vec3(.018,.019,.048),lk);
   }
   // energy cores: slow plasma
   {
@@ -318,7 +370,7 @@ void main(){
     float bead = smoothstep(0.7, 0.95, vnoise(vP.zw * 150.0 + seed * 3.0)) * wet * smoothstep(0.1, 0.7, up);
     float run = smoothstep(0.62, 0.9, vnoise(vec2(vP.z * 85.0, vP.w * 7.0 + uTime * 1.3 + seed * 5.0))) * wet * (1.0 - smoothstep(0.1, 0.7, up));
     h += (bead + run * 0.6) * 0.0009;
-    h += (dt.r - 0.5) * 0.00014 * (1.0 - wet * 0.7) * (0.4 + rough);
+    h += (dt.r - 0.5) * 0.000035 * (1.0 - wet * 0.7) * (0.4 + rough);
   #else
     float bead = 0.0, run = 0.0;
   #endif
@@ -334,7 +386,7 @@ void main(){
     vec3 r1 = cross(dpy, Ng), r2 = cross(Ng, dpx);
     float det = dot(dpx, r1);
     vec3 grad = (hx * r1 + hy * r2) * sign(det);
-    float gl = length(grad), lim = abs(det) * 1.6;
+    float gl = length(grad), lim = abs(det) * .44;
     grad *= min(1.0, lim / max(gl, 1e-9));
     float ad = abs(det);
     if (ad > 1e-12) N = normalize(ad * Ng - grad);
@@ -371,10 +423,142 @@ void main(){
   float bint = uBladeInt / (1.0 + bd2 * 2.4);
   col += uBladeCol * bint * (dcol * max(dot(N, Lb), 0.0) + specGGX(N, V, Lb, max(a, 0.05), F0, nv) * 1.3);
   // ---- emissive, wind-up flush, dissolve rim
-  col += emis;
-  col += uGlowC * uCharge * (0.42 + 0.3 * sin(uTime * 40.0)) * (0.45 + 0.55 * (1.0 - nv));
-  if (uDissolve > 0.0) col += (uGlowC * 2.6 + vec3(0.9, 0.6, 1.2)) * smoothstep(uDissolve + 0.07, uDissolve, dn);
-  col = mix(col, uFlash.rgb, uFlash.a);
+  // A wide reflected softbox and a narrow, offset pearl stripe travel across
+  // the silhouette as it turns. Use the base surface for uninterrupted highlights.
+  vec3 rc=reflect(-V,Ng);
+  float band=dot(rc,vec3(.24,.961,.14));
+  float wrap=smoothstep(-.047,.126,dot(Ng,uLightDir));
+  float lacquer=paintLike+.76*metalLike;
+  float pearl=1.-smoothstep(.057,.104,abs(band-.43));
+  float thread=1.-smoothstep(.011,.059,abs(band-.627));
+  float rim=1.-smoothstep(.072,.46,nv);
+  vec3 silk=mix(vec3(.342,.35,.646),vec3(.891,.883,1.071),wrap);
+  vec3 tint=mix(vec3(.495,.666,1.),vec3(1.,.727,.893),smoothstep(-.55,.66,rc.x));
+  vec3 coat=alb*silk*(.72+.28*ao);
+  float gilt=smoothstep(.13,.56,alb.r-alb.b)*metalLike;
+  coat+=alb*metalLike*mix(.135,.348,smoothstep(-.27,.33,band));
+  col=mix(col,coat,.19+.214*lacquer+.055*metalLike);
+  vec3 raised=col*.824+.091*sqrt(max(col,vec3(.0)));
+  col=mix(col,raised,lacquer);
+  col+=vec3(.024,.026,.063)*(.45+.55*hemi)+rim*tint*(.042+.136*lacquer);
+  col+=mix(tint,vec3(1.,.825,.498),gilt)*(.076*pearl+.119*thread)*lacquer*(1.4-rough);
+  float glass=cls(kind,4.)+cls(kind,9.);
+  float glint=smoothstep(.952,.992,dot(rc,normalize(vec3(-.42,.67,.56))));
+  col+=glass*(tint*(.118*rim+.22*thread)+vec3(1.3,1.22,1.13)*glint);
+  // The windscreen reflects a broad overhead sky and two softbox edges.
+  // It stays dark even while the pilot light is pulsing.
+  float scanner=step(102.5,vF.w);
+  float cover=step(100.5,vF.w)*(1.-step(101.5,vF.w))+scanner;
+  float edgeLight=step(101.5,vF.w);
+  float glazed=step(99.5,vF.w);
+  float sweep=dot(rc,normalize(vec3(.33,.84,-.26)));
+  float skyGlass=smoothstep(.14,.78,rc.y);
+  float hard=(1.-smoothstep(.012,.024,abs(sweep-.364)))*.68;
+  float soft=(1.-smoothstep(.07,.285,abs(sweep-.52)))*.42;
+  float sideLight=pow(abs(dot(rc,normalize(vec3(.73,.18,.645)))),12.);
+  vec3 mirror=mix(vec3(.013,.019,.039),vec3(.124,.17,.24),skyGlass);
+  mirror+=tint*((hard+.73*soft)*.31+sideLight*.124+pow(1.-max(0.,nv),3.)*.266);
+  mirror+=vec3(.156,.193,.231)*smoothstep(.936,.993,dot(rc,normalize(vec3(-.16,.82,.51))));
+  col=mix(col,mirror,.93*cover+.07*scanner);
+  col+=glazed*paintLike*tint*(.12*soft+.094*hard+.074*sideLight);
+  // Anisotropic machining follows the local axis of each drawn shell.
+  // The underlying varnish is smooth, so the lights still travel around
+  // the shoulders continuously when the fine grain becomes sub-pixel.
+  float satin=cls(kind,1.)*(1.-cover);
+  float polished=max(satin,cls(kind,0.));
+  float silver=smoothstep(.11,.54,alb.g);
+  float edge=pow(1.-nv,3.);
+  float sheen=polished*(.61+.23*silver)+.405*cover;
+  float mask=so*sheen;
+  vec3 conductor=mix(vec3(.72,.819,.96),vec3(1.,.73,.351),gilt);
+  float streakD=dot(rc,vec3(.328,.941,.085));
+  float strip=aaBand(abs(streakD-.472),.016)+.28*aaBand(abs(streakD-.556),.051);
+  float satinLine=0.;
+  #ifndef MECH_LOW
+    // Note that vP is in bind space, so the grain turns with the metal.
+    vec2 brush=vP.zw*vec2(2.5,146.)*uDScale;
+    float grainWeight=1.-smoothstep(.22,1.4,fwidth(brush.y));
+    satinLine=(vnoise(brush)-.5)*grainWeight*(.22+.78*satin);
+    vec3 incident=normalize(rc+vW.xyz*.017);
+    vec2 cityUV=vec2(atan(incident.z,incident.x+.00001)*.15915494+.5,incident.y*.91+.469);
+    vec3 lit=texture2D(uMachineCity,cityUV,.25+rough*1.62).rgb;
+    vec3 cityColor=mix(uRimCol,uRimCol2,smoothstep(-.91,.91,incident.x));
+    float cityFade=(1.-smoothstep(.29,.524,abs(incident.y)))*(1.-.27*silver);
+    col*=1.-lit.r*cityFade*mask*.46;
+    col+=(cityColor*lit.b*.78+uLightCol*lit.g*.69)*mask*cityFade;
+  #endif
+  // Broad sky glints on a cooler grazing edge and a dark reflected strip
+  // beneath. The coloured optical strip is emitted separately below.
+  float darkBand=1.-smoothstep(.035,.201,abs(streakD+.093));
+  float topLight=smoothstep(.066,.58,rc.y)*(1.-smoothstep(.67,.991,rc.y));
+  float broad=1.-smoothstep(.04,.232,abs(streakD-.531));
+  col*=1.-mask*(.26*darkBand+.11*(1.-hemi));
+  col+=conductor*mask*(.109*topLight+.30*edge+(.28*strip+.104*broad)*(1.+satinLine*.84));
+  col*=1.+satinLine*mask*(.11+.24*topLight);
+  col+=envS*(.11+.22*edge)*mask;
+  // Bevelled pressings. The bright leading edge and dark return travel
+  // together over the limit normals, like a long luminaire on black glass.
+  // Filter the narrow strip before it falls below one pixel at combat range.
+  float pressed=step(109.5,vF.z)*so*(1.-silver*.59);
+  float ceiling=dot(rc,vec3(-.331,.892,.305));
+  float darkReturn=1.-smoothstep(.016,.17,abs(ceiling-.32));
+  float trim=aaBand(abs(ceiling-.52),.016);
+  float trace=aaBand(abs(ceiling-.58),.065);
+  float bounce=pow(max(0.,dot(rc,vec3(.768,.458,.444))),23.);
+  col*=1.-pressed*(.14+.276*darkReturn+.29*(1.-hemi));
+  float opening=smoothstep(-.41,.36,rc.x+.32*rc.z);
+  col+=pressed*(vec3(.743,.918,1.038)*((.54*trim+.185*trace)*(.21+.79*opening)+.10*edge)
+               +vec3(1.,.58,.291)*bounce*.44);
+  vec3 underGlass=col;
+  col+=emis;
+  float energize=uCharge*(.58+.26*sin(uTime*16.));
+  col+=uGlowC*energize*(.39+.41*(1.-nv))*mix(1.,.12,glazed);
+  // Slim emitter, with an asymmetric falloff across the lower return.
+  float tip=smoothstep(0.,.082,min(vF.x,1.-vF.x));
+  float hotspot=1.-smoothstep(.086,.26,abs(vF.y-.515));
+  float field=pow(clamp(vF.y*2.,0.,1.),2.15)*(1.-smoothstep(.54,.98,vF.y));
+  float pulse=exp(-47.*pow(abs(vF.x-.5-.46*sin(uTime*1.67)),2.));
+  vec3 led=mix(emis,uGlowC*1.33,.38);
+  vec3 tube=vec3(.025,.032,.055)+tip*(led*(.365*field+.70*hotspot)+.245*vec3(1.,.94,.93)*hotspot);
+  tube+=tip*led*(.24*pulse+energize)*field;
+  // Continuous face scanner. A subpixel white filament remains inside
+  // the coloured glass as the face turns away from the viewer.
+  if(scanner>.5){
+    float dist=abs(vF.y-.5);
+    float taper=smoothstep(0.,.086,min(vF.x,1.-vF.x));
+    float core=aaBand(dist,.067*taper);
+    float halo=exp(-dist*8.7)*taper*(1.-smoothstep(.32,.50,dist));
+    vec3 sensor=vCB.rgb*(.85+.15*vM.z);
+    tube=underGlass+sensor*(.89*halo+.64*core)+vec3(.83,.931,1.13)*core*core;
+  }
+  col=mix(col,tube,edgeLight);
+  if(vF.w>103.5&&vF.w<106.5){
+    // Internal return off a dichroic screen. The optical pattern has parallax
+    // and a second, displaced reflection under the clear coat.
+    bool seal=vF.w>105.5;
+    vec2 q=vF.xy*vec2(8.9,7.1)+vec2(.0,.044);
+    float line=q.y-.4*abs(q.x);
+    float aperture=1.-smoothstep(.24,1.23,length(q));
+    vec2 z=q+rc.xy*.095;
+    float ray=exp(-abs(z.y-.28*z.x-.021*sin(8.*z.x+uTime*1.73))*9.);
+    float eye=vnoise(z*3.3+vec2(.25*uTime,0.))*.62+.22*sin(z.x*6.-z.y*9.+.63*uTime);
+    float slit=exp(-51.*abs(line+.20));
+    float blade=exp(-abs(line+.18)*8.);
+    float scanline=(.42+.58*exp(-abs(q.x-.31*sin(uTime*1.87))*4.));
+    float glaze=seal?.34+max(0.,eye)*.44:vF.w<104.5?aperture*(.125+eye*.46+.31*ray)+.029:slit*.65+blade*.21;
+    vec3 glassColor=vCB.rgb*glaze*(.83+energize+.28*scanline);
+    col=glassColor+mirror*(.41+.21*edge)+vec3(.062,.034,.079)*edge;
+    col+=vec3(.98,.914,1.)*(pow(max(0.,dot(rc,normalize(vec3(-.37,.57,.81)))),49.)*.598+.52*hard+.07*soft);
+    if(vF.w>104.5&&!seal)col+=vec3(1.,.99,.91)*slit*scanline*.43;
+  }
+  if (uDissolve > 0.0) col += (uGlowC * 2.6 + vec3(0.9, 0.6, 1.2)) * (1.0 - smoothstep(uDissolve, uDissolve + 0.07, dn));
+  col+=impactReflection(vW.xyz,N,V,.92)*(.31+.55*F0+.3*dcol);
+  // Hit confirmation on the armour: carry white along the silhouette and
+  // across the lit panels. Leave black glass, recesses and signal lights legible.
+  if (uFlash.a>0. && min(min(uFlash.r,uFlash.g),uFlash.b)>.99) {
+    float crest=.24+.47*rim+.19*max(0.,dot(N,vec3(.36,.77,.515)));
+    col+=uFlash.a*(vec3(.68,.74,1.)*crest+.28*col);
+  } else col = mix(col, uFlash.rgb, uFlash.a);
   float fog = 1.0 - exp(-uFogDensity * length(cameraPosition - vW.xyz));
   gl_FragColor = vec4(mix(col, uFogCol, fog), 1.0);
 }
@@ -399,6 +583,7 @@ export function makeMechSet(opt = {}) {
   for (const k in GU) u[k] = GU[k];
   Object.assign(u, mechPalette(opt.palette));
   u.uDetail = { value: mechDetailTex() }; u.uDecal = { value: mechDecalAtlas() };
+  if(!low)u.uMachineCity={value:reflectedWindows()};
   u.uWet = uWet;
   u.uGlowC = { value: new THREE.Vector3(...(opt.glow || [1, 0.4, 0.2])) };
   u.uFlash = { value: new THREE.Vector4(1, 1, 1, 0) };

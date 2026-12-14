@@ -1,6 +1,7 @@
 // Monument-scale details for the four new duels. Each scene has a primary
 // landmark, a middle ground and a close architectural edge. Static pieces are
 // merged; motion is confined to a handful of owned meshes and light uniforms.
+import {districtGLSL,emptyDistrict} from './district_probe.js';
 import { Batch, KU, KIT_GLSL, registerMat, stdMaterial } from './realkit.js';
 import { texConcrete, texStoneSlab, texSteel } from './realtex.js';
 import { sword, waterMaterial } from './duel_combat_landmarks.js';
@@ -54,10 +55,24 @@ function panelMesh(kit,material,points,name='crystal-panel'){
  item.geo.deleteAttribute('normal');item.geo.computeVertexNormals();return item.mesh;
 }
 function crystalMaterial(tint=0x8bcecc,opacity=.3){
- return registerMat(new THREE.ShaderMaterial({uniforms:{...KU,uCrystalTint:{value:new THREE.Color(tint)},uAlpha:{value:opacity}},transparent:true,depthWrite:false,side:THREE.DoubleSide,extensions:{derivatives:true},
+ return registerMat(new THREE.ShaderMaterial({uniforms:{...KU,tDistrict:emptyDistrict(),uCrystalTint:{value:new THREE.Color(tint)},uAlpha:{value:opacity}},transparent:true,depthWrite:false,side:THREE.DoubleSide,extensions:{derivatives:true},
  vertexShader:'varying vec3 vW,vN;varying vec2 vUv;void main(){vec4 w=modelMatrix*vec4(position,1.0);vW=w.xyz;vN=normalize(mat3(modelMatrix)*normal);vUv=uv;gl_Position=projectionMatrix*viewMatrix*w;}',
- fragmentShader:`precision highp float;varying vec3 vW,vN;varying vec2 vUv;uniform vec3 uCrystalTint;uniform float uAlpha;${KIT_GLSL}
- void main(){vec3 V=normalize(cameraPosition-vW),N=normalize(vN);float f=pow(max(0.,1.-abs(dot(N,V))),3.);float edge=1.-smoothstep(.002,.018,min(min(vUv.x,1.-vUv.x),min(vUv.y,1.-vUv.y)));float striae=.5+.5*sin(vW.y*.12+vW.x*.25+vW.z*.17);vec3 c=mix(uCrystalTint,kitSky(reflect(-V,N)),.54)+vec3(.15,.18,.18)*f;c+=edge*vec3(.12,.21,.2);c*=.91+striae*.09;gl_FragColor=vec4(kitFog(c,vW),clamp(uAlpha+f*.45+edge*.22,.0,.79));}`
+ fragmentShader:`precision highp float;varying vec3 vW,vN;varying vec2 vUv;uniform vec3 uCrystalTint;uniform float uAlpha;${KIT_GLSL}${districtGLSL}
+ void main(){
+   vec3 V=normalize(cameraPosition-vW),N=normalize(vN);
+   float f=pow(max(0.,1.-abs(dot(N,V))),3.);
+   vec2 border=min(vUv,1.-vUv),aa=min(fwidth(vUv),vec2(.09));
+   vec2 mask=1.-smoothstep(.003-.49*aa,.01+.49*aa,border);
+   float edge=max(mask.x,mask.y);
+   vec3 ray=reflect(-V,N);
+   float striae=.5+.5*sin(vW.y*.22+vW.x*.31+vW.z*.16);
+   vec3 scene=districtReflection(vW,ray,.095);
+   vec3 c=mix(.62*uCrystalTint,kitSky(ray),.46)+vec3(.15,.18,.18)*f;
+   c+=scene*(.59+.36*f);
+   c+=edge*(vec3(.19,.3,.33)+scene*.21);
+   c*=.81+striae*.19;
+   gl_FragColor=vec4(kitFog(c,vW),clamp(uAlpha+f*.45+edge*.22,.0,.84));
+ }`
  }));
 }
 function flameLamp(kit,x,y,z,scale=1,col=0xe7a467){
@@ -73,7 +88,7 @@ function fractureDebris(b,x,y,z,scale,opt,seed=0){
  for(let i=0;i<p.count;i++){const xx=p.getX(i),yy=p.getY(i),zz=p.getZ(i),f=.83+.18*Math.sin(xx*13+yy*9+zz*17+seed);p.setXYZ(i,xx*f,yy*f*.63,zz*f*.82);}g.computeVertexNormals();g.translate(x,y,z);b.geo(g,opt);g.dispose();
 }
 
-export function enrichGlassCity(kit){
+export function enrichGlassCity(kit,offices){
  const b=kit.batch('v6-city-stone',{det:texConcrete(),detN:.43,detA:.4}),m=kit.batch('v6-city-titanium',{det:texSteel(),detN:.2,detA:.3});
  const g=crystalMaterial(0x7bd0c3,.38),dark=S(0x344d54,.46,.035),pale=S(0x9fb4b6,.55,.03),trim=M(0x879d9f,.26),light={col:0xa9d8d0,emis:.68,rough:.22};
  const opal=crystalMaterial(0xbac8ba,.72);
@@ -153,10 +168,9 @@ export function enrichGlassCity(kit){
    for(let u=-4;u<=4;u+=.26)m.box(side*19.92,.10,z+u,.38,.10,.045,trim);
   }
   for(let z=-25;z<24;z+=3.2){bevel(b,side*24.7,.7,z,2.2,1.4,.45,.08,pale);m.box(side*24.7,1.45,z,2.25,.04,.47,trim);}
-  for(let i=0;i<17;i++){const z=-24+i*3.4,mix=i%3;m.box(side*32.0,9.9,z,.22,.10,2.7,{col:0x90bfc0,emis:.3,metal:.3});}
  }
  // Ground-storey structural and window detail on the older towers.
- for(const [x,z,w,d,h]of [[-42,24,15,17,38],[43,9,16,20,45],[-21,58,16,18,52],[23,64,14,20,64]]){
+ for(const [x,z,w,d,h] of offices){
   for(let y=10;y<h-2;y+=13.4)for(const side of [-1,1]){
    const f=z+side*(d/2+.18);for(let k of [-2,2]){const xx=x+k*w*.17; m.tube([xx-w*.083,y,f],[xx+w*.083,y+6.4,f],.085,.085,6,trim);}
   }

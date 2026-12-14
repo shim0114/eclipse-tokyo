@@ -127,14 +127,18 @@ export class Animator {
     if (this.cur) {
       this.time += dt * this.speed;
       if (!this.cur.loop && this.time >= this.cur.dur) { this.time = this.cur.dur; this.done = true; }
-      sampleClip(this.cur, this.time, this.tmp);
+      this.sample(dt);
       if (this.blendT < this.blendDur) {
         this.blendT += dt;
-        let u = Math.min(1, this.blendT / this.blendDur); u = u * u * (3 - 2 * u);
-        for (let i = 0; i < POSE_N; i++) this.pose[i] = this.from[i] + (this.tmp[i] - this.from[i]) * u;
+        this.mixPose(Math.min(1, this.blendT / this.blendDur));
       } else this.pose.set(this.tmp);
     }
     this.apply(this.pose);
+  }
+  sample() { sampleClip(this.cur, this.time, this.tmp); }
+  mixPose(t) {
+    const u = t * t * (3 - 2 * t);
+    for (let i = 0; i < POSE_N; i++) this.pose[i] = this.from[i] + (this.tmp[i] - this.from[i]) * u;
   }
   // write pose to bones
   apply(P) {
@@ -178,6 +182,9 @@ export class Animator {
       const z = _v4.crossVectors(b, e);
       _m1.makeBasis(b, e, z);
       const qh = _q1.setFromRotationMatrix(_m1).multiply(o.handBasisInv);
+      // During a paired animation, align the grip before solving the
+      // support hand, so both palms travel with the blade.
+      this.edgeConstraint?.(LR.e, qh);
       LR.e.quaternion.copy(LR.qLower).invert().multiply(qh);
     }
     // ---- left arm ----
@@ -225,7 +232,7 @@ export class Animator {
       const qf = _q1.setFromEuler(_e).premultiply(qRoot);
       rig.solveLimb(sd === 'l' ? 'legL' : 'legR', tf, pk, qf);
     }
-    applyCutinGrip(o, typeof this.name === 'string' && this.name.startsWith('cutin'));
+    applyCutinGrip(o, this.name, lg, this.blendDur ? this.blendT / this.blendDur : 1);
     o.group.updateMatrixWorld(true);
   }
 }

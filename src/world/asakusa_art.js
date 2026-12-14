@@ -59,7 +59,7 @@ const CELLS = {
     SP.lantern(d, 168, 120, 22, lan); finish(d);
   },
 };
-const painters = () => [
+export const asakusaStalls = () => [
   CELLS.mural(1, 'sun'), CELLS.stall(2, 'fans'), CELLS.shutter(3, '月兎堂'), CELLS.lattice(4, '甘味'),
   CELLS.mural(5, 'wave'), CELLS.shutter(6, '煎餅 玉兎', '#7a8088'), CELLS.eatery(7, '天ぷら', '天'), CELLS.mural(8, 'seal'),
   CELLS.stall(9, 'sweets'), CELLS.mural(10, 'kanji', '#7f8a94', '祭'), CELLS.shutter(11, '扇子 かぐや', '#96928a'), CELLS.lattice(12, 'そば', '#243a2a'),
@@ -67,7 +67,7 @@ const painters = () => [
   CELLS.eatery(17, '酒処', '酒'), CELLS.mural(18, 'wave'), CELLS.shutter(19, '提灯 月光堂', '#7a8088'), CELLS.stall(20, 'sweets'),
   CELLS.mural(21, 'sun'), CELLS.lattice(22, '茶', '#3a2a50'), CELLS.shutter(23, '刀剣 朧月', '#8c8a84'), CELLS.mural(24, 'kanji', '#7f8a94', '月'),
 ];
-registerShops('asakusa', { cw: CW, ch: CH, painters: painters() });
+registerShops('asakusa', { cw: CW, ch: CH, painters: asakusaStalls() });
 
 const K = (text, o = {}) => Object.assign({ text, kanban: true }, o);
 registerVocab('asakusa', {

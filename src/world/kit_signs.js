@@ -4,13 +4,12 @@
 //   painters lightbox signs, tenant directories, billboards, shopfront pieces, the imperial crest
 import { mkCanvas, TQ, noiseCanvas } from './realtex.js';
 
-// System faces only: web fonts arrive in unicode slices, and a sign set half in one face and half in the fallback looks wrong.
-export const F_GOTHIC = '"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic","YuGothic","Meiryo","Noto Sans CJK JP","Noto Sans JP",sans-serif';
-export const F_MINCHO = '"Hiragino Mincho ProN","Yu Mincho","YuMincho","Noto Serif CJK JP","Noto Serif JP",serif';
+// The standalone Japanese subsets are preloaded before painting the signs.
+export const F_GOTHIC = '"Zen Kaku Gothic New","Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic","YuGothic","Meiryo","Noto Sans CJK JP","Noto Sans JP",sans-serif';
+export const F_MINCHO = '"Zen Antique","Hiragino Mincho ProN","Yu Mincho","YuMincho","Noto Serif CJK JP","Noto Serif JP",serif';
 export const F_LATIN = '"Chakra Petch","Arial Narrow","Helvetica Neue",Arial,sans-serif';
-// the brush face is used only when every glyph of the string is already there
-try { if (document.fonts && document.fonts.load) { document.fonts.load('400 40px "Yuji Boku"', '月雷門提灯浅草屋酒茶菓子祭江戸'); document.fonts.load('400 40px "Zen Antique"', '月面帝政封鎖天ノ柱'); } } catch (e) { /* optional */ }
-export function brushFont(text) { try { if (document.fonts.check('400 40px "Yuji Boku"', text)) return '"Yuji Boku",' + F_MINCHO; } catch (e) { /* fall through */ } return F_MINCHO; }
+// Legacy sign painters use this API. All their captions now use the sans-serif family.
+export function brushFont() { return F_GOTHIC; }
 
 const grey = (v) => { const n = Math.max(0, Math.min(255, Math.round(v * 255))); return `rgb(${n},${n},${n})`; };
 const ROT = 'ー―-–—〜~…（）()「」『』【】＝=';

@@ -1,3 +1,4 @@
+import { RubyCut, rubyGlass, rubyCaustic } from '../fx/ruby.js';
 // The look of the four new duel locations: light, reflection, atmosphere.
 // The architecture is built elsewhere (duel_otherworlds.js, duel_scenery.js, duel_landmarks.js); this pass gives each place its
 // lighting design. Rules kept from the combat contract:
@@ -100,17 +101,6 @@ function emissive(kit, geometry, fragmentBody, extra = {}, o = {}, o2 = {}) {
   return { mesh, u };
 }
 
-// a faceted crystal: a hexagonal prism with a pointed crown, leaning out of the ground
-function crystalGeometry(r, h, lean, yaw, x, y, z, tip = 0.35) {
-  const g = new THREE.CylinderGeometry(r * 0.82, r, h, 6, 1, false);
-  g.translate(0, h / 2, 0);
-  const crown = new THREE.ConeGeometry(r * 0.82, h * tip, 6, 1, false);
-  crown.translate(0, h + h * tip / 2, 0);
-  const merged = mergeGeometries([g, crown]); g.dispose(); crown.dispose();
-  const m = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(lean, yaw, lean * 0.4, 'YXZ'));
-  m.setPosition(x, y, z); merged.applyMatrix4(m);
-  return merged.toNonIndexed();
-}
 function mergeGeometries(list) {
   let count = 0; for (const g of list) count += (g.index ? g.index.count : g.attributes.position.count);
   const pos = new Float32Array(count * 3), nor = new Float32Array(count * 3), uv = new Float32Array(count * 2); let o = 0;
@@ -128,7 +118,6 @@ function mergeGeometries(list) {
   out.setAttribute('position', new THREE.BufferAttribute(pos, 3)); out.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); out.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   return out;
 }
-function flatNormals(g) { g.computeVertexNormals(); return g; }
 
 // a point given in a combat landmark's own frame (duel_combat_landmarks.js), for each of the eight
 function atLandmarks(kit, local, fn) {
@@ -159,34 +148,32 @@ function purgatory(kit, st) {
   for (let i = 0; i < 4; i++) { const a = i * TAU / 4 + 0.4; kit.light(Math.sin(a) * 20.5, 0.6, Math.cos(a) * 20.5, 0xff7a2a, 55, 16, { key: 2, bake: false }); }
   for (let i = 0; i < 16; i++) { const a = i * TAU / 16; kit.glow([Math.sin(a) * 21, 0.2, Math.cos(a) * 21], 0xc84a18, 2.0, 0, 2); }
 
-  // crimson crystal: great clusters beyond the moat, lit from inside
   // crimson crystal breaking out of the molten moat between the furnaces, lit from inside
-  const geos = [], spots = [];
+  const gems=new RubyCut(),spots=[],refractions=[];
+  const crystalGeometry=(r,h,lean,yaw,x,y,z,tip)=>
+    gems.add({radius:r,height:h*(1+tip),peak:tip/(1+tip),x,y,z,yaw,lean});
   for (let i = 0; i < 8; i++) { const a = (i + 0.63) * TAU / 8, r = 22.6 + (i % 2) * 1.3; spots.push([Math.sin(a) * r, Math.cos(a) * r, i % 3 === 0 ? 0.78 : 0.58]); }
   // and a little crimson crystal breaking out at the foot of each grave of swords
-  atLandmarks(kit, [1.0, -0.6, 1.1], (p, g) => { for (let i = 0; i < 3; i++) geos.push(crystalGeometry(kit.rnd(0.22, 0.4), kit.rnd(1.2, 2.6), kit.rnd(0.2, 0.6), g.rotation.y + kit.rnd(-1.2, 1.2), p.x + kit.rnd(-0.7, 0.7), p.y, p.z + kit.rnd(-0.7, 0.7), 0.35)); });
+  atLandmarks(kit, [1.0, -0.6, 1.1], (p, g) => { for (let i = 0; i < 3; i++) crystalGeometry(kit.rnd(0.22, 0.4), kit.rnd(1.2, 2.6), kit.rnd(0.2, 0.6), g.rotation.y + kit.rnd(-1.2, 1.2), p.x + kit.rnd(-0.7, 0.7), p.y, p.z + kit.rnd(-0.7, 0.7), 0.35); });
   for (const [x, z, s] of spots) {
     const k = 3 + Math.floor(kit.rnd(3)), out = Math.atan2(x, z);
     for (let i = 0; i < k + 2; i++) {
       const h = s * kit.rnd(i === 0 ? 9 : 3.5, i === 0 ? 14 : 8), r = s * kit.rnd(0.7, 1.6);
       const lean = (i ? kit.rnd(0.15, 0.55) : kit.rnd(0.05, 0.2));
-      geos.push(crystalGeometry(r, h, lean, out + kit.rnd(-0.9, 0.9), x + kit.rnd(-2.2, 2.2) * s, -1.0, z + kit.rnd(-2.2, 2.2) * s, kit.rnd(0.25, 0.42)));
+      crystalGeometry(r, h, lean, out + kit.rnd(-0.9, 0.9), x + kit.rnd(-2.2, 2.2) * s, -1.0, z + kit.rnd(-2.2, 2.2) * s, kit.rnd(0.25, 0.42));
     }
     kit.glow([x, 5 * s, z], 0xd83a74, 3.2 * s, 0, 3);
+    const pool=new THREE.PlaneGeometry(11*s,12*s);
+    pool.rotateX(-Math.PI/2);pool.rotateY(out);pool.translate(x,.024,z);
+    refractions.push(pool);
   }
   for (let i = 0; i < 3; i++) { const [x, z] = spots[i * 3]; kit.light(x * 0.9, 4, z * 0.9, 0xff3f78, 55, 20, { key: 2, bake: false }); }
-  const crystals = mergeGeometries(geos); geos.forEach((g) => g.dispose()); flatNormals(crystals);
-  const crystal = emissive(kit, crystals, /* glsl */`
-    vec3 N = normalize(vN), Vd = normalize(cameraPosition - vW); float f = 1.0 - abs(dot(N, Vd));
-    float facet = 0.55 + 0.45 * abs(dot(N, normalize(vec3(0.3, 0.8, -0.4))));
-    float inner = pow(1.0 - f, 2.0);
-    float vein = smoothstep(0.62, 0.9, bn(vW.xy * 0.35 + vW.zy * 0.21 + uTime * 0.04));
-    float pulse = 0.85 + 0.15 * sin(uTime * 1.1 + vW.y * 0.4);
-    vec3 deep = vec3(0.32, 0.015, 0.09), glow = vec3(1.9, 0.22, 0.62), hotc = vec3(2.6, 1.1, 1.4);
-    vec3 col = mix(deep, glow, inner * 0.55 + vein * 0.5) * facet * pulse * uGlow;
-    col += hotc * pow(f, 4.0) * 0.9 * uGlow;
-    col += kitSky(reflect(-Vd, N)) * 0.25;
-    gl_FragColor = vec4(kitFog(col, vW), 1.0);`, { uGlow: { value: 1 } }, {}, { uniforms: 'uniform float uGlow;' });
+  const crystal = new THREE.Mesh(gems.geometry(),rubyGlass());
+  crystal.name='purgatory-rubies';crystal.renderOrder=-2;kit.root.add(crystal);
+  const groundLight=new THREE.Mesh(mergeGeometries(refractions),rubyCaustic());
+  groundLight.name='refraction-on-obsidian';groundLight.renderOrder=-3;
+  groundLight.layers.set(1);kit.root.add(groundLight);
+  for (const pool of refractions)pool.dispose();
 
   // embers rising off the moat, ash drifting through the light, and a few crystal motes near the fighters
   const embers = particles(kit, { count: 900, r0: 17, r1: 34, y0: -0.3, y1: 16, mode: 0, rise: 1.1, sway: 0.9, size: 0.07, col: [2.4, 0.9, 0.2], col2: [2.6, 1.6, 0.5] });
@@ -200,7 +187,7 @@ function purgatory(kit, st) {
   atLandmarks(kit, [-0.2, 2.9, 0.4], (p) => kit.glow([p.x, p.y, p.z], 0xff8a3a, 1.5, 0, 2));
   st.rims = { key: [1.04, 0.86, 0.82], rim: [1.2, 0.32, 0.52], rim2: [1.05, 0.55, 0.22], shade: [0.55, 0.45, 0.62] };
   return {
-    update(dt, t, phase) { lava.u.uHeat.value = 1 + 0.18 * phase + 0.06 * Math.sin(t * 0.9); crystal.u.uGlow.value = 1 + 0.2 * phase; embers.u.uGain.value = 1 + 0.35 * phase; },
+    update(dt, t, phase) { lava.u.uHeat.value = 1 + 0.18 * phase + 0.06 * Math.sin(t * 0.9); crystal.material.uniforms.uGlow.value = 1 + 0.12 * phase; embers.u.uGain.value = 1 + 0.35 * phase; },
   };
 }
 
@@ -221,6 +208,8 @@ function glass(kit, st) {
   for (let i = 0; i < 14; i++) {
     const a = (i + 0.5) * TAU / 14 + kit.rnd(-0.12, 0.12), r = kit.rnd(34, 62), x = Math.sin(a) * r, z = Math.cos(a) * r;
     const h = kit.rnd(18, 58), w = kit.rnd(2.5, 5.5), yaw = kit.rnd(TAU);
+    // Leave the river and its diagonal sightlines free of broad prisms.
+    if (Math.abs(z)<r*.15 || Math.abs(Math.cos(2*a))<.42) continue;
     if (kit.approach && z < -20 && Math.abs(x) < 20) continue;      // (none stands in the gate)
     const g = new THREE.CylinderGeometry(w * 0.55, w, h, 4, 1, true); g.rotateY(yaw); g.translate(x, h / 2 - 1, z); prisms.push(g);
     (st.spires = st.spires || []).push({ x, z, top: h - 1, w: w * 0.55, yaw });

@@ -753,7 +753,7 @@ export function buildStage1(G) {
   const rim = [1.0, 0.35, 0.8];
   const stg = assembleStage(kit, {
     name: 'stage1', arena: 23, painter, sky, facades: B, facadeOpts: { shop, shopEmis: 2.3, roomEmis: 1.7, film: 0.25 }, signs,
-    ground: { water: 0.53, wear: 0.5, lmGain: 1.0, paint2: 0xc9a227, outside: 0x3c3c40, streak: [1.45, 1.6] },
+    ground: { water: 0.53, wear: 0.5, lmGain: 1.0, paint2: 0xc9a227, outside: 0x3c3c40, streak: [1.28, 1.42] },
     onQuality: (q, name) => rig.setQuality(name),
     toon: (U) => {
       U.uLightDir.value.set(-0.35, 0.72, 0.6).normalize(); U.uLightCol.value.setRGB(0.93, 0.92, 0.97); U.uShadeCol.value.setRGB(0.56, 0.54, 0.82); U.uSkinShade.value.setRGB(0.93, 0.78, 0.86);

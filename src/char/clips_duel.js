@@ -1,7 +1,9 @@
 // Dedicated adult duel poses. These are added only to the new opponents;
 // Mikage keeps the exact original clip dictionary. Windups stay readable and
 // the actual cut is a short snap between a planted preparation and follow-through.
+import { astralSteps } from './astral_steps.js';
 import { compileClip } from './anim.js';
+import { choreograph, refineStrike } from './duel_strikes.js';
 
 // The left hand off the hilt. It cannot be written lg:0: makePose (anim.js) reads a channel whose value is falsy as "not
 // given" and takes the stance's own value instead — two hands, on SCARLET and POWER. Every key here that meant "the left
@@ -11,8 +13,25 @@ import { compileClip } from './anim.js';
 const FREE=1e-6;
 const WATER={
  hip:[0,-.065,0],hipR:[4,-14,1],spine:[1,5,0],chest:[1,9,0],neck:[-2,3,0],head:[-3,4,0],
- rh:[-.15,-.10,.25],rb:[.08,.12,.99],rp:[-.7,-.5,-.3],lh:[.19,-.16,.03],lp:[.7,-.6,-.2],lhr:[12,0,-16],
- lf:[.07,.115,.19],lfr:[0,3,0],lk:[.05,0,1],rf:[-.09,.115,-.17],rfr:[6,-16,0],rk:[-.18,0,1],
+ rh:[-.15,-.10,.25],rb:[.08,.12,.99],rp:[-.7,-.5,-.3],lh:[.242,-.124,.108],lp:[.79,-.53,-.42],lhr:[0,-16,11],
+ lf:[.07,.115,.19],lfr:[0,3,0],lk:[.05,0,1],rf:[-.09,.115,-.17],rfr:[0,-16,0],rk:[-.18,0,1],
+};
+// The loose guard after releasing the armour. Stand over the back leg,
+// with the point up outside the face and the free hand resting on the belt.
+// Only the upper body breathes. Gathering to thrust is a separate pose.
+const SALUTE={
+ ...WATER,
+ hip:[-.022,-.014,-.011],hipR:[-2,-21,3],spine:[0,5,-4],chest:[0,3,-2],neck:[1,6,1],head:[-2,7,2],
+ rh:[-.253,.066,.233],rb:[-.066,.996,.072],rp:[-.32,-.92,-.33],re:[-.35,-.14,.88],
+ lh:[.175,-.12,.067],lp:[.885,-.15,-.47],lhr:[-16,-18,22],
+ lf:[.061,.115,.122],lfr:[0,7,0],lk:[.12,0,1],rf:[-.081,.115,-.097],rfr:[0,-21,0],rk:[-.30,0,1],
+};
+const CURRENT={
+ ...WATER,
+ hip:[-.012,-.036,.009],hipR:[1,-29,-2],spine:[-2,7,2],chest:[-2,7,2],neck:[1,7,-1],head:[-3,8,0],
+ rh:[-.188,.034,.36],rb:[.30,.25,.92],rp:[-.9,-.37,-.19],re:[-.53,-.82,-.27],
+ lh:[.355,.016,-.136],lp:[.73,.11,-.66],lhr:[-6,0,21],
+ lf:[.084,.115,.165],lfr:[0,4,0],rf:[-.085,.115,-.163],rfr:[0,-12,0],
 };
 const SCARLET={
  hip:[0,-.085,0],hipR:[6,-23,0],spine:[2,7,0],chest:[2,12,0],neck:[-3,5,0],head:[-3,7,0],
@@ -46,37 +65,20 @@ const guardLoop=(dur,base,pose,breathe)=>({dur,loop:true,base,keys:[{t:0,...pose
 
 const defs={
  waterReady:{dur:2.8,loop:true,base:WATER,keys:[{t:0},{t:1.4,hip:[0,-.07,0],rh:[-.15,-.105,.25],head:[-2,6,0]}]},
+ waterLightReady:{dur:3.6,loop:true,base:SALUTE,keys:[
+  {t:0},{t:1.8,rh:[-.251,.071,.234],rb:[-.064,.997,.069],head:[-1.3,6.5,2]},
+ ]},
+ waterLightWind:{dur:.92,loop:true,base:CURRENT,keys:[
+  {t:0,hip:[-.015,-.065,-.025],hipR:[2,-32,-3],rh:[-.197,.056,.212],rb:[.335,.256,.91],lh:[.326,.12,-.067]},
+  {t:.46,hip:[-.008,-.084,-.04],hipR:[3,-34,-2],rh:[-.2,.073,.197],rb:[.36,.237,.91],lh:[.364,.135,-.08]},
+ ]},
  waterWind:{dur:1.5,loop:true,base:WATER,keys:[{t:0,rh:[-.16,-.03,.12],rb:[.04,.19,.98],chest:[2,-7,-1]},{t:.75,rh:[-.165,-.04,.10],chest:[2,-9,-1]}]},
- waterSide:{dur:.7,base:WATER,keys:[{t:0,hipR:[3,-18,-3],rh:[-.21,-.12,.14],rb:[-.36,.05,.93]},{t:.32,hip:[-.035,-.11,.02],hipR:[5,-25,-5],lf:[.14,.13,.14],rf:[-.12,.115,-.20]},{t:.7}]},
- waterSheath:{dur:1.2,loop:true,base:WATER,keys:[{t:0,hip:[0,-.15,0],hipR:[9,-35,0],chest:[5,-14,0],rh:[-.04,-.16,.06],rb:[.76,-.10,-.64],lh:[.20,-.19,.04],lf:[.08,.115,.23],rf:[-.12,.115,-.25]},{t:.6,hip:[0,-.16,0],rh:[-.045,-.165,.06],head:[-6,16,0]}]},
- waterThrust:{dur:.40,base:WATER,keys:[
-  {t:0,rh:[-.16,-.03,.12],rb:[.04,.19,.98],chest:[2,-7,-1]},
-  {t:.045,ease:'out',hip:[0,-.105,-.015],chest:[3,-20,0],rh:[-.17,.02,.04],rb:[.04,.03,1]},
-  {t:.11,ease:'lin',hip:[0,-.16,.15],hipR:[14,7,0],chest:[11,14,0],head:[-11,-12,0],rh:[-.08,.025,.54],rb:[.02,.46,.89],lh:[.24,-.17,-.09],lf:[.07,.115,.43],rf:[-.10,.16,-.36],rfr:[38,-12,0]},
-  {t:.18,ease:'out',hip:[0,-.17,.16],chest:[12,17,0],rh:[-.07,.02,.55],rb:[.02,.48,.88],lf:[.07,.115,.43],rf:[-.10,.16,-.36]},
-  {t:.40,ease:'io'},
- ]},
- waterCut:{dur:.38,base:WATER,keys:[
-  {t:0,rh:[-.27,-.04,.14],rb:[-.70,.14,.70],chest:[2,-18,0]},
-  {t:.055,ease:'out',hipR:[5,-30,0],rh:[-.29,.02,.10],rb:[-.86,.1,.50]},
-  {t:.11,ease:'lin',hip:[0,-.13,.10],hipR:[7,18,0],chest:[3,32,-3],head:[-5,-24,0],rh:[.19,-.025,.40],rb:[.89,-.08,.45],lh:[.20,-.18,-.06],lf:[.08,.115,.32],rf:[-.11,.13,-.25]},
-  {t:.18,ease:'out',hipR:[7,24,0],chest:[3,38,-3],rh:[.24,-.08,.32],rb:[.96,-.13,.22]},
-  {t:.38,ease:'io'},
- ]},
- waterReturn:{dur:.38,base:WATER,keys:[
-  {t:0,rh:[.24,-.08,.32],rb:[.96,-.13,.22],hipR:[7,24,0],chest:[3,38,-3]},
-  {t:.055,ease:'out',rh:[.24,.02,.31],rb:[.91,.14,.39]},
-  {t:.11,ease:'lin',hip:[0,-.12,.08],hipR:[5,-29,0],chest:[2,-34,3],head:[-4,28,0],rh:[-.31,.02,.33],rb:[-.94,.08,.33],lh:[.23,-.18,.07],lf:[.08,.115,.28],rf:[-.10,.12,-.21]},
-  {t:.18,ease:'out',chest:[2,-39,3],rh:[-.36,-.04,.22],rb:[-.98,-.04,.15]},
-  {t:.38,ease:'io'},
- ]},
- waterIai:{dur:.52,base:WATER,keys:[
-  {t:0,hip:[0,-.16,0],hipR:[9,-35,0],chest:[5,-14,0],rh:[-.04,-.16,.06],rb:[.76,-.10,-.64],lh:[.20,-.19,.04]},
-  {t:.065,ease:'out',hip:[0,-.19,-.025],chest:[7,-25,0],rh:[-.08,-.14,.03]},
-  {t:.13,ease:'lin',hip:[0,-.19,.17],hipR:[9,22,0],chest:[6,36,-4],head:[-6,-29,0],rh:[-.34,-.015,.38],rb:[-.90,.02,.44],lh:[.19,-.20,.02],lf:[.07,.115,.44],rf:[-.10,.16,-.39],rfr:[40,-16,0]},
-  {t:.25,ease:'out',hip:[0,-.18,.15],chest:[5,41,-3],rh:[-.38,-.05,.29],rb:[-.98,-.05,.17],lf:[.07,.115,.44],rf:[-.10,.15,-.37]},
-  {t:.52,ease:'io'},
- ]},
+ waterSide:{dur:.7,base:WATER,keys:[{t:0,hipR:[3,-18,-3],rh:[-.21,-.12,.14],rb:[-.36,.05,.93]},{t:.32,hip:[-.035,-.11,.02],hipR:[5,-25,-5],lf:[.09,.115,.17],rf:[-.10,.115,-.19]},{t:.7}]},
+ waterSheath:{dur:1.2,loop:true,base:WATER,keys:[{t:0,hip:[0,-.15,0],hipR:[9,-35,0],chest:[5,-14,0],rh:[-.04,-.16,.06],rb:[.76,-.10,-.64],lh:[.231,-.151,.122],lf:[.08,.115,.23],rf:[-.12,.115,-.25]},{t:.6,hip:[0,-.16,0],rh:[-.045,-.165,.06],head:[-6,16,0]}]},
+ waterThrust:{dur:.40,base:WATER},
+ waterCut:{dur:.38,base:WATER,wind:{rh:[-.27,-.04,.14],rb:[-.70,.14,.70]},end:{t:.18,rh:[.24,-.08,.32],rb:[.96,-.13,.22]}},
+ waterReturn:{dur:.38,base:WATER,wind:{rh:[.24,-.08,.32],rb:[.96,-.13,.22]},end:{t:.18,rh:[-.36,-.04,.22],rb:[-.98,-.04,.15]}},
+ waterIai:{dur:.52,base:WATER,wind:{rh:[-.04,-.16,.06],rb:[.76,-.10,-.64]},end:{t:.25,rh:[-.38,-.05,.29],rb:[-.98,-.05,.17]}},
  scarletReady:{dur:2.6,loop:true,base:SCARLET,keys:[{t:0},{t:1.3,hip:[0,-.09,0],chest:[2,13,0],rh:[-.11,-.045,.24]}]},
  // (Tsubaki off the floor, sowing it: drawn up to her full length, the sword high behind her shoulder, her free hand open
  // toward the ground, her eyes on it)
@@ -85,65 +87,27 @@ const defs={
   {t:.9,hip:[0,-.01,0],hipR:[-5,-14,0],spine:[-5,5,0],chest:[-8,8,0],neck:[4,3,0],head:[9,6,0],rh:[-.27,.37,-.02],rb:[-.30,.84,-.45],lg:FREE,lh:[.31,-.08,.28],lf:[.09,.31,.15],lfr:[24,3,0],rf:[-.10,.18,-.14],rfr:[38,-12,0]},
  ]},
  scarletWind:{dur:1.6,loop:true,base:SCARLET,keys:[{t:0,rh:[-.13,.25,.07],rb:[-.38,.63,-.68],chest:[-1,-17,0],hipR:[6,-32,0]},{t:.8,rh:[-.13,.26,.06],chest:[-2,-19,0]}]},
- scarletCut:{dur:.50,base:SCARLET,keys:[
-  {t:0,rh:[-.13,.25,.07],rb:[-.38,.63,-.68],chest:[-1,-17,0],hipR:[6,-32,0]},
-  {t:.08,ease:'out',hip:[0,-.12,-.025],rh:[-.15,.29,-.01],rb:[-.45,.55,-.70]},
-  {t:.15,ease:'lin',hip:[0,-.18,.13],hipR:[14,16,0],chest:[15,28,-3],head:[-12,-21,0],rh:[.10,-.13,.40],rb:[.66,-.38,.65],lf:[.08,.115,.43],rf:[-.14,.15,-.36],rfr:[33,-24,0]},
-  {t:.24,ease:'out',hipR:[15,22,0],chest:[16,34,-3],rh:[.19,-.20,.30],rb:[.84,-.43,.33]},
-  {t:.50,ease:'io'},
- ]},
- scarletReturn:{dur:.48,base:SCARLET,keys:[
-  {t:0,rh:[.19,-.20,.30],rb:[.84,-.43,.33],hipR:[15,22,0],chest:[16,34,-3]},
-  {t:.08,ease:'out',rh:[.23,-.08,.26],rb:[.94,.10,.33],chest:[7,38,0]},
-  {t:.15,ease:'lin',hip:[0,-.15,.12],hipR:[9,-23,0],chest:[4,-32,4],head:[-5,23,0],rh:[-.30,.08,.37],rb:[-.85,.34,.40],lf:[.08,.115,.38],rf:[-.14,.13,-.28]},
-  {t:.23,ease:'out',chest:[3,-38,4],rh:[-.34,.15,.24],rb:[-.88,.43,.20]},
-  {t:.48,ease:'io'},
- ]},
- scarletThrust:{dur:.48,base:SCARLET,keys:[
-  {t:0,chest:[3,-20,0],rh:[-.17,.10,.07],rb:[.09,.12,.99]},
-  {t:.075,ease:'out',hip:[0,-.13,-.05],hipR:[10,-37,0],rh:[-.18,.08,.01],rb:[.04,.03,1]},
-  {t:.15,ease:'lin',hip:[0,-.19,.18],hipR:[16,8,0],chest:[12,16,0],head:[-10,-12,0],rh:[-.05,.02,.49],rb:[.02,.51,.86],lf:[.08,.115,.47],rf:[-.14,.17,-.40],rfr:[40,-25,0]},
-  {t:.25,ease:'out',rh:[-.04,.015,.51],hip:[0,-.20,.19]},
-  {t:.48,ease:'io'},
- ]},
- scarletBreak:{dur:.60,base:SCARLET,keys:[
-  {t:0,rh:[-.13,.25,.07],rb:[-.38,.63,-.68],chest:[-1,-17,0]},
-  {t:.12,ease:'out',hip:[0,-.07,-.05],chest:[-15,-7,0],rh:[-.06,.47,-.03],rb:[0,.34,-.94],head:[7,7,0]},
-  {t:.22,ease:'in',hip:[0,-.25,.16],hipR:[25,8,0],chest:[24,12,0],head:[-24,-7,0],rh:[.01,-.20,.42],rb:[.05,.55,.83],lf:[.08,.115,.44],rf:[-.14,.16,-.39],rfr:[42,-25,0]},
-  {t:.34,ease:'out',hip:[0,-.26,.17],chest:[26,13,0],rh:[.02,-.24,.40],rb:[.05,.58,.81]},
-  {t:.60,ease:'io'},
- ]},
+ scarletCut:{dur:.50,base:SCARLET,wind:{rh:[-.13,.25,.07],rb:[-.38,.63,-.68]},end:{t:.24,rh:[.19,-.20,.30],rb:[.84,-.43,.33]}},
+ scarletReturn:{dur:.48,base:SCARLET,wind:{rh:[.19,-.20,.30],rb:[.84,-.43,.33]},end:{t:.23,rh:[-.34,.15,.24],rb:[-.88,.43,.20]}},
+ scarletThrust:{dur:.48,base:SCARLET,wind:{rh:[-.17,.10,.07],rb:[.09,.12,.99]},end:{t:.25,rh:[-.04,.015,.51],rb:[.02,.51,.86]}},
+ scarletBreak:{dur:.60,base:SCARLET,wind:{rh:[-.13,.25,.07],rb:[-.38,.63,-.68]},end:{t:.34,rh:[.02,-.24,.40],rb:[.05,.58,.81]}},
  powerReady:{dur:2.5,loop:true,base:POWER,keys:[{t:0,...POWER_REST},{t:1.25,...POWER_REST,hip:[0,-.076,0],rh:[-.20,-.265,.09]}]},
  powerWind:{dur:1.4,loop:true,base:POWER,keys:[{t:0,hip:[0,-.13,-.02],hipR:[8,-31,0],chest:[-2,-17,0],rh:[-.14,.28,.01],rb:[-.35,.33,-.88]},{t:.7,chest:[-3,-20,0],rh:[-.14,.29,-.005]}]},
- powerCleave:{dur:.52,base:POWER,keys:[
-  {t:0,chest:[-2,-17,0],rh:[-.14,.28,.01],rb:[-.35,.33,-.88]},
-  {t:.075,ease:'out',hip:[0,-.16,-.04],hipR:[14,-40,0],chest:[3,-28,-5],rh:[-.25,.14,-.06],rb:[-.90,.18,-.38]},
-  {t:.14,ease:'lin',hip:[0,-.23,.18],hipR:[18,32,0],chest:[18,42,-5],head:[-18,-30,0],rh:[.18,-.13,.41],rb:[.89,-.19,.41],lf:[.10,.115,.51],rf:[-.16,.16,-.43],rfr:[42,-28,0]},
-  {t:.25,ease:'out',hip:[0,-.24,.18],chest:[18,48,-4],rh:[.27,-.22,.28],rb:[.96,-.27,.08]},
-  {t:.52,ease:'io'},
- ]},
- powerBack:{dur:.50,base:POWER,keys:[
-  {t:0,hip:[0,-.24,.18],chest:[18,48,-4],rh:[.27,-.22,.28],rb:[.96,-.27,.08]},
-  {t:.075,ease:'out',chest:[8,40,0],rh:[.29,-.02,.22],rb:[.96,.19,.17]},
-  {t:.14,ease:'lin',hip:[0,-.20,.12],hipR:[12,-31,0],chest:[6,-42,5],head:[-7,32,0],rh:[-.33,.03,.36],rb:[-.95,.14,.27],lf:[.10,.115,.40],rf:[-.17,.14,-.31]},
-  {t:.24,ease:'out',chest:[5,-47,5],rh:[-.37,.08,.22],rb:[-.98,.18,.02]},
-  {t:.50,ease:'io'},
- ]},
- powerOverhead:{dur:.64,base:POWER,keys:[
-  {t:0,chest:[-2,-17,0],rh:[-.14,.28,.01],rb:[-.35,.33,-.88]},
-  {t:.12,ease:'out',hip:[0,-.05,-.05],hipR:[-12,0,0],chest:[-22,0,0],head:[12,0,0],rh:[-.04,.48,-.04],rb:[0,.28,-.96]},
-  {t:.20,ease:'in',hip:[0,-.31,.19],hipR:[30,9,0],chest:[28,15,0],head:[-29,-10,0],rh:[.02,-.23,.45],rb:[.04,.70,.71],lf:[.10,.115,.50],rf:[-.17,.18,-.45],rfr:[47,-25,0]},
-  {t:.36,ease:'out',hip:[0,-.32,.20],chest:[29,16,0],rh:[.03,-.28,.41],rb:[.04,.73,.68]},
-  {t:.64,ease:'io'},
- ]},
+ powerCleave:{dur:.52,base:POWER,wind:{rh:[-.14,.28,.01],rb:[-.35,.33,-.88]},end:{t:.25,rh:[.27,-.22,.28],rb:[.96,-.27,.08]}},
+ powerBack:{dur:.50,base:POWER,wind:{rh:[.27,-.22,.28],rb:[.96,-.27,.08]},end:{t:.24,rh:[-.37,.08,.22],rb:[-.98,.18,.02]}},
+ powerOverhead:{dur:.64,base:POWER,wind:{rh:[-.14,.28,.01],rb:[-.35,.33,-.88]},end:{t:.36,rh:[.03,-.28,.41],rb:[.04,.73,.68]}},
  powerSlam:{dur:.85,base:POWER,keys:[
-  {t:0,hip:[0,-.24,.02],chest:[13,-9,0],rh:[-.14,.10,.05],rb:[-.15,.40,-.90]},
-  {t:.10,ease:'out',hip:[0,-.30,0],hipR:[22,-8,0],chest:[13,-9,0],rh:[-.11,.05,.08]},
-  {t:.19,ease:'out',root:[0,.85,0],hip:[0,-.03,-.06],hipR:[-18,0,0],chest:[-24,0,0],head:[14,0,0],rh:[-.04,.49,-.07],rb:[0,.20,-.98],lf:[.11,.53,.13],rf:[-.11,.46,-.27],lfr:[35,5,0],rfr:[55,-5,0]},
-  {t:.28,ease:'in',root:[0,.55,0],hip:[0,-.06,0],chest:[-8,0,0],rh:[-.02,.45,.13],rb:[0,.80,-.60],lf:[.11,.42,.24],rf:[-.12,.35,-.29]},
-  {t:.34,ease:'in',root:[0,0,0],hip:[0,-.36,.19],hipR:[33,6,0],chest:[30,10,0],head:[-30,-7,0],rh:[.025,-.26,.44],rb:[.03,.78,.62],lf:[.11,.115,.48],rf:[-.17,.21,-.43],rfr:[58,-24,0]},
-  {t:.53,ease:'out',hip:[0,-.36,.19],hipR:[33,6,0],chest:[30,10,0],rh:[.03,-.28,.42],rb:[.03,.80,.60]},
-  {t:.85,ease:'io'},
+  {t:0,hip:[-.02,-.20,-.05],hipR:[13,-17,0],chest:[8,-9,3],head:[-12,14,0],rh:[-.16,.17,.11],rb:[-.34,.44,-.83]},
+  {t:.057,hip:[-.026,-.263,-.06],hipR:[17,-16,0],chest:[9,-6,3],head:[-14,13,0],rh:[-.15,.21,.106],rb:[-.29,.401,-.87]},
+  {t:.119,root:[0,.32,0],hip:[0,-.079,-.058],hipR:[-5,-7,0],chest:[-11,-4,1],head:[12,8,0],rh:[-.096,.381,.072],rb:[-.207,.421,-.88],lf:[.093,.305,.18],rf:[-.095,.212,-.25],lfr:[19,5,0],rfr:[35,-7,0]},
+  {t:.185,root:[0,.63,0],hip:[0,-.038,-.039],hipR:[-12,-5,0],chest:[-16,-3,0],head:[21,5,0],rh:[-.064,.468,.04],rb:[-.127,.445,-.88],lf:[.091,.407,.12],rf:[-.09,.298,-.209],lfr:[27,5,0],rfr:[48,-5,0]},
+  {t:.234,root:[0,.59,0],hip:[0,-.039,-.01],hipR:[-5,0,0],chest:[-10,-2,0],head:[16,4,0],rh:[-.045,.446,.176],rb:[-.046,.833,-.55],lf:[.091,.373,.17],rf:[-.09,.26,-.241],lfr:[17,4,0],rfr:[45,-9,0]},
+  {t:.286,root:[0,.338,0],hip:[.01,-.102,.064],hipR:[9,5,0],chest:[3,1,-3],head:[-4,-5,0],rh:[-.062,.312,.354],rb:[-.108,.964,.235],lf:[.091,.206,.351],rf:[-.095,.228,-.323],lfr:[-9,3,0],rfr:[36,-9,0]},
+  {t:.34,hip:[.022,-.268,.146],hipR:[22,6,-1],chest:[19,3,-3],head:[-26,-10,0],neck:[-11,-5,0],rh:[-.055,-.067,.387],rb:[-.167,.46,.87],lf:[.093,.115,.48],rf:[-.095,.191,-.38],rfr:[44,-10,0]},
+  {t:.386,hip:[.027,-.31,.178],hipR:[25,8,-1],chest:[21,4,-3],head:[-26,-11,0],neck:[-11,-6,0],rh:[-.035,-.121,.345],rb:[-.174,.483,.86],lf:[.093,.115,.48],rf:[-.095,.191,-.38],rfr:[43,-10,0]},
+  {t:.493,hip:[.019,-.257,.14],hipR:[21,6,0],chest:[17,3,-2],head:[-21,-10,0],neck:[-11,-5,0],rh:[-.05,-.13,.307],rb:[-.144,.451,.88],lf:[.093,.115,.48],rf:[-.095,.166,-.313],rfr:[28,-11,0]},
+  {t:.65,hip:[.006,-.168,.067],hipR:[14,-13,0],chest:[8,8,0],head:[-12,4,0],rh:[-.136,-.168,.243],rb:[.197,.077,.974],lf:[.093,.189,.361],rf:[-.095,.115,-.26],lfr:[13,3,0]},
+  {t:.85},
  ]},
 
  waterMirrorCall:{dur:1.13,base:WATER,keys:[
@@ -307,50 +271,10 @@ const defs={
   {t:.88,root:[0,.10,0]},
   {t:1},
  ]},
- astralReady:{dur:2.8,loop:true,base:ASTRAL,keys:[{t:0},{t:1.4,root:[0,.13,0],lh:[.24,.02,.15],head:[-1,4,0]}]},
- astralWind:{dur:1.4,loop:true,base:ASTRAL,keys:[{t:0,rh:[-.22,.16,.06],rb:[-.60,.42,-.68],chest:[-3,-10,0]},{t:.7,rh:[-.23,.18,.05],head:[-3,7,0]}]},
- astralCut:{dur:.47,base:ASTRAL,keys:[
-  {t:0,rh:[-.22,.16,.06],rb:[-.60,.42,-.68],chest:[-3,-10,0]},
-  {t:.14,ease:'lin',root:[0,.10,0],hip:[0,-.07,.08],hipR:[4,12,0],chest:[5,24,-2],rh:[.18,-.04,.38],rb:[.92,-.11,.36],lh:[.23,.03,.13],lf:[.065,.20,.29],rf:[-.075,.20,-.25]},
-  {t:.24,ease:'out',chest:[4,29,-2],rh:[.25,-.12,.27],rb:[.97,-.20,.14]},
-  {t:.47,ease:'io'},
- ]},
- astralReturn:{dur:.45,base:ASTRAL,keys:[
-  {t:0,chest:[4,29,-2],rh:[.25,-.12,.27],rb:[.97,-.20,.14]},
-  {t:.14,ease:'lin',hip:[0,-.07,.06],hipR:[3,-18,0],chest:[2,-25,3],rh:[-.28,.05,.34],rb:[-.91,.24,.33],lf:[.065,.20,.24],rf:[-.075,.20,-.19]},
-  {t:.24,ease:'out',chest:[2,-31,3],rh:[-.34,.10,.23],rb:[-.97,.23,.09]},
-  {t:.45,ease:'io'},
- ]},
- astralThrust:{dur:.53,base:ASTRAL,keys:[
-  {t:0,rh:[-.18,.12,.05],rb:[.05,.12,.99],chest:[1,-16,0]},
-  {t:.14,ease:'lin',root:[0,.10,0],hip:[0,-.10,.13],hipR:[10,5,0],chest:[8,13,0],rh:[-.05,.04,.51],rb:[.02,.49,.87],head:[-8,-10,0],lf:[.065,.20,.38],rf:[-.075,.23,-.32]},
-  {t:.27,ease:'out',rh:[-.04,.03,.53],hip:[0,-.11,.14]},
-  {t:.53,ease:'io'},
- ]},
- astralWings:{dur:.98,base:ASTRAL,keys:[
-  {t:0,root:[0,.12,0],rh:[-.30,.02,.09],rb:[-.72,-.61,.33],lh:[.30,.02,.09],lhr:[0,0,-45]},
-  {t:.28,ease:'out',root:[0,.34,0],chest:[-8,0,0],head:[4,0,0],rh:[-.46,.16,.02],rb:[-.90,-.37,.12],lh:[.46,.16,.02],lhr:[0,0,-82],lf:[.065,.44,.10],rf:[-.075,.43,-.10]},
-  {t:.61,root:[0,.34,0],chest:[-7,0,0],rh:[-.43,.20,.06],rb:[-.84,-.48,.25],lh:[.43,.20,.06],lf:[.065,.44,.10],rf:[-.075,.43,-.10]},
-  {t:.78,ease:'in',root:[0,.29,0],chest:[5,0,0],head:[-6,0,0],rh:[-.17,.10,.28],rb:[-.72,-.34,.60],lh:[.17,.10,.28],lf:[.065,.39,.10],rf:[-.075,.38,-.10]},
-  {t:.94,ease:'out',root:[0,.32,0],chest:[-6,0,0],head:[0,0,0],rh:[-.46,.04,.13],rb:[-.88,-.45,.12],lh:[.46,.04,.13],lf:[.065,.42,.10],rf:[-.075,.41,-.10]},
-  {t:.98},
- ]},
- astralTimeHold:{dur:2.3,loop:true,base:ASTRAL,keys:[
-  {t:0,lh:[.24,.23,.22],lhr:[0,0,-85],rh:[-.25,-.06,.12],rb:[-.64,-.59,.49],head:[-3,0,0]},
-  {t:1.15,root:[0,.18,0],lh:[.26,.27,.23],lhr:[0,0,-90],chest:[-5,0,0],head:[-2,0,0],lf:[.065,.28,.10],rf:[-.075,.27,-.10]},
- ]},
- astralRelease:{dur:.68,base:ASTRAL,keys:[
-  {t:0,lh:[.26,.27,.23],lhr:[0,0,-90],rh:[-.25,-.06,.12],rb:[-.64,-.59,.49]},
-  {t:.26,ease:'in',root:[0,.18,0],chest:[5,-8,0],lh:[.17,.05,.38],lhr:[0,0,-20],rh:[-.28,-.02,.17],lf:[.065,.28,.10],rf:[-.075,.27,-.10]},
-  {t:.44,ease:'out',lh:[.14,-.04,.39],head:[-6,7,0]},
-  {t:.68,ease:'io'},
- ]},
- astralWorldPart:{dur:.86,base:ASTRAL,keys:[
-  {t:0,lh:[.14,.14,.30],rh:[-.14,.14,.30],rb:[-.39,.82,.41],chest:[-5,0,0]},
-  {t:.30,ease:'out',root:[0,.25,0],lh:[.40,.17,.22],rh:[-.40,.17,.22],rb:[-.90,-.25,.35],chest:[-8,0,0],head:[2,0,0],lf:[.065,.35,.10],rf:[-.075,.34,-.10]},
-  {t:.51,ease:'out',lh:[.44,.13,.18],rh:[-.44,.13,.18],rb:[-.92,-.28,.27]},
-  {t:.86,ease:'io'},
- ]},
+ ...astralSteps(ASTRAL),
+ astralCut:{dur:.47,base:ASTRAL,wind:{rh:[-.22,.16,.06],rb:[-.60,.42,-.68]},end:{t:.24,rh:[.25,-.12,.27],rb:[.97,-.20,.14]}},
+ astralReturn:{dur:.45,base:ASTRAL,wind:{rh:[.25,-.12,.27],rb:[.97,-.20,.14]},end:{t:.24,rh:[-.34,.10,.23],rb:[-.97,.23,.09]}},
+ astralThrust:{dur:.53,base:ASTRAL,wind:{rh:[-.18,.12,.05],rb:[.05,.12,.99]},end:{t:.27,rh:[-.04,.03,.53],rb:[.02,.49,.87]}},
 };
 
 export function duelClips(){
@@ -364,6 +288,6 @@ export function duelClips(){
   for(const key of ['lfr','rfr'])if(p[key])out[key]=[p[key][0],Math.max(-12,Math.min(12,p[key][1])),p[key][2]];
   return out;
  };
- for(const [name,def]of Object.entries(defs))clips[name]=compileClip({...def,name,base:align(def.base),keys:def.keys.map(align)});
+ for(const [name,def]of Object.entries(defs))clips[name]=refineStrike(compileClip({...def,name,base:align(def.base),keys:choreograph(name,def).map(align)}));
  return clips;
 }

@@ -1,3 +1,5 @@
+import { ensembleNotes } from './string_score.js';
+import { playSection } from './ensemble.js';
 // The sequencer: plays one compiled song through its own sub-mix (so two songs can cross-fade), one 16th step at a time,
 // scheduled ahead of the audio clock. Layers follow the fight's intensity; boss themes change movement with the boss's phase.
 import { SONGS, compile, bassNote, arpNote, padNotes } from './audio_songs.js';
@@ -20,6 +22,7 @@ export class Player {
     this.pump = c.createGain(); this.pump.connect(this.out);
     this.layers = []; this.monos = []; this.live = []; this.strip = {}; this.tracks = {}; this.kit = Object.assign({}, KIT, S.kit || {});
     this.on = false; this.I = 2; this.phase = 0; this.wantPh = 0; this.cents = 0;
+    this.heat = 0; this.section = this._track({g:1,rev:.22},true);
     if (S.pad) this.padT = this._track(Object.assign({ g: 1, rev: 0.3 }, S.pad, { g: 1 }), true);
     if (S.bass) this.bass = this._voice(Object.assign({ lv: 0 }, S.bass), true);
     if (S.arp) this.arp = this._voice(S.arp, false);
@@ -107,6 +110,8 @@ export class Player {
       if (this.padT && sec.pd !== 0) { const src = padChord(A, t, padNotes(c, (S.pad.lo || 57) + tr), c.len * sd, S.pad, this.padT); if (this.cents) for (const x of src) if (x.detune) x.detune.value = this.cents; for (const x of src) this.live.push(x); }
     }
     const c = this.ch; if (!c) return;
+    if (A.ensemble) ensembleNotes(this.id,this.phase,bar,s,c,sec,sd,tr,S,this.heat,
+      (...note) => playSection(this,tt,...note));
     const dp = sec.dr && sec.dr[bar]; if (dp) for (const k in dp) { const x = dp[k][s]; if (x !== '.') this._drum(k, x, tt); }
     const bp = sec.bs && sec.bs[bar];
     if (bp && this.bass) { const x = bp[s]; if (x !== '.' && x !== '-') { let n = 1; while (s + n < 16 && bp[s + n] === '-') n++; this._note(this.bass, tt, bassNote(x, c, 33 + (S.bass.lo || 0)) + tr, n * sd * (n > 1 ? 0.95 : 0.8), s % 4 === 0 ? 1 : 0.85); } }

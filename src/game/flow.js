@@ -1,80 +1,62 @@
+import {zanshinSequence,endZanshin} from './zanshin.js';
 // Game flow: stages, waves, cinematics, ultimate sequence, results. Scripted with generator coroutines.
 import { GU } from '../char/toon.js';
-import { buildStage1 } from '../world/stage1.js';
-import { buildStage2 } from '../world/stage2.js';
-import { buildAkiba } from '../world/stage_akiba.js';
-import { buildAsakusa } from '../world/stage_asakusa.js';
-import { buildTower } from '../world/stage_tower.js';
+import { moonBay } from '../world/moon_bay.js';
 import { HibanaBoss } from './boss_hibana.js';
 import { HozukiBoss } from './boss_hozuki.js';
 import { YataBoss } from './boss_yata.js';
 import { endlessWave, WAVES, runWave } from './waves.js';
 import { TankBoss } from './boss_tank.js';
 import { RivalBoss } from './boss_rival.js';
+import { EmperorBoss } from './boss_emperor.js';
+import { EMPEROR } from './duel_roster.js';
+import { establishShot, establishSide } from './duel_establish.js';
+import { arriveInWard, storyFlight, SEA_REVEAL } from './story_flights.js';
+import { imperialSea } from '../world/imperial_sea.js';
 import { FACE } from '../char/face_tex.js';
 import { showPanel, $ } from './hud.js';
 import { tutorial } from './tutorial.js';
-import { ultimatePortraitCamera, ULT_PORTRAIT } from './portrait_pose.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
-const _a = V(), _b = V(), _c = V(), _d = V(), _ciCam = new THREE.PerspectiveCamera();
+const _a = V(), _b = V(), _c = V();
 const ease = (t) => t * t * (3 - 2 * t);
 const lerp = (a, b, t) => a + (b - a) * t;
 const L3 = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
 
-const PROLOGUE = [
-  '西暦二一九九年。月面帝政〈ルナリア〉は軌道エレベーター〈天ノ柱〉を制圧し、東京を封鎖した。',
-  '柱の足元は「城下町」と呼ばれ、近衛剣聖ミカゲとその配下が治めている。機兵が路地を巡り、ネオンだけが昔のまま灯る。',
-  '——その夜。月から堕ちてきた一振りの光が、封鎖線を斬り裂いた。城代ミカゲの妹、元・第二皇女カグヤである。',
-];
-const EPILOGUE = [
-  '夜明け前。城下の関所は三つとも開き、提灯とネオンのあいだに、人の足音が戻りはじめた。',
-  '電脳街では銃姫が再戦の点数表を書き直し、提灯街では鬼姫が祝いの樽を開け、紅ノ塔の灯は静かに消えた。',
-  '——〈天ノ柱〉の天頂、帝の玉座まで、あと一太刀。月を斬る旅は、まだ終わらない。',
-];
+// Cache slot 6 belongs to Lunar Tide (the skirmish at the bay). Story
+// chapter 6 uses its own stage, even when switching directly from the bay.
+const SEA_STAGE = 7;
 
 // The three wards between Shibuya and the pillar (false = act 1 leads straight to the pillar; kept as a development switch).
 export const DISTRICTS_READY = true;
-// Arrival shot of a ward: hold on its landmark with a slow drift, then come down behind her.
-// a = { pos, tgt, fov, drift: [x, y, z] per second, hold, move } in stage coordinates (+z is north, she faces north at z = -7).
 // a checkpoint's `from`: undefined = the act's opening, 'w2' = its third wave, 'boss' = its boss
 const waveFrom = (from) => (typeof from === 'string' && /^w\d+$/.test(from) ? +from.slice(1) : -1);
-const vista = (a) => (st) => (t) => {
-  const hold = a.hold || 2.6, move = a.move || 4.4, k = ease(Math.max(0, Math.min(1, (t - hold) / move))), d = Math.min(t, hold + move);
-  const e = [st.cx - 1.54, 1.7, st.cz - 11.12], et = [st.cx, 1.35, st.cz - 7];
-  const P = (i) => lerp(st[i === 2 ? 'cz' : 'cx'] * (i === 1 ? 0 : 1) + a.pos[i] + a.drift[i] * d, e[i], k);
-  const T = (i) => lerp(st[i === 2 ? 'cz' : 'cx'] * (i === 1 ? 0 : 1) + a.tgt[i], et[i], k);
-  return { pos: [P(0), P(1), P(2)], tgt: [T(0), T(1), T(2)], fov: lerp(a.fov || 42, 42, k) };
-};
 // The castle town at the foot of the pillar: three wards, each kept by one of Mikage's retainers.
 const DISTRICTS = {
   2: {
     title: '秋葉原・電脳街', card: '電脳街', cardEn: 'ACT 2 — AKIHABARA, THE ELECTRIC WARD', music: 'akiba',
-    vista: vista({ pos: [3.2, 13.5, -33], tgt: [0, 8.5, 30], fov: 46, drift: [-0.25, -0.2, 0.9] }),          // down the sign canyon towards the viaduct
-    arrive: [['イナバ', 'ここが秋葉原……〈天ノ柱〉の城下、一番外側の「電脳街」です。', 3.4], ['カグヤ', '看板だらけね。……ねえイナバ、あの手配書。わたしの耳、あんなに長い？', 3.8], ['イナバ', 'に、似ていると思います……！', 2.2]],
+    arrive: [['イナバ', 'ここが秋葉原……〈天ノ柱〉の城下、一番外側の「電脳街」です。', 3.4], ['カグヤ', 'こんなに明るいのに……人は？', 2.25], ['イナバ', '関所で足止めです。家に帰れない人が、駅に大勢……。', 3.2]],
     Boss: HibanaBoss, bossCard: 'ヒバナ', bossEn: 'IMPERIAL GUNNER — HIBANA',
     meet: [['？？？', 'はーい、そこまで！ 電脳街の関所は、通行止めでーす。', 3.2], ['カグヤ', '……ヒバナ。姉さまの鉄砲玉が、門番ごっこ？', 3.0], ['ヒバナ', 'ごっこじゃないよ、姫ちゃん。師匠に「通すな」って言われてるの。——だから、遊ぼ？', 3.8]],
-    hint: '光った弾は、弾けば彼女に返ります！ ビットの弾は一発ずつ拍が違う——赤い円は外へ、弾切れが攻め時です！',
+    hint: '白い弾は弾き返せます。赤い円から出て！',
     after: [['カグヤ', '関所、一つ。——次は浅草。あの人が待っているわね。', 3.4]],
     clear: '電脳街、突破',
   },
   3: {
     title: '浅草・提灯街', card: '提灯街', cardEn: 'ACT 3 — ASAKUSA, THE LANTERN WARD', music: 'asakusa',
-    vista: vista({ pos: [2.4, 4.0, 13.2], tgt: [0, 6.0, 30.6], fov: 40, drift: [-0.3, 0.1, -0.6] }),           // the great gate and its lantern
     arrive: [['イナバ', '浅草、提灯街。帝政の紋を入れた提灯が、通り一面に……。', 3.4], ['カグヤ', '祭りの夜みたい。——主が誰か、灯りを見ればわかるわ。', 3.2]],
     Boss: HozukiBoss, bossCard: 'ホオズキ', bossEn: 'IMPERIAL ONI PRINCESS — HOZUKI',
     meet: [['？？？', 'よう来たな、姫様。祭りの夜に、ええ客や。', 3.2], ['カグヤ', 'ホオズキ。稽古の続きを、しに来たわ。', 3.0], ['ホオズキ', 'はは、あの泣き虫が言うようになった。——ほな、この金棒、受けてみい！', 3.8]],
-    hint: '太鼓の拍子で来ます、白く光る一撃ごとに弾いて！ 赤い円と地割れは外へ、衝撃波は回避でくぐって——連撃の最後を弾けば崩れます！',
+    hint: '太鼓に合わせて弾いて。最後の一打で体勢を崩せます！',
     after: [['カグヤ', '……ええ。任せて、ホオズキ。', 2.8], ['イナバ', 'カグヤ様、紅ノ塔はもう見えています。——行きましょう！', 3.2]],
     clear: '提灯街、突破',
   },
   4: {
     title: '東京タワー・紅ノ塔', card: '紅ノ塔', cardEn: 'ACT 4 — TOKYO TOWER, THE CRIMSON KEEP-GATE', music: 'tower',
-    vista: vista({ pos: [5.5, 1.5, -17], tgt: [0, 46, 2], fov: 52, drift: [-0.35, 0.05, 0.25], hold: 3.0 }),     // up through the legs to the barrier core
-    arrive: [['イナバ', '東京タワー。今は城下を閉ざす結界の炉心、「紅ノ塔」です。', 3.4], ['カグヤ', 'あの赤い塔を落とせば、〈天ノ柱〉への道が開く。——行くわよ。', 3.4]],
+    arrive: [['イナバ', '東京タワー。今は城下を閉ざす結界の炉心、「紅ノ塔」です。', 3.4], ['カグヤ', 'あの結界を破れば、〈天ノ柱〉への道が開く。——行くわよ。', 3.4]],
     Boss: YataBoss, bossCard: '八咫烏', bossEn: 'TOWER GUARDIAN — YATAGARASU',
     meet: [['イナバ', '上です、カグヤ様！ 塔の守護機……〈八咫烏〉、起動しています！', 3.4], ['カグヤ', '烏が三本脚で、塔の番。——羽ごと斬り落とすわ。', 3.2]],
-    hint: '白く光る急降下と翼の刃は、弾けば撃ち落とせます！ 爪は二度、拍子を変えて来ます。赤い光条は間を走り抜けて！',
+    hint: '白く光って降りてきたら、弾いて地面に落とせます！',
     after: [['イナバ', '結界、消失！ 〈天ノ柱〉への道が開きました！', 3.2], ['カグヤ', '……待っていて、姉さま。', 2.8]],
     clear: '紅ノ塔、陥落',
   },
@@ -116,15 +98,23 @@ export class Flow {
       const k = l.t / l.dur;
       if (k >= 1) { this.ultLines.splice(i, 1); continue; }
       const w = l.hold ? 0.12 + 0.06 * Math.sin(l.t * 50) : 0.5 * (1 - k) + 0.05;
-      this.G.vfx.beam(l.a, l.b, w, l.col, l.hold ? 1 : 1 - k * k);
+      const intensity=l.hold ? 1 : 1-k*k;
+      const fade=l.cut && l.hold ? .55*(1-k)*(1-k) : 1;
+      const a=l.quick?_a.copy(l.a).lerp(l.b,.86*k*k):l.a;
+      const b=l.quick?_b.copy(l.a).lerp(l.b,Math.min(1,.2+2.06*k)):l.b;
+      this.G.vfx.beam(a,b,w*(l.quick?.31:l.cut?.57:1),l.col,intensity*fade);
     }
   }
-  stopAll() { this.cos.length = 0; this.ultLines.length = 0; this.ultActive = false; this.G.lensGaze = null; }
+  clearLunar() { this.lunar?.restore(); this.lunar=null; }
+  stopAll() { endZanshin(this); this.clearLunar(); this.G.opening?.cancel(); if(this.G.player?.trail)this.G.player.trail.cinemaClock=false; this.cos.length = 0; this.ultLines.length = 0; this.ultActive = false; this.G.lensGaze = null; }
   // A script broke off in the middle (it should not; if it does, it is logged above). Whatever it was holding — the letterbox,
   // a frozen world, her controls — is given back: the scene may be the poorer for it, but she is never left unable to move,
   // and the pause menu still leads out.
   recover() {
+    endZanshin(this);
+    this.clearLunar();
     const G = this.G, p = G.player;
+    if(p?.trail)p.trail.cinemaClock=false;
     if (G.state !== 'play') return;
     G.cinematic = false; G.worldFreeze = false; G.playerFrozen = false; this.ultActive = false; G.lensGaze = null;
     G.hud.bars(false); G.hud.prompt(false); G.cam.stopCine(); $('cutin').classList.remove('show'); G.endCutin?.();
@@ -147,16 +137,17 @@ export class Flow {
     // only the district she stands in is kept: a ward's textures are tens of megabytes
     for (const k in this.stages) if (+k !== n) this.disposeStage(+k);
   }
-  // 1 Shibuya, 2 Akihabara, 3 Asakusa, 4 Tokyo Tower, 5 the orbital elevator
+  // 1 Shibuya, 2 Akihabara, 3 Asakusa, 4 Tokyo Tower, 5 the orbital elevator.
+  // The title (0) and Lunar Tide (6) share the bay but have separate scenery caches.
   buildStage(n) {
     if (this.stages[n]) return;
-    const st = [null, buildStage1, buildAkiba, buildAsakusa, buildTower, buildStage2][n](this.G);
+    const st = n === SEA_STAGE ? imperialSea(this.G) : moonBay(this.G,n===6?0:n,n===0);
     st.builtQ = this.G.qname;
     st.root.visible = false; this.G.scene.add(st.root); this.stages[n] = st;
   }
   // build the next ward while a card covers the screen, then hand the shared lighting back to the current one
   prebuildStage(n) {
-    if (this.stages[n] || n < 1 || n > 5) return;
+    if (this.stages[n] || n < 1 || (n > 5 && n !== SEA_STAGE)) return;
     try { this.buildStage(n); } catch (e) { console.warn('[flow] stage prebuild failed', e); this.stages[n] = null; }
     if (this.G.stage && this.G.stage.applyMood) this.G.stage.applyMood();
   }
@@ -165,6 +156,7 @@ export class Flow {
     if (!st || st === this.G.stage) return;
     this.stages[n] = null;
     this.G.scene.remove(st.root);
+    if (n === SEA_STAGE) { st.dispose(); return; }
     const seen = new Set();
     // textures made from a canvas or from data come back by themselves if something still uses them;
     // render targets (mirror, environment) do not, and are left alone
@@ -201,11 +193,11 @@ export class Flow {
   // across the Scramble, drifting; the lobby stands close, on a long lens, with the street out of focus behind her.
   titleScene() {
     const G = this.G, p = G.player;
-    this.stopAll(); this.clearWorld(); this.loadStage(1);
+    this.stopAll(); this.clearWorld(); this.loadStage(0);
     G.state = 'title'; G.hud.show(false);
     this.syncSculpt();
     // she stands in the middle of the Scramble with her back to the wall of screens; the camera is low, so they tower over her
-    const PX = 0, PZ = -2, YAW = Math.PI + 0.15;
+    const PX = 0, PZ = -2, YAW = Math.PI - 0.18;
     p.reset(); p.combat = false; p.control = false; p.place(PX, PZ, YAW); p.h.bladeTarget = 1; p.h.setExpression(FACE.soft);
     p.anim.play('stand', { blend: 0, force: true });
     // her light here is a portrait's: the key from the camera's side and above (the street's own comes from behind her and
@@ -215,17 +207,8 @@ export class Flow {
     U.uRimDir.value.set(0.82, 0.25, 0.5).normalize(); U.uRimDir2.value.set(-0.8, 0.2, 0.55).normalize();
     U.uRimCol.value.multiplyScalar(0.6); U.uRimCol2.value.multiplyScalar(0.6);      // (a portrait wants them as an edge of colour, not as lamps: at the street's strength they burn out her white plates)
     let t0 = G.rawTime;
-    const title = (t) => {
-      // a slow drift between a knees-up portrait and a wider look at the whole outfit and the street
-      const wide = 0.5 - 0.5 * Math.cos(t * 0.085);
-      const a = 0.4 + Math.sin(t * 0.11) * 0.42, d = lerp(2.7, 3.9, wide) + Math.sin(t * 0.07) * 0.2;
-      // keep her on the left third so the vertical title has room
-      const land = G.w / G.h > 1.1;
-      const off = land ? lerp(0.34, 0.6, wide) : 0.0;
-      const cx = -Math.sin(a) * d - Math.cos(a) * off, cz = -Math.cos(a) * d + Math.sin(a) * off;
-      const ty = lerp(1.38, 1.5, wide);
-      return { pos: [PX + cx, lerp(1.08, 0.86, wide) + Math.sin(t * 0.09) * 0.06, PZ + cz], tgt: [PX - Math.cos(a) * off, ty, PZ + Math.sin(a) * off], fov: land ? lerp(40, 46, wide) : 54 };
-    };
+    const title = (t) => G.opening.sample(t);
+    let entryPose;
     // the lobby: a portrait of her, a little from her left; the pointer moves the camera a hand's width (what gives the picture
     // its depth), and a drag turns her (lobby.js).
     //
@@ -240,7 +223,7 @@ export class Flow {
     // the buttons change size with the window, and what shows of her must not. (A lens here is the one the picture is SEEN
     // through: camera.js widens every lens on an upright screen, so that share is taken back out of what is handed to it.)
     const HEAD = 1.67;
-    const CLOSE = { land: { F: 29, hc: 1.27, d: 2.7, ty: 1.32, off: 0.13, a: 0.28, blur: 16 }, tall: { F: 38, hc: 1.16, d: 2.55, ty: 1.24, off: 0, a: 0.28, blur: 12 } };
+    const CLOSE = { land: { F: 25, hc: 1.38, d: 2.14, ty: 1.35, off: .10, a: .185, blur: 5.7 }, tall: { F: 29, hc: 1.36, d: 2.29, ty: 1.20, off: 0, a: .19, blur: 5.5 } };
     const SHOTS = { land: [[40, 0.92, 0.46, 0.42, 0.06, 0.25, 4.5], [62, 0.3, 0.44, 0.24, 0.36, 0.20, 0]], tall: [[58, 0.95, 0.46, 0.26, 0, 0.25, 4.5], [80, 0.32, 0.44, 0.0, 0, 0.2, 0]] };
     const par = { x: 0, y: 0 }, lay = { w: 0, h: 0, yb: -0.6, t: -9 };
     const edge = (t) => {      // the buttons' top edge in the picture (−1 … 1), with a little air over it; on a phone held upright her words stand over the buttons, and she over them
@@ -275,14 +258,20 @@ export class Flow {
       const studioCamera = G.studio && G.studio.cameraOverride();
       if (studioCamera) return studioCamera;
       const t = G.rawTime - t0;
-      if (this.lobbyOn && this.lobbyT === null) this.lobbyT = t;
-      if (this.lobbyT === null) { G.focusBlur = 9; return title(t); }
+      if (this.lobbyOn && this.lobbyT === null) {
+        this.lobbyT=t;entryPose=title(t);G.opening.cancel();
+      }
+      if (this.lobbyT === null) { G.focusBlur = Math.max(.55,2.05-1.5*G.opening.s.dist); return title(t); }
       // coming in from the title: the camera walks up to her
-      const k = ease(Math.min(1, (t - this.lobbyT) / 1.5)), B = lobby(t);
-      G.focusBlur = lerp(9, lobby.blur, k);
+      const k = ease(Math.min(1, (t - this.lobbyT) / 1.24)), B = lobby(t);
+      G.focusBlur = lerp(2, lobby.blur, k);
       if (k >= 1) return B;
-      const A = title(t);
-      return { pos: L3(A.pos, B.pos, k), tgt: L3(A.tgt, B.tgt, k), fov: lerp(A.fov, B.fov, k) };
+      const A = entryPose || title(t);
+      const around=(p)=>Math.atan2(PX-p[0],PZ-p[2]), range=p=>Math.hypot(PX-p[0],PZ-p[2]);
+      const start=around(A.pos),arc=around(B.pos)-start,a=start+k*Math.atan2(Math.sin(arc),Math.cos(arc));
+      const r=lerp(range(A.pos),range(B.pos),k);
+      const v=L3(A.tgt,B.tgt,k),pos=[PX-r*Math.sin(a),lerp(A.pos[1],B.pos[1],k),PZ-r*Math.cos(a)];
+      return {pos,tgt:v,roll:(A.roll||0)*(1-k),fov:lerp(A.fov,B.fov,k)};
     });
     G.audio.music('title');
   }
@@ -291,10 +280,10 @@ export class Flow {
     const G = this.G, sp = $('splash');
     if (G.state !== 'title') return;
     this.lobbyOn = true;
-    if (sp && !sp.classList.contains('hidden')) { sp.classList.add('out'); setTimeout(() => { sp.classList.add('hidden'); sp.classList.remove('out'); }, 480); G.audio.sfx('uiOk'); }
+    if (sp && !sp.classList.contains('hidden')) { sp.classList.add('out'); setTimeout(() => { if(this.lobbyOn||G.state!=='title')sp.classList.add('hidden'); sp.classList.remove('out'); }, 480); G.audio.sfx('uiOk'); }
     $('title').classList.remove('hidden');
     if (G.refreshTitle) G.refreshTitle();
-    G.lobby.enter(quiet);
+    G.lobby.enter(quiet); G.fitModes?.();
   }
   openViewer() {
     const G = this.G, p = G.player, vw = this.viewer;
@@ -388,7 +377,7 @@ export class Flow {
   // behind another panel, the armoury — must not lie over the next scene, or hold its flow still.
   closePanels() {
     const G = this.G;
-    for (const id of ['p-over', 'p-result', 'p-pause', 'p-how', 'p-opt', 'p-story', 'p-endless', 'p-boon', 'p-shop', 'p-gift', 'prologue', 'route']) showPanel(id, false);
+    for (const id of ['p-over', 'p-result', 'p-pause', 'p-how', 'p-opt', 'p-story', 'p-endless', 'p-boon', 'p-shop', 'p-gift', 'route']) showPanel(id, false);
     if (G.paused && G.togglePause) G.togglePause(false);
     G.paused = false;
     if (G.meta) { G.meta.pick = null; G.meta.shopBack = null; }
@@ -411,7 +400,7 @@ export class Flow {
     this.stopAll();
     G.resumeAct = 0;
     G.input.wantLock = true;
-    if (act <= 1) this.run(this.prologueThen(() => this.run(this.act1())));
+    if (act <= 1) this.run(this.act1());
     else this.run(this['act' + act]());
   }
   // options: jump straight to the duel with Mikage (from the title or mid-game)
@@ -425,7 +414,7 @@ export class Flow {
     this.stopAll(); this.clearWorld();
     G.resumeAct = 0; G.input.wantLock = true;
     p.reset(); p.ult = 50; p.skillCD = 0; p.syncHud(); G.hud.breakCombo();
-    this.run(this.act5('boss'));
+    this.run(this.act5('single'));
   }
   // jump to any act (options / testing): from = undefined | 'boss'
   jumpTo(act, from) {
@@ -640,7 +629,7 @@ export class Flow {
     G.setDiff(G.diff.name);
     this.enRun = r;
     G.lobbyCtx = r.record ? { kind: 'record', n: r.cleared } : { kind: r.cleared >= 5 ? 'endless' : 'defeat' };
-    $('en-title').textContent = r.record ? '新記録。' : '夜は、まだ明けない。';
+    $('en-title').textContent = r.record ? '新記録' : '無限モードの記録';
     $('en-wave').textContent = `第 ${r.cleared} 波`;
     $('en-best').textContent = `第 ${M.d.best} 波`;
     $('en-kills').textContent = r.kills + (r.bosses ? `（主 ${r.bosses}）` : '');
@@ -656,40 +645,16 @@ export class Flow {
     $('en-goal').textContent = g < 0 ? '' : g === 0 ? '月片で交換できるものがある。' : `次の一つまで あと ◆ ${g}`;
     $('en-shop').classList.toggle('cont', g === 0);
   }
-  *prologueThen(next) {
-    this.G.audio.music('calm');
-    yield* this.textCards(PROLOGUE);
-    next();
-  }
-  // full-screen narration cards (prologue / epilogue); tap or any key skips a line
-  *textCards(lines) {
-    const G = this.G;
-    showPanel('prologue', true);
-    const pEl = $('pro-p');
-    let skip = false;
-    const onSkip = () => { skip = true; };
-    $('prologue').addEventListener('pointerdown', onSkip);
-    for (const line of lines) {
-      pEl.classList.remove('on'); yield 0.5;
-      pEl.textContent = line; pEl.classList.add('on');
-      let t = 0; skip = false;
-      while (t < 4.6 && !skip && !G.input.anyPress) { t += yield null; }
-      yield 0.05;
-    }
-    pEl.classList.remove('on'); yield 0.7;
-    $('prologue').removeEventListener('pointerdown', onSkip);
-    showPanel('prologue', false);
-  }
   // the quality preset decides how finely she is sculpted and how large her face textures are: a change made in the options
   // is taken up at the next safe moment (the title, the start of an act, a retry)
   syncSculpt() {
     const G = this.G, p = G.player;
     if (p && p.h && p.builtFor !== G.qname) p.setLook(G.look);
   }
-  beginAct(n, title, sub) {
+  beginAct(n, title, sub, stage = n) {
     const G = this.G, p = G.player;
     this.syncSculpt();
-    this.clearWorld(); this.loadStage(n);
+    this.clearWorld(); this.loadStage(stage);
     G.act = n; G.state = 'play'; G.hud.show(true);
     p.combat = true; p.control = true; p.h.bladeTarget = 1;
     this.resetStats();
@@ -724,7 +689,7 @@ export class Flow {
     $('rs-time').textContent = `${Math.floor(time / 60)}:${String(Math.floor(time % 60)).padStart(2, '0')}`;
     // the act's rank pays a bonus on top of what the fighting earned
     this.rsBonus = G.meta.gain({ 月華: 300, 極: 200, 煌: 120, 閃: 60 }[rank], true);
-    G.meta.bondGain(3); G.lobbyCtx = { kind: G.act >= 5 ? 'allClear' : 'clear' };
+    G.meta.bondGain(3); G.lobbyCtx = { kind: G.act === 6 ? 'allClear' : 'clear' };
     this.drawResultShards();
     G.input.exitLock(); G.audio.sfx('rank'); if (G.audio.sting) G.audio.sting('results');
     this.resultNext = false; showPanel('p-result', true);
@@ -735,11 +700,12 @@ export class Flow {
   *route(next) {
     const G = this.G, el = $('route');
     if (!el) return;
-    el.querySelectorAll('.st').forEach((n, i) => { n.classList.toggle('done', i + 1 < next); n.classList.toggle('next', i + 1 === next); });
-    el.style.setProperty('--prog', String((next - 1) / 4));
+    const stops = el.querySelectorAll('.st');
+    stops.forEach((n, i) => { n.classList.toggle('done', i + 1 < next); n.classList.toggle('next', i + 1 === next); });
+    el.style.setProperty('--prog', String((next - 1) / Math.max(1,stops.length - 1)));
     showPanel('route', true); G.audio.sfx('koto', 0.7, 0.8);
     yield 0.15;                      // let the card paint: the build below holds the frame for a moment
-    this.prebuildStage(next);
+    this.prebuildStage(next === 6 ? SEA_STAGE : next);
     yield null;
     let t = 0; while (t < 3.2 && !G.input.anyPress) t += yield null;
     showPanel('route', false);
@@ -763,18 +729,14 @@ export class Flow {
     if (w0 >= 0) { G.audio.music('battle'); yield 0.4; yield* this.waves(1, w0); G.checkpoint = { act: 1, from: 'boss' }; G.markProg('boss', 1); }
     else if (from !== 'boss') {
       // ---- arrival
-      G.cinematic = true; hud.bars(true); p.h.bladeTarget = 0; p.h.bladeOn = 0; p.combat = false; p.h.setExpression(FACE.neutral);
+      G.cinematic = true; hud.bars(true,true); p.h.bladeTarget = 0; p.h.bladeOn = 0; p.combat = false; p.h.setExpression(FACE.neutral);
       G.post.u.uFade.value.set(0, 0, 0, 1);
       G.audio.music('calm');
       this.run(this.fade(0, 1.6));
-      // the Scramble from above (its diagonal crossings are the face of the place), then down behind her, then her face
-      const A = { pos: [-7, 27, -47], tgt: [2.5, 9.5, 20] }, A2 = { pos: [-6, 24, -43], tgt: [2.5, 8.5, 20] }, B = { pos: [2.6, 2.1, -11.6], tgt: [0, 1.5, -7] }, C = { pos: [1.5, 1.45, -4.6], tgt: [0, 1.38, -7] };
-      cam.play((t) => {
-        if (t < 2.6) { const k = t / 2.6; return { pos: L3(A.pos, A2.pos, k), tgt: L3(A.tgt, A2.tgt, k), fov: 48 }; }
-        if (t < 7.0) { const k = ease((t - 2.6) / 4.4); return { pos: L3(A2.pos, B.pos, k), tgt: L3(A2.tgt, B.tgt, k), fov: lerp(48, 40, k) }; }
-        const k = ease(Math.min(1, (t - 7.0) / 2.6)); return { pos: L3(B.pos, C.pos, k), tgt: L3(B.tgt, C.tgt, k), fov: lerp(40, 34, k) };
-      });
-      yield 5.0;
+      arriveInWard(G, 1);
+      yield 2.05;
+      hud.say('イナバ', '東京全域に封鎖命令。発令したのはミカゲ様です。', 3.45);
+      yield 3.85;
       hud.say('カグヤ', '……これが、地上の雨。悪くないわ。', 3.0);
       yield 3.6;
       hud.say('イナバ', 'カグヤ様、のんびりしてる場合じゃないです！ 機兵反応、四方から！', 3.2);
@@ -834,7 +796,7 @@ export class Flow {
     cam.stopCine(); cam.snapBehind(p.dirTo(boss.pos)); G.cinematic = false; hud.bars(false);
     boss.state = 'idle'; boss.hittable = true; boss.targetable = true; boss.cool = 1.2;
     hud.say('カグヤ', '大きいだけの鉄屑ね。——脚から落とす。', 3.0);
-    hud.say('イナバ', '白く光る脚突きは弾いて！ 刺さって抜けない脚が弱点です。赤い円と光線からは離れて、真下に長居は禁物です！', 6.6);
+    hud.say('イナバ', '脚が地面に刺さったらチャンスです。赤い円には入らないで！', 6.6);
     yield () => !boss.alive;
     yield () => !this.ultActive;
     G.slowMo(0.25, 1.4); G.audio.music(null);
@@ -871,10 +833,10 @@ export class Flow {
     const w0 = waveFrom(from);
     if (w0 >= 0) { G.audio.music(D.music || 'battle'); yield 0.6; yield* this.waves(n, w0); G.checkpoint = { act: n, from: 'boss' }; G.markProg('boss', n); }
     else if (from !== 'boss') {
-      G.cinematic = true; hud.bars(true); p.h.setExpression(FACE.neutral);
+      G.cinematic = true; hud.bars(true,true); p.h.setExpression(FACE.neutral);
       G.audio.music('calm');
-      cam.play(D.vista ? D.vista(st) : (t) => { const k = ease(Math.min(1, t / 5.5)); const a = lerp(2.2, 3.5, k); return { pos: [st.cx + Math.sin(a) * lerp(13, 4.4, k), lerp(8.5, 1.7, k), st.cz - 7 + Math.cos(a) * lerp(13, 4.4, k)], tgt: [st.cx, lerp(4.5, 1.35, k), st.cz - 7 + lerp(9, 0, k)], fov: 42 }; });
-      yield 0.8;
+      arriveInWard(G, n);
+      yield 2.05;
       for (const [who, text, dur] of D.arrive) { hud.say(who, text, dur); yield dur + 0.4; }
       hud.card(D.card, D.cardEn);
       G.audio.music(D.music || 'battle');
@@ -937,7 +899,11 @@ export class Flow {
   *act5(from) {
     const G = this.G, p = G.player, hud = G.hud, cam = G.cam;
     this.beginAct(5, '軌道エレベーター〈天ノ柱〉', '');
-    G.checkpoint = { act: 5, from }; G.saveAct(5);
+    // A standalone rematch uses the full mask/clash script but must not
+    // overwrite a story save, including on defeat and retry.
+    const single = from === 'single';
+    G.checkpoint = { act: 5, from };
+    if (!single) G.saveAct(5);
     const st = G.stage;
     p.place(0, -5, 0);
     cam.snapBehind(0); cam.pitch = 0.16;
@@ -947,13 +913,13 @@ export class Flow {
     if (w0 >= 0) {
       st.setAltitude(Math.min(0.7, 0.2 * w0)); st.climb = 0.016; st.altMax = 0.8;
       G.audio.music('battle'); yield 0.6; yield* this.waves(5, w0); G.checkpoint = { act: 5, from: 'boss' }; G.markProg('boss', 5);
-    } else if (from !== 'boss') {
+    } else if (!single && from !== 'boss') {
       st.setAltitude(0.0); st.climb = 0.016; st.altMax = 0.8;
-      G.cinematic = true; hud.bars(true); p.h.setExpression(FACE.neutral);
+      G.cinematic = true; hud.bars(true,true); p.h.setExpression(FACE.neutral);
       G.audio.music('calm');
-      cam.play((t) => { const k = ease(Math.min(1, t / 5)); const a = lerp(2.4, 3.6, k); return { pos: [Math.sin(a) * lerp(9, 4.2, k), lerp(5.5, 1.7, k), -5 + Math.cos(a) * lerp(9, 4.2, k)], tgt: [0, lerp(2.2, 1.35, k), -5], fov: 42 }; });
-      yield 1.0;
-      hud.say('イナバ', '昇降リフト、上昇開始。天頂デッキまで九十秒……迎撃機、来ます！', 3.6);
+      arriveInWard(G, 5);
+      yield 2.05;
+      hud.say('イナバ', '昇降リフト、上昇開始。天頂デッキまで……迎撃機、来ます！', 3.6);
       yield 3.4;
       hud.card('天ノ柱', 'ACT 5 — ORBITAL ELEVATOR');
       G.audio.music('battle');
@@ -970,161 +936,230 @@ export class Flow {
     yield () => st.alt >= 0.985;
     st.climb = 0; st.setAltitude(1);
     cam.shake(0.5); G.audio.sfx('stomp', 0.8);
-    hud.objective('ACT 5', '天頂デッキ', '');
+    hud.objective('ACT 5', '天頂デッキ・月直下', '');
     yield 0.8;
-    // ---- the keep under the eclipse: from behind her, low, looking up at it and at the moon
-    G.cinematic = true; hud.bars(true);
+    // ---- dock above the courtyard and descend toward the moonlit keep
+    const replayDeck = single || from === 'boss';
+    G.cinematic = true; hud.bars(true,!replayDeck);
     p.place(0, -1.5, 0);
     p.anim.play('ready', { blend: 0.3 });
-    cam.play((t) => { const k = ease(Math.min(1, t / 4.6)); return { pos: [lerp(-3.0, -2.4, k), lerp(0.58, 0.75, k), lerp(-8.4, -7.2, k)], tgt: [lerp(1.7, 1.0, k), lerp(9.2, 7.5, k), 24], fov: 52 }; });
-    yield 0.9;
-    hud.say('イナバ', '天頂デッキです。……あれが〈天ノ柱〉の本丸、城代ミカゲの居城——', 3.4);
-    yield 3.6;
-    // ---- rival entrance: she stands before her gate, and the blades behind her open one by one
+    if (replayDeck) cam.play((t) => {
+      const k=ease(Math.min(1,t/2.49)),pitch=1.498-1.37*k;
+      const x=-2.51+.7*k,y=.69+.18*k,z=-7.2+.51*k;
+      return { pos:[x,y,z],tgt:[x+2.81*Math.cos(pitch),y+31*Math.sin(pitch),z+31*Math.cos(pitch)],fov:55-7*k };
+    });
+    else cam.play(storyFlight('keep', G.camera.aspect));
+    yield .46;
+    hud.say('イナバ', '正面、ミカゲ様です。', 1.76);
+    yield 2.05;
+    // Her greeting comes over a wide shot. Stay on one side of the sisters' eyeline.
     const boss = new RivalBoss(G, 0, 11); G.enemies.push(boss); this.boss = boss;
     boss.place(0, 11, Math.PI);
-    cam.play((t) => { const k = ease(Math.min(1, t / 3.6)); return { pos: [lerp(1.5, 0.6, k), lerp(0.4, 0.5, k), lerp(1.2, 3.6, k)], tgt: [0, lerp(4.4, 5.2, k), 24], fov: 50 }; });
-    G.audio.sfx('teleport'); boss.h.spawnGhost(0.8, [1.6, 0.5, 0.4], 1.2);
-    _a.set(0, st.groundY + 0.1, 11); G.vfx.ring(_a, 0.3, 4, [3, 1.0, 0.6], 0.6);
-    yield 0.8;
-    hud.say('？？？', '——そこまでよ、カグヤ。', 2.6);
-    yield 3.0;
-    cam.play((t) => { const k = ease(Math.min(1, t / 2.6)); return { pos: [lerp(-1.4, -1.0, k), 1.5, lerp(0.6, 0.2, k)], tgt: [0, 1.45, -1.5], fov: 34 }; });
-    p.h.setExpression(FACE.surprised); p.exprLock = 2.4;
-    hud.say('カグヤ', '……姉さま。城下の関所は、三つとも抜けてきたわ。', 3.2);
-    yield 3.5;
-    cam.play((t) => { const k = ease(Math.min(1, t / 3)); return { pos: [lerp(1.2, 0.7, k), 1.55, lerp(8.6, 9.2, k)], tgt: [0, 1.5, 11], fov: 30 }; });
-    hud.say('ミカゲ', '知っている。ヒバナも、ホオズキも、よく務めたわ。——最後の関所は、この私。', 4.2);
-    yield 4.3;
-    hud.say('ミカゲ', 'その剣が月に届くかどうか。姉の刃で、確かめてあげる。', 3.6);
-    yield 3.7;
+    boss.h.setExpression(FACE.soft);
+    boss.h.bladeTarget = 0;
+    cam.play((t) => {
+      const k = ease(Math.min(1,t/2.86));
+      return {pos:[1.56-.52*k, .89+.28*k, 5.39+1.49*k],tgt:[.04,1.18,11],fov:34-2*k};
+    });
+    G.audio.sfx('teleport');
+    _a.set(0, st.groundY + .1, 11); G.vfx.ring(_a, .3, 4, [3, 1.0, .6], .6);
+    yield .48;
+    hud.say('ミカゲ', '——そこまでよ、カグヤ。', 2.18);
+    yield 2.62;
+    cam.play((t) => {
+      const k = ease(Math.min(1, t/3.2));
+      return {pos:[.72-.23*k,1.61,-.02-.16*k],tgt:[.105,1.532,-1.5],fov:28};
+    });
+    p.h.setExpression(FACE.neutral); p.exprLock = 3.47;
+    hud.say('カグヤ', '姉さま、関所を開けて。みんなを家に帰して。', 2.92);
+    yield 3.22;
+    // Portrait on a longer lens. Her eyes meet Kaguya's before the smile fades.
+    boss.h.blinkT = .74;
+    cam.play((t) => {
+      const k = ease(Math.min(1,t/3.68));
+      return {pos:[.371-.206*k,1.651-.039*k,9.496+.19*k],tgt:[.097-.02*k,1.572+.008*k,10.966],fov:23.8-1.95*k};
+    });
+    yield .31;
+    hud.say('ミカゲ', '私が封鎖を解けば、帝は月から軍を送る。東京を戦場にする気？', 3.62);
+    yield 3.94;
+    // Hold on Kaguya as she offers her sister a way to keep the fight off the streets.
+    cam.play((t) => {
+      const k = ease(Math.min(1,t/3.2));
+      return {pos:[.43-.18*k,1.51+.04*k,-.09-.20*k],tgt:[.06,1.534,-1.5],fov:26-2*k};
+    });
+    p.h.setExpression(FACE.battle); p.exprLock = 3.4;
+    hud.say('カグヤ', 'だから、ここで食い止めるの。姉さまと私で。', 2.94);
+    yield 3.25;
+    boss.h.blinkT = .01;
+    yield .105;
+    boss.h.setExpression(FACE.neutral);
+    cam.play((t) => {
+      const k = ease(Math.min(1,t/5.9));
+      return {pos:[.56+.32*k,1.574-.325*k,9.29-1.11*k],tgt:[.044,1.474-.22*k,11],fov:26.5+6*k};
+    });
+    hud.say('ミカゲ', '二人とも倒れたら、誰が東京を守るの？', 2.79);
+    yield 3.1;
+    boss.h.bladeTarget = 1;
+    hud.say('ミカゲ', '——最後の関所は、この私。', 2.02);
+    yield 2.33;
+    boss.h.setExpression(FACE.battle);
     hud.card('ミカゲ', 'IMPERIAL BLADE SAINT — MIKAGE', true);
     G.audio.music('boss');
     yield 2.0;
     hud.boss(boss.name, boss.en);
     cam.stopCine(); cam.snapBehind(p.dirTo(boss.pos)); G.cinematic = false; hud.bars(false);
     boss.begin();
-    hud.say('イナバ', '剣筋はカグヤ様と同じ流派……！ 姉君の太刀に、連打や早押しは通じません。閃きを見て、一太刀ずつ弾いて！', 6.2);
-    hud.say('イナバ', '溜めに釣られないで——連撃の最後を弾いた時だけ、隙が生まれます！', 4.6);
+    hud.say('イナバ', '白く光るまで待って！　最後の一撃を弾けば隙ができます。', 5.2);
     yield () => !boss.alive;
     yield () => !this.ultActive;
-    // ---- ending
+    if (p.dead) return;
+    G.meta.count('mikage');
+    if (G.diff.name === 'hard') G.meta.count('shura');
+    G.meta.save();
+    if (!single) {
+      G.markProg('clear', 5);
+      G.saveAct(6);
+    }
     G.audio.music(null);
     yield* boss.deathScene(this);
     this.boss = null; hud.boss(null);
-    G.meta.count('clear'); if (G.diff.name === 'hard') G.meta.count('shura'); G.markProg('clear', 5);
-    yield* this.results('月は、斬り落とされた', 'ALL CLEAR — THANK YOU FOR PLAYING');
+    if (single) {
+      yield* this.results('ミカゲ撃破', 'DUEL COMPLETE');
+      yield* this.fade(1, .8);
+      G.checkpoint = null;
+      this.toTitle();
+      return;
+    }
+    // Reframe the pillar as a launch point. Match the pale sky across
+    // the fade with the Earth rising over the water in the next shot.
+    hud.say('カグヤ', '姉さま、ここをお願い。帝には私が会いに行く。', 3.08);
+    p.h.setExpression(FACE.battle);
+    cam.play(t => {
+      const k = ease(Math.min(1, t / 3.7));
+      return {pos:[p.pos.x - 2.1, .62 + .46*k, p.pos.z - 4.7 - k],
+        tgt:[p.pos.x + .23 + 1.5*k, 1.38 + 4.15*k, p.pos.z + 2.63*k], fov:38 + 11*k};
+    });
+    yield 2.72;
+    G.audio.music(null);
+    G.audio.sfx('teleport', .76, .81);
+    yield* this.fade(1, .94, [.82,.89,1]);
+    yield* this.route(6);
+    yield* this.act6('arrival');
+  }
+  // ------------------------------------------------------------ ACT 6 (Sea of Tranquility)
+  *act6(from) {
+    const G = this.G, p = G.player, hud = G.hud, cam = G.cam, d = EMPEROR;
+    const arrival = from === 'arrival', rematch = from === 'boss';
+    const charge = arrival ? Math.max(50,p.ult) : 50;
+    const tally = arrival ? G.stats : null, priorCombo = hud.maxCombo;
+    this.beginAct(6, d.arenaName, '', SEA_STAGE);
+    if (tally) { G.stats = tally; hud.maxCombo = priorCombo; } // one rank for both battles
+    G.checkpoint = {act:6, from:'boss'};
+    G.saveAct(6); G.markProg('boss', 6);
+    p.reset(); p.place(0,-5.4,0);
+    p.ult = charge; p.skillCD = 0; p.control = false; p.invuln = 99; p.exprLock = 0;
+    p.h.setExpression(FACE.battle); p.h.bladeTarget = 1; p.syncHud();
+    G.cinematic = true; hud.bars(true);
+    const boss = new EmperorBoss(G,0,4.7,d);
+    this.boss = boss; G.enemies.push(boss); boss.place(0,4.7,Math.PI);
+    boss.holdDefeat = true;
+    // Match the end of the crane shot to combat, including the wider
+    // follow distance used to keep the emperor's staff in frame.
+    const side = establishSide(d.arena);
+    cam.snapBehind(0); cam.yaw += .38*side; cam.focusSide = side; cam.pitch = .012;
+    cam.focus = boss.pos.clone(); cam.focusW = .9; cam.dist = cam.distT = 7.65;
+    cam.target.set(0,2.49,p.pos.z + .63);
+    const wash = arrival ? [.82,.89,1] : [0,0,0];
+    G.post.u.uFade.value.set(...wash,1);
+    this.run(this.fade(0, rematch ? .47 : 1.1, wash));
+    G.audio.music('boss');
+    const shot = establishShot(d.arena, cam.followPose(G), G.camera.aspect);
+    if (rematch) {
+      cam.play(() => cam.followPose(G));
+      yield .76;
+    } else {
+      // Let the Earth and the full imperial seal read before the title.
+      // Join the existing waterline track at its first pose.
+      cam.play(storyFlight(6, G.camera.aspect, shot.fn()));
+      yield SEA_REVEAL;
+      cam.play(shot.fn);
+      hud.card(d.arenaName, 'ACT 6');
+      while (shot.left > 2.01) shot.advance(yield null);
+      cam.play(t => {
+        const k = ease(Math.min(1,t/3.45)), r = 8.51 - 2.72*k;
+        return {pos:[2.18-1.62*k,2.27+2.36*k,4.7-r],tgt:[0,6.66+.82*k,4.7],fov:42-9*k};
+      });
+      hud.say(d.name, d.opening, 3.05);
+      yield 3.42;
+      cam.play(t => {
+        const k = ease(Math.min(1,t/3.52));
+        return {pos:[.67-.22*k,1.43+.09*k,-3.4-.31*k],tgt:[.04,1.464,-5.4],fov:28-3*k};
+      });
+      hud.say('カグヤ', '兵を引いて。月に攻め込む者は、私たちが止める。', 3.24);
+      yield 3.58;
+      hud.card(d.name, d.en, true);
+      cam.play(shot.fn);
+      while (shot.left > 0) shot.advance(yield null);
+    }
+    cam.stopCine(); hud.bars(false); hud.boss(d.name,d.en);
+    G.cinematic = false; p.control = true; p.invuln = .35; G.input.flush();
+    boss.begin();
+    if (!rematch) hud.say('イナバ',d.brief,4.33);
+    yield () => !boss.alive || p.dead;
+    if (p.dead) return;
+    yield () => !this.ultActive;
+    // Save before the epilogue so leaving during the last camera move
+    // can't lose the win. The rank appears after the fleet withdraws.
+    G.meta.count('clear'); G.meta.save();
+    G.markProg('clear',6); G.checkpoint = null; G.saveAct(1);
+    G.cinematic = true; hud.bars(true); hud.clearSay(); hud.boss(null);
+    G.projectiles.length = 0; p.target = null; p.control = false; p.invuln = 99;
+    p.setState('ult'); p.vel.set(0,0,0); p.anim.play('ready',{blend:.17,force:true});
+    G.audio.music(null); G.slowMo(.4, .69);
+    p.face(p.dirTo(boss.pos));
+    const {x,z} = boss.pos, az = boss.yaw;
+    cam.play(t => {
+      const k = ease(Math.min(1,t/4.08)), r = 9.52 - .88*k, a = az + .82 - .32*k;
+      return {pos:[x+Math.sin(a)*r,2.17+1.62*k,z+Math.cos(a)*r],tgt:[x,5.91-.42*k,z],fov:41+8*k};
+    });
+    yield .61;
+    hud.say(d.name,'全軍、帰還せよ。地上はお前たちに任せる。',3.18);
+    yield 3.24;
+    boss.holdDefeat = false; this.boss = null;
+    G.audio.sfx('koto', .79, .76); G.audio.music('calm');
+    G.vfx.motes(V(x,.41,z), 3.5, 58, [1.9,1.28,.53]);
+    G.vfx.ring(V(x,.08,z), .46, 6.36, [.52,1.28,1.74], 1.13);
+    yield 1.32;
+    boss.remove = true;
+    p.combat = false; p.anim.play('victory',{blend:.25,force:true});
+    p.h.setExpression(FACE.soft); p.exprLock = 99;
+    const yaw = p.yaw;
+    cam.play(t => {
+      const k = ease(Math.min(1,t/5.04)), a = yaw-.75+.67*k, r = 3.36-1.47*k;
+      return {pos:[p.pos.x+Math.sin(a)*r,1.14+.36*k,p.pos.z+Math.cos(a)*r],
+        tgt:[p.pos.x,1.24+.23*k,p.pos.z],fov:36-7*k};
+    });
+    yield 1.1; p.h.bladeTarget = 0;
+    hud.say('イナバ','カグヤ様、渋谷の電車が動きました！',2.72);
+    yield 3.01;
+    p.h.setExpression(FACE.smile);
+    hud.say('カグヤ','じゃあ、私たちも帰ろうか。',2.24);
+    yield 2.61;
+    // The last picture is home across the water. Cut on the change
+    // of angle so she faces Earth wherever the last exchange took place.
+    p.place(p.pos.x, p.pos.z, Math.atan2(.34,1));
+    cam.play(t => {
+      const k = ease(Math.min(1,t/5.17));
+      return {pos:[p.pos.x-.82-1.84*k,.66+.26*k,p.pos.z-3.81-3.14*k],
+        tgt:[p.pos.x-.14+.08*k,1.58+1.21*k,p.pos.z+2*k],fov:45+14*k};
+    });
+    yield 2.35;
+    yield* this.results('東京・封鎖解除', 'ALL CLEAR — THANK YOU FOR PLAYING');
     yield* this.fade(1, 1.0);
-    G.checkpoint = null; G.saveAct(1);
-    yield* this.textCards(EPILOGUE);
+    p.exprLock = 0;
     this.toTitle();
-    yield* this.fade(0, 1.2);
   }
   // ------------------------------------------------------------ ultimate: 朧月・千刃繚乱
   runUlt() { this.run(this.ultSeq()); }
-  *ultSeq() {
-    const G = this.G, p = G.player, h = p.h, cam = G.cam, pu = G.post.u;
-    G.worldFreeze = true; G.cinematic = true; this.ultActive = true;
-    G.audio.duck(0.12); G.audio.sfx('ultStart');
-    $('cutin-nm').innerHTML = '<small>月読流 奥義</small>朧月・千刃繚乱';
-    const ci = $('cutin'); ci.classList.remove('show'); void ci.offsetWidth; ci.classList.add('show');
-    const spec = ULT_PORTRAIT;
-    p.anim.play(spec.clip, { blend: 0.08, force: true }); h.setExpression(ULT_PORTRAIT.face); p.exprLock = 5;
-    h.mouthOverride = ULT_PORTRAIT.mouth; h.studioFace = { ...ULT_PORTRAIT.studio };
-    p.anim.lookW = 0;
-    const yaw = p.yaw, px = p.pos.x, pz = p.pos.z, py = p.pos.y;
-    cam.play((t) => ultimatePortraitCamera(t, yaw, px, py, pz, cam.cam.aspect));
-    // the portrait in the band is drawn live (main.js cutinLive): she rises into the stance and her hair, sleeves and body
-    // follow through; the wind of the portrait is in her hair, and she looks into its lens
-    G.cutinWinds = h.softs.map((s) => s.wind.clone()); for (const s of h.softs) s.wind.set(...(spec.liveWind || spec.wind)).applyQuaternion(h.group.quaternion);
-    G.cutinOn = true;
-    pu.uSpeed.value = 0.5;
-    let t = 0;
-    while (t < 0.95) {
-      if (G.cutinCamera) { G.cutinCamera(_ciCam); h.gazeTarget = _d.copy(_ciCam.position); }
-      // (her eyes come round to the lens with a blink as she rises; once she holds the stance she does not blink)
-      h.gazeAway = 0; if (t > 0.3) h.blinkT = Math.max(h.blinkT, 0.6);
-      t += yield null; _a.set(px, py + 0.8, pz); if (Math.random() < 0.5) G.vfx.motes(_a, 1.6, 1);
-    }
-    // vanish
-    G.endCutin?.();
-    pu.uSpeed.value = 0; ci.classList.remove('show'); h.setExpression(FACE.battle); h.mouthOverride = null; h.studioFace = null; h.gazeTarget = null;
-    h.spawnGhost(0.6, [0.8, 0.5, 1.6], 1.3); h.setVisible(false); G.audio.sfx('teleport');
-    const targets = G.enemies.filter((e) => e.alive && e.hittable && Math.hypot(e.pos.x - px, e.pos.z - pz) < 18);
-    const cen = V(px, py, pz);
-    if (targets.length) { cen.set(0, 0, 0); for (const e of targets) cen.add(e.pos); cen.multiplyScalar(1 / targets.length); }
-    const ca = yaw + 0.6;
-    cam.play((tt) => { const k = Math.min(1, tt / 1.0); const d = lerp(10.5, 9, k); return { pos: [cen.x - Math.sin(ca + k * 0.5) * d, py + lerp(6.5, 5.2, k), cen.z - Math.cos(ca + k * 0.5) * d], tgt: [cen.x, py + 1.0, cen.z], fov: 46 }; });
-    pu.uMono.value = 0.8;
-    const N = 11;
-    for (let i = 0; i < N; i++) {
-      const e = targets.length ? targets[i % targets.length] : null;
-      const c = e ? _b.set(e.pos.x, e.pos.y + (e.hitHeight || 1.1), e.pos.z) : _b.set(cen.x, py + 1.1, cen.z);
-      const a = Math.random() * Math.PI, el = (Math.random() - 0.5) * 0.7, L = 7 + Math.random() * 4;
-      const d = _c.set(Math.cos(a) * Math.cos(el), Math.sin(el), Math.sin(a) * Math.cos(el));
-      const col = i % 3 === 0 ? [2.4, 2.2, 2.6] : [0.9, 0.5, 1.8];
-      this.ultLines.push({ a: c.clone().addScaledVector(d, -L), b: c.clone().addScaledVector(d, L), t: 0, dur: 0.22, col });
-      this.ultLines.push({ a: c.clone().addScaledVector(d, -L), b: c.clone().addScaledVector(d, L), t: 0, dur: 1.9 - i * 0.085, col: [1.2, 0.7, 2.2], hold: true });
-      G.vfx.flare(c, 1.6, [2.2, 1.6, 3.0], 0.1);
-      if (e) { G.hud.damage(c, 30 + Math.floor(Math.random() * 20)); G.hud.hit(1); }
-      G.audio.sfx('ultSlash', 0.8, 0.8 + i * 0.05);
-      cam.shake(0.12);
-      if (i % 4 === 3) { pu.uImpact.value = 1; G.impactT = 0.035; }
-      yield 0.085;
-    }
-    // reappear beyond the enemies, back turned
-    _a.set(cen.x - px, 0, cen.z - pz); let dl = _a.length(); if (dl < 0.5) { _a.set(Math.sin(yaw), 0, Math.cos(yaw)); dl = 1; } else _a.multiplyScalar(1 / dl);
-    let ex = cen.x + _a.x * 3.8, ez = cen.z + _a.z * 3.8;
-    const st = G.stage, dd = Math.hypot(ex - st.cx, ez - st.cz); if (dd > st.arena - 1.5) { ex = st.cx + (ex - st.cx) / dd * (st.arena - 1.5); ez = st.cz + (ez - st.cz) / dd * (st.arena - 1.5); }
-    const oy = Math.atan2(_a.x, _a.z);
-    for (const e of targets) if (e.alive && Math.hypot(e.pos.x - ex, e.pos.z - ez) < e.radius + 1) { ex += _a.x * (e.radius + 1.2); ez += _a.z * (e.radius + 1.2); }
-    // (the way she faces, kept in numbers of its own. _a is scratch: everything the detonation calls writes to it, and the
-    // camera of this shot was built on it — so after the blast it sat at her shoulder, 20 cm from her, looking at the back
-    // of her head for the last three quarters of a second)
-    const ax = _a.x, az = _a.z;
-    p.place(ex, ez, oy); h.setVisible(true);
-    p.anim.play('ultB', { blend: 0, force: true }); p.anim.update(0); h.resetSoft();
-    pu.uMono.value = 0;
-    // from in front of her and low: she stands with her back to them, the lines of light still hanging behind her
-    const wide = (k) => ({ pos: [ex + ax * 2.6 + az * lerp(1.4, 1.0, k), py + lerp(0.5, 0.62, k), ez + az * 2.6 - ax * lerp(1.4, 1.0, k)], tgt: [ex - ax * 0.5, py + 1.15, ez - az * 0.5], fov: 40, roll: 0.08 });
-    cam.play((tt) => wide(Math.min(1, tt / 0.6)));
-    G.audio.sfx('koto', 1, 1);
-    yield 0.62;
-    // detonate
-    this.ultLines.length = 0;
-    pu.uImpact.value = 1; G.impactT = 0.11; pu.uFlash.value.set(1, 0.92, 1, 0.75); pu.uCA.value = 0.06;
-    G.audio.sfx('ultEnd'); cam.shake(1);
-    for (const e of targets) {
-      if (!e.alive) continue;
-      _b.set(e.pos.x, e.pos.y + (e.hitHeight || 1.1), e.pos.z);
-      G.vfx.burst(_b, 40, { speed: 13, color: [2.0, 1.2, 3.2], life: 0.7 }); G.vfx.flare(_b, 5, [2.4, 1.8, 3.2], 0.2);
-      G.vfx.ring(_c.set(e.pos.x, e.pos.y + 0.1, e.pos.z), 0.5, e.isBoss ? 9 : 4.5, [1.8, 1.0, 3.0], 0.55);
-      for (let k = 0; k < 3; k++) { const a = Math.random() * Math.PI; G.vfx.arc(_b, _c.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize(), _a.set(Math.cos(a), Math.sin(a), 0), e.isBoss ? 4 : 2.4, [0.8, 0.5, 1.4], 0.3, 1.5); }
-      e.takeHit({ dmg: e.isBoss ? 950 : 640, from: p.pos, poise: e.isBoss ? 110 : 200, heavy: true });
-      G.hud.hit(3);
-    }
-    G.worldFreeze = false; G.slowMo(0.3, 0.85);
-    // The last picture is her face. From where it stood, the camera comes in on her while the blast goes up behind her,
-    // and her eyes come to the lens (player.js: G.lensGaze) — she does not blink.
-    {
-      h.group.updateMatrixWorld(true);
-      const face = V(0, 1.6, 0.07).applyMatrix4(h._headLocalGroup().matrixWorld), from = wide(1);
-      const dx = from.pos[0] - face.x, dz = from.pos[2] - face.z, dl = Math.hypot(dx, dz) || 1, near = 1.2;
-      const to = { pos: [face.x + dx / dl * near, face.y - 0.12, face.z + dz / dl * near], tgt: [face.x, face.y - 0.075, face.z] };      // (her chin clears a line of dialogue, should one be showing; her hair stays under the knight's bar)
-      const lens = V();
-      cam.play((tt) => {
-        const u = Math.min(1, tt / 0.5), k = 1 - Math.pow(1 - u, 3), q = { pos: from.pos.map((v, i) => lerp(v, to.pos[i], k)), tgt: from.tgt.map((v, i) => lerp(v, to.tgt[i], k)), fov: lerp(40, 33, k), roll: lerp(0.08, 0.03, k) };
-        lens.set(q.pos[0], q.pos[1], q.pos[2]); return q;
-      });
-      lens.set(...from.pos); G.lensGaze = lens; h.gazeAway = 0; h.blinkT = Math.max(h.blinkT, 1.1);
-    }
-    yield 0.9;
-    G.lensGaze = null;
-    G.audio.duck(0.42);
-    cam.stopCine(); cam.snapBehind(oy + Math.PI); cam.pitch = 0.2;
-    p.face(oy + Math.PI, false); p.invuln = 0.8; p.exprLock = 0;
-    G.cinematic = false; p.setState('idle'); p.anim.play('ready', { blend: 0.3 });
-    this.ultActive = false;
-    if (G.pow.after > 0) { p.afterT = 8; G.hud.toast('月時雨'); }      // (a boon) the minutes after it, her blade bites deeper
-  }
+  *ultSeq() { yield* zanshinSequence(this); }
 }

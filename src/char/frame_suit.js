@@ -10,7 +10,7 @@ const F = (v) => (+v).toFixed(5);
 
 export const FRAME_SURF_GLSL = /* glsl */`
 uniform vec3 C_SKIN, C_BLACK, C_WHITE, C_GOLD, C_VIOLET, E_GLOW, C_DENIM;
-uniform float uSuitStyle;      // 2 流線 · 3 刻印 · 7 華紋 · 8 波紋 · 9 弧光 (suits) · 4 私服 · 5 レザー · 6 サンタ · 11 トレーニング (clothes); 0, 1 and 10 are retired
+uniform float uSuitStyle;      // 2 宵藤 · 13 流線 · 3 刻印 · 7 華紋 · 8 波紋 · 9 弧光 (suits) · 4 私服 · 5 レザー · 6 サンタ · 11 トレーニング (clothes); 0, 1 and 10 are retired
 uniform sampler2D uDecal;
 // lettering and marks from the decal sheet: cell = (x, y, w, h) in the sheet, uv 0..1 inside the mark
 float dmark(vec2 uv, vec4 cell){ float in01 = step(0.0, uv.x) * step(uv.x, 1.0) * step(0.0, uv.y) * step(uv.y, 1.0); return texture2D(uDecal, cell.xy + clamp(uv, 0.0, 1.0) * cell.zw).r * in01; }
@@ -78,7 +78,7 @@ Surf surface(vec3 p, vec3 N){
   float gloss = 0.62, coat = 0.16, matte = 0.0, ao = 0.0, hgt = 0.0, tight = 1.0;      // tight: 0 where a skirt hangs over the body and hides its folds
   float thick = 0.0, lace = 0.0, laceSkin = 0.0;      // thick: cloth too heavy for the belly to show through; lace: thread over bare skin
   float ink = 0.0, sheer = 0.0;         // ink: lettering on a pale ground; sheer: cloth thin enough for the skin to show
-  bool suit = st <= 3 || (st >= 7 && st <= 9);
+  bool suit = st == 13 || st <= 3 || (st >= 7 && st <= 9);
   float fine = suit && st != 7 ? 1.0 : 0.0;      // (the fine creases of a tight suit; 華紋 is mostly skin)                    // a drawn-tight suit creases in fine lines at the joints; skin and ordinary cloth only shade there
   // ---- where on the body ----
   vec3 q = vec3(ax, p.y, p.z) - vec3(${F(SHOULDER_HALF)}, 1.408, -0.012);
@@ -105,7 +105,7 @@ Surf surface(vec3 p, vec3 N){
     float spine = isTorso ? lineAA(p.x, 0.0017) * band(1.05, 1.345, p.y) * back : 0.0;
     if (isArm) pipe += band(0.476, 0.492, armT);
     if (isLeg) { if (st != 8) { pipe += band(0.128, 0.136, p.y); pipe = max(pipe, heel); } cloth = mix(cloth, base * 0.25, sole); }
-    if (st == 2) {
+    if (st == 13) {
       // 流線: the old 月鋼's shoulders and forearm guards; a pale insert in each flank at the waist with accent studs down its
       // edge; and round each thigh a crescent of the accent with a pale one inside it — out at the hip, forward over the thigh, back at the knee
       if (isArm) {
@@ -137,9 +137,135 @@ Surf surface(vec3 p, vec3 N){
           acc = max(acc, sole);
         }
       }
+
+      // The racing cut of the first game, in blue-black lacquer and porcelain.
+      float inset=isArm ? lineAA(armT-.299-.023*cos(2.*aa),.006) :
+        band(.18,.93,p.y)*lineAA(la-.97+.23*sin(p.y*16.),.048);
+      float skim = isArm ? 0. : band(1.03,1.34,p.y)*lineAA(p.y-1.132-.42*abs(p.x),.00095);
+      glow+=inset*.48+seam*.44+spine*.48;
+      cloth=mix(cloth,vec3(.076,.122,.217),.25+.07*cos(61.*p.y));
+      plate=mix(plate,vec3(.64,.835,.99),.2+.14*N.y);
+      pipe+=skim*.72;
+      if(isTorso){
+        float rib=abs(p.x)-.135+.032*gs(p.y-1.126,.11);
+        pipe+=lineAA(rib+.024,.001)*band(1.003,1.29,p.y);
+        ao+=.16*gs(rib+.026,.005)*band(1.003,1.29,p.y);
+      }
+    } else if (st == 2) {
+      // 宵藤. A dark satin lapel cut in a shallow crescent below the collar. Its double edge is repeated
+      // on the cuffs, the waist and the streamers. Keep the frame number on her right shoulder.
+      plate = mix(plate, vec3(.77,.72,.94), .09);
+      gloss = .43;
+      coat = .10;
+      thick = .85; tight = .28;
+      if (isArm) {
+        skin = 1.0 - aastep(.066, armT);
+        white += band(.066,.114,armT);
+        pipe += band(.066,.071,armT) + band(.111,.115,armT);
+        float cuff = armT + .012 * cos(aa * 2.0);
+        pipe += band(.112, .115, cuff) + band(.465, .469, armT);
+        glow += .38 * band(.125,.129,cuff) + .42 * lineAA(aa,.045) * band(.128,.325,armT);
+        cloth *= 1.0 - .22 * band(.132,.313,armT);
+        white += band(0.335, 0.455, armT) * aastep(0.55, outer); pipe += (band(0.331, 0.335, armT) + band(0.455, 0.459, armT)) * aastep(0.5, outer);
+        ink += dmark2(vec2(0.5 + aa / 0.95, (armT - 0.071) / 0.038), vec4(0.5, 0.5, 0.25, 0.5)) * step(p.x, 0.0) * step(0.0, outer);
+      } else {
+        if (isTorso) {
+          float yk = mix(yokeY(ax, p.z) - .003 - .055 * p.x * front, 1.322, smoothstep(.086,.143,ax));
+          float collar = p.y - 1.393;
+          float strap = ax - .064 + .48 * collar;
+          float strapK = lineAA(strap,.010) * front * (1.0 - aastep(1.462,p.y));
+          float yoke = aastep(yk,p.y);
+          skin = yoke * (1.0 - strapK);
+          pipe += band(yk - .004, yk, p.y) + lineAA(abs(strap)-.008,.0015) * yoke * front;
+          cloth = mix(cloth, mix(base,C_VIOLET,.21), band(1.248,yk,p.y));
+          float under = p.y - yk + .015;
+          acc += lineAA(under, .0023) * front;
+          hgt += .0016 * gs(under - .012, .005);
+          // Three blossoms climbing the left lapel echo the one on the shoulder plate.
+          for (int k = 0; k < 3; k++) {
+            vec2 centre = k == 0 ? vec2(.05,1.343) : k == 1 ? vec2(.03,1.329) : vec2(.063,1.323);
+            vec2 blossom = p.xy - centre;
+            float petal = .5 + .5 * cos(5.0 * atan(blossom.y, blossom.x) + .48 + float(k));
+            float bloomD = length(blossom) - (.006 + .010 * sqrt(max(petal,0.0))) * (k == 0 ? 1.0 : .59);
+            float bloom = (1.0 - aastep(0.0, bloomD)) * front;
+            cloth = mix(cloth, mix(C_VIOLET, pale, .63), bloom * (.28 + .48 * petal));
+            pipe += front * (lineAA(bloomD, .00085) + 1.0 - aastep(.002,length(blossom)));
+          }
+          // Satin panels run into the corset at the waist. The inlay under each edge changes with the blade's light.
+          float dart = ax - (.038 + .046 * smoothstep(1.11,1.31,p.y));
+          float panel = band(1.064,yk-.018,p.y);
+          float sidePanel = aastep(.0,dart) * panel;
+          cloth = mix(cloth, mix(cloth*.58, C_VIOLET,.10), sidePanel);
+          float arcs = length(vec2(ax * .84, p.y-1.378));
+          float braid = lineAA(arcs - .156, .0026) * front * panel;
+          pipe += .8 * braid + .85 * lineAA(dart,.00165) * panel;
+          glow += .42 * lineAA(dart + .009, .0016) * panel;
+          hgt += .0008 * gs(dart, .0035) * panel + .00065 * braid;
+          // A recessed placket and a seam tie the setting to both piping lines.
+          float sigil = ax + abs(p.y-1.307) * .444;
+          float moonSeal = band(.014,.01575,sigil) * front;
+          pipe += moonSeal + lineAA(ax,.00137)*band(1.223,yk,p.y)*front;
+          cloth *= 1.-.36*(1.-smoothstep(.012,.018,sigil))*front;
+          hgt -= .00084*gs(sigil-.0129,.0026)*front;
+          float t = (p.y - 1.13) / 0.115, e = w * (0.64 + 0.36 * t * t);
+          sec += aastep(e, ax) * step(abs(t), 1.0) * .87;
+          for (int k = 0; k < 4; k++) { float ys = 1.13 + (float(k) - 1.5) * 0.047, ts = (ys - 1.13) / 0.115, es = torsoW(ys) * (0.64 + 0.36 * ts * ts) - 0.014; acc += (1.0 - aastep(1.0, abs(ax - es) / 0.0055 + abs(p.y - ys) / 0.0095)) * front; }
+          float beltY = p.y - 1.056 - .027 * p.x / max(.03, length(p.xz));
+          float belt = lineAA(beltY,.014);
+          sec *= smoothstep(.012,.018,beltY); glow *= 1.0 - belt; acc *= 1.0 - belt;
+          cloth = mix(cloth, mix(vec3(.095,.075,.155), C_VIOLET, .28), belt);
+          pipe += lineAA(abs(beltY)-.014,.0022);
+          hgt += .002 * belt;
+          hgt -= 0.0005 * gs(ax, 0.0022) * front * band(0.9, 1.4, p.y);
+          float drape = p.y - .999 - .25*p.x;
+          cloth = mix(cloth, mix(base,C_VIOLET,.18), band(.0,.066,drape));
+          pipe += lineAA(drape,.0018);
+          // The waist is bounded by the cut of the satin top and a wrapped obi.
+          float silkEdge = 1.213 - .014 * cos(54.*ax) - .009 * p.x;
+          float bandHeight=1.056+.027*p.x/max(length(p.xz),.03);
+          float openSide = min(p.y-bandHeight-.017,silkEdge-p.y);
+          float border=lineAA(openSide,.0026);
+          float opening = aastep(.002,openSide);
+          if(openSide>-.015){
+            float threadK=.5+.5*cos(195.*p.x+52.*p.z);
+            float welt=lineAA(openSide+.006+.003*threadK,.0012);
+            pipe=mix(pipe,clamp(border+.81*welt,0.,1.),smoothstep(-.015,-.005,openSide));
+            sec*=1.-opening; glow*=1.-opening; skin=max(skin,opening);
+            hgt+=.00089*border;
+          }
+          float lapel=abs(p.x)-.069-.4*(p.y-1.24);
+          float spray = sin(76.*p.x+9.*sin(27.*p.y));
+          float pattern = band(1.225,yk-.021,p.y)*front*smoothstep(.03,.115,ax);
+          cloth=mix(cloth,mix(vec3(.098,.092,.196),C_VIOLET,.29+.19*spray),pattern*.76);
+          pipe+=pattern*.55*lineAA(lapel+.013*sin(42.*p.y),.0009);
+          // Narrow fabric piping and the soft crease under the top.
+          ao+=.27*gs(silkEdge-p.y-.004,.007)*skin;
+          ao+=.19*gs(p.y-bandHeight-.021,.009)*skin;
+        }
+        if (p.y < 0.99 && p.y > 0.55) {
+          float u = (p.y - 0.56) / 0.42, lc = 0.12 + 0.95 * sin(3.14159 * clamp(u, 0.0, 1.0)), tp = sin(3.14159 * clamp(u, 0.0, 1.0)), d1 = la - lc;
+          acc += (1.0 - aastep(0.25 * tp, abs(d1 + 0.02))) * step(0.02, tp);
+          sec += (1.0 - aastep(0.12 * tp, abs(d1 - 0.44))) * step(0.02, tp) * step(ax, 0.3);
+          acc += lineAA(d1 + 0.38, 0.028) * tp;
+          pipe += .85 * lineAA(d1 - .68,.025) * tp;
+        }
+        if (isLeg) {
+          float kd = abs(ax - 0.09) / 0.03 + abs(p.y - 0.528) / 0.05, kg = (1.0 - aastep(1.0, kd)) * step(0.02, p.z);
+          white += kg; dark += kg * (band(0.537, 0.5425, p.y) + band(0.5175, 0.523, p.y)) * step(abs(ax - 0.09), 0.011); pipe += band(0.8, 1.0, kd) * step(0.02, p.z);
+          acc = max(acc, sole);
+          float thighBand = p.y-.726-.025*sin(la+.6)-.029*p.x;
+          float stocking=band(-.005,.077,thighBand);
+          skin+=stocking*(.76+.08*cos(la*2.));
+          pipe+=lineAA(thighBand+.012,.0025)+lineAA(thighBand-.082,.002);
+          float boot = p.y - bootTop(p.z) + .012 * cos(la*2.0);
+          pipe += lineAA(boot,.0028) + lineAA(boot + .011,.0014);
+          glow += lineAA(la + .38,.045) * band(.143,.606,p.y) * .32;
+          cloth *= 1.0 - .24 * (1.0-aastep(0.0,boot)); gloss += .23 * (1.0-aastep(0.0,boot));
+        }
+      }
     } else if (st <= 3) {
       // 刻印: a seam of light down each side; five short bars of the accent on the ribs; one stripe down her left leg from the
-      // hip; and what is written on her — the frame's name down the right thigh, its code on the chest, a mark on the arm
+      // hip; and what is written on her — a wisteria crest down the right thigh, its code on the chest, a mark on the arm
       glow += seam + spine;
       if (isArm) {
         white += dmark(vec2((armT - 0.335) / 0.115, 0.5 + aa / 0.62), vec4(0.0, 0.75, 0.5, 0.25)) * step(0.0, p.x) * 0.92;
@@ -161,7 +287,11 @@ Surf surface(vec3 p, vec3 N){
           white += lineAA(la - lc + 0.34, 0.028) * tp;
         }
         if (isLeg) {
-          white += dmark(vec2((la - 0.6) / 0.86, (0.832 - p.y) / 0.215), vec4(0.0, 0.0, 0.25, 0.5)) * step(p.x, 0.0) * 0.95;
+          float crest = dmark(vec2((la - .561) / .94, (.831 - p.y) / .208), vec4(0.,0.,.25,.5)) * step(p.x,0.);
+          float lunar = smoothstep(.754,.776,p.y);
+          pipe += crest*lunar;
+          acc += .91*crest*(1.-lunar);
+          white += .73*crest*(1.-lunar); hgt += .00059*crest;
           white += dmark(vec2(1.0 - (la + 0.3) / 0.88, (0.42 - p.y) / 0.05), vec4(0.5, 0.25, 0.5, 0.25)) * step(0.0, p.x) * 0.9;
         }
       }
@@ -212,6 +342,8 @@ Surf surface(vec3 p, vec3 N){
         fg += (frog(vec2(dot(d1, vec2(-0.508, 0.861)), dot(d1, vec2(0.861, 0.508)))) + frog(vec2(dot(d2, vec2(-0.693, 0.721)), dot(d2, vec2(0.721, 0.693))))) * front * step(p.x, 0.0);
         for (int k = 0; k < 2; k++) fg += frog(vec2(p.z - sz, p.y - (1.305 - 0.06 * float(k)))) * right;
         pipe += fg; hgt += 0.0005 * clamp(fg, 0.0, 1.0);
+        cloth += vec3(.083,.012,.025) * smoothstep(1.12,1.45,p.y) * front;
+        white += .42 * fg;
       }
     } else if (st == 8) {
       // 波紋 — a suit that is worn as a kimono is. Her left side is laid over her right, the white of an under-collar inside the
@@ -226,7 +358,10 @@ Surf surface(vec3 p, vec3 N){
       neckTop = 9.0;
       if (isArm) {
         sec += band(0.4525, 0.476, armT);                                                          // the white of an under-sleeve at the wrist
-        pipe += 0.7 * seigaiha(vec2(aa * 0.045, armT) / 0.02) * smoothstep(0.3, 0.42, armT) * step(armT, 0.4525) * step(0.0, p.x);
+        float jacquard = seigaiha(vec2(aa * 0.045, armT) / 0.029);
+        float cuffMask = smoothstep(.19, .42, armT) * step(armT, .4525);
+        pipe += jacquard * cuffMask * mix(.43,.92,step(0.,p.x));
+        cloth += vec3(.056,.029,.078) * (1.-smoothstep(.08,.29,armT));
       } else if (isTorso && p.y > obiTop) {
         float xl = 0.040 - (cy0 - p.y) * sl, xr = -0.040 + (cy0 - p.y) * sl;                         // the inner edge of her left collar (on top) and of her right
         float upper = step(xl, p.x), lower = (1.0 - upper) * step(p.x, xr), open = (1.0 - upper) * (1.0 - lower);
@@ -235,7 +370,8 @@ Surf surface(vec3 p, vec3 N){
         float lineF = upper * lineAA(p.x - (xl + cw), 0.0009) + lower * lineAA(p.x - (xr - cw), 0.0009) + lineAA(p.x - xl, 0.0008) * step(p.y, 1.36);
         float col = mix(band(1.431, 1.452, p.y), colF, front), inn = mix(band(1.452, 1.4585, p.y), innF, front);
         skin = mix(aastep(1.4585, p.y), open * (1.0 - innF), front);
-        sec += inn * (1.0 - skin); hgt += 0.0005 * col; pipe += 0.8 * mix(lineAA(p.y - 1.431, 0.0009) * (1.0 - smoothstep(0.06, 0.085, ax)), lineF, front);
+        sec += inn * (1.0 - skin); cloth = mix(cloth, mix(C_VIOLET, C_WHITE, .27), .42 * col);
+        hgt += 0.0005 * col; pipe += 0.95 * mix(lineAA(p.y - 1.431, 0.0009) * (1.0 - smoothstep(0.06, 0.085, ax)), lineF, front);
         white += dmark2(vec2((ax - 0.062) / 0.024, (1.424 - p.y) / 0.024), vec4(0.25, 0.0, 0.25, 0.5)) * front * (1.0 - col) * 0.85;      // a crest on each breast
         sec += band(obiTop, obiTop + 0.0075, p.y) * front * (1.0 - aastep(0.13, ax)) * (1.0 - colF);                                       // the obi-age, showing above the obi
       }
@@ -246,7 +382,8 @@ Surf surface(vec3 p, vec3 N){
           vec3 oc = mix(base * 0.75, C_VIOLET * 0.34, 0.6);
           cloth = mix(cloth, oc, ob); gloss = mix(gloss, 0.35, ob); coat *= 1.0 - 0.6 * ob; thick = max(thick, ob * 0.85);
           vec2 wv2 = taiko > 0.5 ? vec2(p.x, p.y) : vec2(atan(p.x, p.z + 0.01) * 0.11, p.y);
-          pipe += 0.52 * seigaiha(wv2 / 0.03) * ob;
+          pipe += 0.84 * seigaiha(wv2 / 0.034) * ob;
+          cloth = mix(cloth, C_VIOLET * .55, ob * .25);
           float cord = band(1.1065, 1.1155, p.y) * (1.0 - taiko) * ob;
           white += cord; hgt += 0.0006 * cord + 0.0013 * taiko;
           float od = length(vec2(p.x, p.y - 1.111));
@@ -437,7 +574,7 @@ Surf surface(vec3 p, vec3 N){
     // ---- サンタ, laid out as it was: velvet off the shoulders, with sleeves to below the elbow; a choker; bloomers and net
     // tights; boots. The skirt, the belt, every band of fur and the pom-poms are a mesh of their own (heroine_santa.js) ----
     float nap = vnoise(vec2(p.x * 520.0 + p.z * 310.0, p.y * 190.0));
-    vec3 velvet = C_BLACK * 1.5 * (0.9 + 0.1 * nap);
+    vec3 velvet = C_BLACK * 1.08 * (0.9 + 0.1 * nap);
     neckTop = 9.0; gloss = 0.04; coat = 0.0; matte = 1.0; thick = 0.75;
     if (isArm) {
       float sl = (1.0 - aastep(${F(SANTA.sleeve)}, armT)) * (1.0 - aastep(${F(SANTA.neck)}, p.y));
@@ -540,10 +677,89 @@ Surf surface(vec3 p, vec3 N){
   // skin: above the neck of whatever she wears, and wherever the clothes leave her bare
   float neckSkin = aastep(neckTop, p.y) * (1.0 - sleeve);
   s.skin = clamp(max(skin, neckSkin), 0.0, 1.0) * (1.0 - fur);
-  s.base = mix(s.base, C_SKIN, s.skin); s.emis *= 1.0 - s.skin;
+  s.base = mix(s.base, C_SKIN, s.skin);
+  if(st==2 && isTorso && p.y>1.071 && p.y<1.219){
+    float pit=gs(ax,.005)*gs(p.y-1.108,.008);
+    float hollow=gs(ax,.011)*gs(p.y-1.113,.013);
+    s.base*=1.-s.skin*front*vec3(.21,.42,.38)*(pit+.28*hollow);
+    s.base*=1.-vec3(.007,.073,.056)*s.skin*smoothstep(.045,.105,ax);
+  }
+  s.emis *= 1.0 - s.skin;
   // net tights: the skin seen through them is a tone warmer and deeper, as under any stocking; the thread lies pale on it
   s.base = mix(s.base, s.base * vec3(0.95, 0.8, 0.78), laceSkin * 0.75); s.base = mix(s.base, C_WHITE, lace * 0.95); s.skin *= 1.0 - lace;
-  s.shadow -= 1.25 * smoothstep(-0.0012, 0.0012, p.y - (1.51 + 4.5 * ax * ax)) * step(-0.012, p.z) * neckSkin;    // the jaw's shadow on the neck
+
+  // Secondary textiles use the same bind-space coordinates as the garment
+  // borders. The motif fades out below one pixel to avoid shimmer in combat.
+  if(st!=2) {
+    vec2 loom=vec2(p.x+.43*p.z,p.y);
+    float fade=1.-smoothstep(.005,.014,max(fwidth(loom.x),fwidth(loom.y)));
+    vec2 motif=loom*vec2(21.,20.);
+    motif.x+=mod(floor(motif.y),2.)*.5;
+    vec2 uv=fract(motif)-.5;
+    float petal=length(uv)-.247-.076*cos(5.*atan(uv.y,uv.x+.000001));
+    float blossoms=(1.-smoothstep(.012,.056,abs(petal)))*fade;
+    float trace=.5+.5*sin(113.*p.y+9.*atan(p.x,p.z+.001));
+    float lining=(1.-s.skin)*(1.-fur)*(1.-max(acc,white));
+    float silk=0.;
+    if(st==3){
+      float y=abs(p.x)-.056-.036*cos(15.*p.y);
+      silk=band(1.025,1.409,p.y)*front*step(.0,y);
+      s.base=mix(s.base,vec3(.036,.078,.121),silk*.48*lining);
+      s.emis+=E_GLOW*lineAA(y-.005,.0009)*silk*lining*.16;
+    } else if(st==7 || st==8) {
+      silk=band(.72,1.47,p.y)*lining;
+      vec3 gold=vec3(.97,.774,.46);
+      float wave=1.-smoothstep(.009,.059,abs(fract(3.*length(uv))-.56));
+      float dye=st==7 ? blossoms : wave*fade;
+      float pattern=silk*dye*(.066+.225*trace);
+      s.base=mix(s.base,gold,pattern);
+      s.emis+=pattern*vec3(.057,.027,.005);
+      hgt+=pattern*.0012;
+    } else if(st==9){
+      float echo=sin(p.y*39.+2.*sin(la*3.));
+      float twins=(lineAA(echo,.094)+lineAA(echo-.35,.05))*fade;
+      s.base+=twins*vec3(.03,.057,.083)*lining*smoothstep(.082,.15,ax);
+    } else if(st==4) {
+      float rib=sin(324.*p.x+3.*sin(55.*p.y));
+      float bobble=pow(.5+.5*cos(132.*p.y+2.*rib),2.);
+      float knit=band(1.059,1.475,p.y)*lining;
+      s.base=mix(s.base,vec3(.917,.773,.686),.29*knit);
+      s.base*=1.+.093*fade*bobble*knit;
+      hgt+=.00048*fade*bobble*knit;
+    } else if(st==5){
+      float stitch=lineAA(p.y-1.077-.03*sin(p.x*17.),.0016);
+      s.base+=vec3(.059,.03,.035)*lining;
+      s.base=mix(s.base,vec3(.54,.41,.32),stitch*lining);
+    } else if(st==6) {
+      s.base=mix(s.base,C_GOLD,.28*lining*blossoms);
+    } else if(st==11){
+      float mesh=fade*(.5+.5*cos(354.*loom.x)*cos(414.*loom.y));
+      s.base+=mesh*.024*lining;
+      s.base=mix(s.base,vec3(.48,.865,.94),lineAA(ax-.091+.025*sin(9.*p.y),.0021)*band(.28,.824,p.y)*lining);
+    }
+    // Grazing light on the fabric, no rim through bare skin.
+    vec3 wo=normalize(cameraPosition-vW);
+    float rimK=pow(clamp(1.-abs(dot(wo,N)),0.,1.),2.);
+    s.emis+=vec3(.043,.062,.119)*rimK*(1.-s.skin)*(.64+.5*silk);
+  }
+  float throat=smoothstep(1.433,1.5,p.y)*(1.-smoothstep(.042,.073,ax))*s.skin;
+  float underChin=smoothstep(1.479,1.526,p.y+.075*ax)*throat;
+  s.base*=1.-vec3(.039,.148,.11)*underChin;
+  s.shadow-=1.15*throat*smoothstep(1.493,1.507,p.y+ax*.17);
+  float clavicle=p.y-1.419-.19*ax+.009*gs(ax,.025);
+  float roll=gs(clavicle,.0065)*smoothstep(.006,.035,ax)*(1.-smoothstep(.085,.121,ax))*front*s.skin;
+  s.base*=1.-vec3(.023,.132,.094)*roll;
+  s.base+=vec3(.063,.051,.036)*roll*gs(clavicle-.004,.0037);
+  float topLight=smoothstep(1.28,1.422,p.y);
+  float warmEdges=smoothstep(.072,.18,ax);
+  s.base*=1.-vec3(.006,.044,.035)*warmEdges*s.skin;
+  gLine=mix(vec3(.104,.063,.208),vec3(.48,.195,.278),s.skin);
+  gLineK=mix(.32,.57,s.skin);
+  #ifdef OUTLINE
+    // The bare shoulder and ribcage are a single surface. Drop the short
+    // interior expansion that would ink the armpit like a separate joint.
+    if(s.skin>.5&&p.y>1.305&&p.y<1.414&&ax>.104&&ax<.161&&p.z>.015&&N.y<-.08)gClip=.46;
+  #endif    // the jaw's shadow on the neck
   // shade: the creases pull the cel shadow into themselves, and the dark of the suit is made to go properly dark in shade
   ao = clamp(ao, 0.0, 1.0) * (1.0 - s.skin * 0.45) * (1.0 - fur);
   s.shadow -= 0.55 * ao;
@@ -561,12 +777,25 @@ Surf surface(vec3 p, vec3 N){
   // drawn tight, a suit has the sheen of something stretched: a smooth surface under a thin clear coat (a knit and fur have neither)
   gReal = mix(0.55, 0.2, max(white, matte)) * (1.0 - s.skin) * (1.0 - metal) * (1.0 - fur); gRough = mix(0.5, 0.25, gloss); gF0 = 0.05; gAO = 1.0 - 0.5 * ao;
   gCoat = coat * (1.0 - s.skin) * (1.0 - metal) * (1.0 - fur) * (1.0 - matte);
+  if(st==2){
+    float silk=band(1.208,1.423,p.y)*(1.-s.skin)*(1.-metal);
+    float value=.88+.18*topLight;
+    s.base*=1.+(value-1.)*silk;
+    s.base+=silk*vec3(.035,.019,.070)*smoothstep(.015,.092,ax);
+    float bounce=.065*gs(p.y-1.266-.26*ax,.012);
+    s.emis+=silk*(1.-metal)*bounce*vec3(.82,.72,1.48);
+    gReal*=.28;gCoat*=.16;s.spec*=mix(.63,1.,metal);
+    // A single painted plane rolls over the satin while the gold remains bright.
+    float fabricN=dot(N,uLightDir)+s.shadow;
+    float skLit=smoothstep(-.11,.105,fabricN+.036);
+    gLit=mix(smoothstep(-.041,.072,fabricN),skLit,s.skin);
+  }
   gH = (-0.0007 * clamp(pipe, 0.0, 1.0) + hgt) * (1.0 - s.skin * 0.7) + 0.0012 * fur * fn;
   return s;
 }
 `;
 
-// The sheet of marks for the 刻印 cut: her frame's name in two characters, its code, a scale with a number, the phases of
+// The sheet of marks for the 刻印 cut: a long flower crest, its code, a scale with a number, the phases of
 // the moon, a caption. White on black; the shader reads the red channel.
 let markTex = null;
 function markTexture() {
@@ -575,11 +804,27 @@ function markTexture() {
   const x = c.getContext('2d');
   x.fillStyle = '#000'; x.fillRect(0, 0, 1024, 512);
   x.fillStyle = '#fff'; x.strokeStyle = '#fff'; x.textBaseline = 'middle'; x.textAlign = 'center';
-  const jp = '"Zen Kaku Gothic New", "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif', en = '"Chakra Petch", "Helvetica Neue", Arial, sans-serif';
-  // (0,0) 256x256: 月 over 鋼, written downward
-  x.font = `900 108px ${jp}`; x.fillText('月', 128, 68); x.fillText('鋼', 128, 186); x.fillRect(40, 124, 176, 4);
+  const en = '"Chakra Petch", "Helvetica Neue", Arial, sans-serif';
+  // 月藤紋. The right thigh's cylindrical UV island is about 1:3.
+  // A tilted crescent above a falling wisteria raceme, drawn without font glyphs.
+  x.save(); x.translate(128,46);x.scale(1,.319);x.rotate(-.31);
+  const dot=(a,b,r)=>{x.beginPath();x.arc(a,b,r,0,2*Math.PI);x.fill();};
+  dot(0,0,87);x.fillStyle='#000';dot(29,-24,77);x.fillStyle='#fff';
+  const star=(a,b,w,h)=>{x.beginPath();x.moveTo(a,b-h);x.quadraticCurveTo(a+w*.11,b-h*.13,a+w,b);
+    x.quadraticCurveTo(a+w*.11,b+h*.13,a,b+h);x.quadraticCurveTo(a-w*.11,b+h*.13,a-w,b);
+    x.quadraticCurveTo(a-w*.11,b-h*.13,a,b-h);x.fill();};
+  star(20,-13,29,48);dot(58,-55,8);dot(70,19,5);
+  x.lineWidth=5;x.beginPath();x.arc(0,0,106,.11,4.14);x.stroke();
+  x.rotate(.31);x.lineWidth=6;x.beginPath();x.moveTo(0,98);x.bezierCurveTo(47,252,-57,319,0,460);x.stroke();
+  for(let j=0;j<6;j++)for(const side of [-1,1]){
+    const y=130+52*j+side*8,a=13*Math.sin(1.05*j+.33),r=1-j*.098;
+    x.save();x.translate(a,y);x.scale(side*r,r);x.rotate(-.18);
+    x.beginPath();x.moveTo(6,0);x.bezierCurveTo(25,-4,67,4,72,66);x.quadraticCurveTo(25,55,6,0);x.fill();
+    x.restore();
+  }
+  star(0,490,18,40);dot(0,559,8);x.restore();
   // (512,0) 512x128: the code
-  x.textAlign = 'left'; x.font = `700 62px ${en}`; x.fillText('KGY-07', 524, 46); x.fillRect(524, 84, 300, 4); x.font = `600 24px ${en}`; x.fillText('LUNAR FRAME / GEKKO', 524, 108);
+  x.textAlign = 'left'; x.font = `700 62px ${en}`; x.fillText('KGY-07', 524, 46); x.fillRect(524, 84, 300, 4); x.font = `600 24px ${en}`; x.fillText('LUNAR FRAME  07', 524, 108);
   // (512,128) 512x128: a scale and a number
   for (let i = 0; i < 22; i++) x.fillRect(524 + i * 15, 150, i % 4 === 0 ? 6 : 3, i % 4 === 0 ? 52 : 32);
   x.font = `700 44px ${en}`; x.fillText('02', 880, 176); x.font = `600 22px ${en}`; x.fillText('PHOTON LINE', 524, 232);
@@ -643,11 +888,14 @@ const v3 = (a) => ({ value: new THREE.Vector3(a[0], a[1], a[2]) });
 // (pal.frameShape: the same figure in another build — the girths of frame_sculpt.js, 1 = Kaguya's. The two retainers carry
 // slimmer thighs than hers; what is fitted over the body is cut from the same shape: frame_wear.js.)
 export function buildFrameBody(rig, pal, lite = false) {
-  const src = frameBodyGeometry(rig, lite ? 0.0085 : 0.005, SUIT_VARIANT[pal.suitStyle | 0] || 'suit', pal.frameShape || null);
+  // On the low preset this silhouette is normally well below portrait size.
+  // A coarser SDF step removes a large amount of invisible interior tessellation
+  // while keeping the high/portrait sculpt bit-for-bit unchanged.
+  const src = frameBodyGeometry(rig, lite ? 0.0105 : 0.005, SUIT_VARIANT[pal.suitStyle | 0] || 'suit', pal.frameShape || null);
   const geo = new THREE.BufferGeometry();
   for (const k of ['position', 'normal', 'skinIndex', 'skinWeight']) geo.setAttribute(k, k === 'position' || k === 'normal' ? src.attributes[k].clone() : src.attributes[k]);
   geo.setIndex(src.index);
-  const set = makeToonSet(FRAME_SURF_GLSL, { skinning: true, bump: true, uniforms: { uSuitStyle: { value: pal.suitStyle || 0 }, uDecal: { value: markTexture() }, uDecal2: { value: markTexture2() }, C_DENIM: v3(pal.denim || [0.075, 0.09, 0.12]), C_SKIN: v3(pal.skin), C_BLACK: v3(pal.suit), C_WHITE: v3(pal.white), C_GOLD: v3(pal.gold), C_VIOLET: v3(pal.accent), E_GLOW: v3(pal.glow) } });
+  const set = makeToonSet(FRAME_SURF_GLSL, { hero:true, skinning: true, bump: true, uniforms: { uSuitStyle: { value: pal.suitStyle || 0 }, uDecal: { value: markTexture() }, uDecal2: { value: markTexture2() }, C_DENIM: v3(pal.denim || [0.075, 0.09, 0.12]), C_SKIN: v3(pal.skin), C_BLACK: v3(pal.suit), C_WHITE: v3(pal.white), C_GOLD: v3(pal.gold), C_VIOLET: v3(pal.accent), E_GLOW: v3(pal.glow) } });
   const mats = applyToonSet(geo, set);
   const sm = new THREE.SkinnedMesh(geo, mats);
   sm.name = 'frame-body'; sm.frustumCulled = false;

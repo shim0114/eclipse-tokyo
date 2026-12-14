@@ -1,0 +1,10 @@
+{
+  "private": true,
+  "name": "eclipse-render-tests",
+  "description": "Optional offscreen game checks for Linux with EGL and GLES3",
+  "dependencies": {
+    "@luma.gl/constants": "9.4.2",
+    "@napi-rs/canvas": "0.1.100",
+    "koffi": "3.5.0"
+  }
+}

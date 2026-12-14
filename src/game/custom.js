@@ -10,10 +10,10 @@ const _a = V(), _b = V(), _c = V();
 export const DEFAULT_SEL = { cut: 'silk', hair: 'yoi', eye: 'sumire', blade: 'sumire', suit: 'kuro', style: 2, blush: 2 };
 // 頬の赤み: how much colour her cheeks carry (the key is kept; the number is what the face is painted with — 1: as she was drawn)
 // (a8: what was 濃いめ is 普通 now — at half strength 薄め could hardly be told from なし — and 薄め is what she was first drawn with)
-export const BLUSH = [{ key: 0, name: 'なし', k: 0 }, { key: 1, name: '薄め', k: 1 }, { key: 2, name: '普通', k: 1.9 }, { key: 3, name: '濃いめ', k: 2.8 }];      // (what she wears unless told otherwise: 流線)
+export const BLUSH = [{ key: 0, name: 'なし', k: 0 }, { key: 1, name: '薄め', k: 1 }, { key: 2, name: '普通', k: 1.9 }, { key: 3, name: '濃いめ', k: 2.8 }];      // (what she wears unless told otherwise: 宵藤)
 export function selLook(sel) {
   const s = Object.assign({}, DEFAULT_SEL, sel || {}), h = HAIR_TONES[s.hair] || HAIR_TONES.yoi, b = BLADE_TONES[s.blade] || BLADE_TONES.sumire, c = SUIT_TONES[s.suit] || SUIT_TONES.kuro;
-  let st = suitStyleOf(s.style); if (st.seasonal && !inSeason()) st = SUIT_FALLBACK;      // (a cut that is gone, or out of season: 流線)
+  let st = suitStyleOf(s.style); if (st.seasonal && !inSeason()) st = SUIT_FALLBACK;      // (a cut that is gone, or out of season: 宵藤)
   const style = st.key;
   return { hair: HAIR_CUTS[s.cut] ? s.cut : 'silk', hairCol: h.hairCol, tipCol: h.tipCol, eyeTone: EYE_TONES[s.eye] ? s.eye : 'sumire', bladeCol: b.col, suitCol: st.clothes && !st.tint ? SUIT_TONES.kuro.col : style === 7 && c.china ? c.china : c.col, subCol: '#e9ebf2', suitStyle: style, blush: (BLUSH.find((x) => x.key === +s.blush) || BLUSH[2]).k };
 }
@@ -21,23 +21,37 @@ export function selLook(sel) {
 export const inSeason = () => { const d = new Date(); return d.getMonth() === 11 && d.getDate() <= 26; };
 const pick = (a) => a[(Math.random() * a.length) | 0];
 const LINES = {
-  head: [['……ふふ。少し、気が抜けてしまうわね。', 'smileClosed'], ['髪が乱れるでしょう。……優しくしてね。', 'smile'], ['……ありがとう。少し落ち着いたわ。', 'smileClosed'], ['……悪くないわね、こういうのも。', 'smileClosed']],
-  face: [['ちょっと、近いわ。', 'surprised'], ['……頬をつつくのは、不敬よ。', 'neutral'], ['顔に何か付いている？ ——付いていないなら、手を引きなさい。', 'cat']],
-  chest: [['わっ……急に触れたら、驚くでしょう。', 'surprised'], ['……近いわ。少し、落ち着いて。', 'surprised'], ['もう……目を見て、話して。', 'soft']],
-  hip: [['っ……後ろから触れるのは、不意打ちよ。', 'surprised'], ['……そこは、鞘を提げる場所でもないわ。', 'cat'], ['背を預けたのは、信じているからよ。……手は引きなさい。', 'soft']],
-  cloth: [['……どうしたの？ 出かける準備なら、できているわ。', 'soft'], ['服に何か付いていた？ ……ありがとう。', 'soft'], ['この姿、似合っているかしら。', 'smile']],
-  arm: [['なに？ 用があるなら、口で言いなさい。', 'neutral'], ['肩が凝っているように見える？ ……少しだけね。', 'soft']],
-  hand: [['手は、刀を握るためにあるの。……今は、空いているけれど。', 'soft'], ['握手？ 地上の挨拶ね。——いいわ。', 'smile']],
-  sword: [['〈朧月〉が気になる？ ——刃には、触れないで。', 'neutral'], ['光刃は、月の光を束ねたものよ。熱くはないわ。……斬れるけれど。', 'cat']],
-  much: [['しつこいわよ。……斬られたいの？', 'battle'], ['もう。——そんなに構ってほしいなら、月を斬りに行きましょう。', 'cat']],
-  change: { cut: [['前髪ひとつで、顔つきも変わるものね。', 'smile'], ['……どう？ こういうのも、悪くないでしょう。', 'soft']], hair: [['……髪の色ひとつで、気分も変わるものね。', 'smile'], ['どうかしら。月の下で映える？', 'soft']], eye: [['目を、よく見て。……そんなに近くなくていいわ。', 'cat'], ['この色の瞳も、悪くないでしょう。', 'smile']],
-    blade: [['〈朧月〉の光が変わったわ。——斬れ味は、同じよ。', 'neutral'], ['いい光。夜の街に、よく通るわ。', 'smile']], suit: [['月鋼は、どの色でも私の鎧よ。', 'soft']], blush: [['……頬が赤い？ 気のせいよ。', 'cat'], ['顔色ひとつで、印象は変わるものね。', 'soft']], style: [['動きやすいわ。……見すぎよ。', 'cat'], ['線が増えると、少し気恥ずかしいわね。', 'soft']],
-    wear: { 7: [['立ち襟は、背筋が伸びるわね。', 'soft'], ['裾が長いと、歩き方まで変わるものね。', 'smile']], 8: [['帯を締めると、気も締まるわ。', 'smile'], ['左前にはしていないわ。……確かめなくていいの。', 'cat']], 9: [['背中の線……あなたの目が追う場所、ということ？', 'cat'], ['走ると光が尾を引くわ。悪くないでしょう。', 'smile']], 11: [['鍛錬は裏切らないわ。……見物は構わないけれど。', 'smile'], ['軽いわね、これ。よく動ける。', 'soft']], 4: [['普段着よ。……これで月を取り返しに行くの？', 'soft'], ['落ち着くわ、この服。', 'smile']], 5: [['風が通るわね、これは。', 'neutral'], ['動きやすいわ。……見すぎよ。', 'cat']], 6: [['季節ものよ。……笑ったら斬るわ。', 'cat'], ['今だけよ。似合うかどうかは、聞かないで。', 'soft']] } },
+  head:[['あら、毛先がはねてる？','smileClosed'],['そっとね。','soft']],
+  face:[['じっと見られると、照れるんだけど。','soft'],['何かついてる？','surprised']],
+  chest:[['びっくりした。声をかけてからにして。','surprised']],
+  hip:[['ちょっと、そこはだめ。','neutral']],
+  cloth:[['後ろも見てくれる？','smile'],['気に入った？','soft']],
+  arm:[['袖の長さ、これでいいかな。','soft']],
+  hand:[['はい、握手。','soft']],
+  sword:[['刃の色、変えてみる？','smile']],
+  much:[['はい、そこまで。','neutral']],
+  change:{
+    eye:[['もう少し近くで見て。','soft']],
+    blush:[['顔、赤い？','cat']],
+    wear:{
+      2:[['袖の藤、気に入ってるの。','smile']],
+      13:[['横から見ると、肩の線がきれいでしょ？','smile']],
+      12:[['月鋼ね。これで出る？','soft']],
+      3:[['脚の印、月と藤よ。','soft']],
+      7:[['この結び目、ほどくのにひと苦労よ。','smile']],
+      8:[['帯、少しきつく締めすぎたかしら。','soft']],
+      9:[['縁取り、見える？','smile']],
+      4:[['私服で出撃？　いいわよ。','cat']],
+      5:[['このジャケット、肩が動かしやすいの。','smile']],
+      6:[['赤、似合う？','smile']],
+      11:[['準備運動、付き合う？','smile']]
+    }
+  }
 };
 
 // the look the game builds her from, for a selection
 export const lookOf = (sel) => ({ ...START_LOOK, ...selLook(sel) });
-// What the player has chosen, as it was kept. (The suit she starts in became 流線: whoever was still in the old one, 刻印, is
+// What the player has chosen, as it was kept. (The suit she starts in became 宵藤: whoever was still in the old one, 刻印, is
 // moved over once — after that it is theirs to choose.)
 export function loadSel(store) {
   const sel = Object.assign({}, DEFAULT_SEL, store.get('sel', {})); sel.style = suitStyleOf(sel.style).key;
@@ -76,11 +90,13 @@ export class Custom {
       const c = e.target.closest('.chip'); if (!c) return;
       const k = c.dataset.k, v = k === 'style' || k === 'blush' ? +c.dataset.v : c.dataset.v; if (this.G.sel[k] === v) return;
       this.G.sel[k] = v; this._apply(); this.G.audio.sfx('uiOk', 0.5);
-      const said = k === 'style' && LINES.change.wear[v] ? LINES.change.wear[v] : LINES.change[k]; if (said) this.speak(pick(said));
+      const said = k === 'style' ? LINES.change.wear[v] : LINES.change[k];
+      if (said) this.speak(pick(said));
+      else { this.sayT = 0; $('cu-say').classList.remove('on'); this.G.player.viewFace = FACE.soft; this.G.player.h.setExpression(FACE.soft); }
     });
     this._mark();
   }
-  _mark() { const s = this.G.sel; document.querySelectorAll('#custom .chip').forEach((c) => c.classList.toggle('on', String(s[c.dataset.k]) === c.dataset.v)); const so = suitStyleOf(s.style); $('cu-suitcol').style.opacity = so.clothes && !so.tint ? 0.35 : 1; }
+  _mark() { const s = this.G.sel; document.querySelectorAll('#custom .chip').forEach((c) => c.classList.toggle('on', String(s[c.dataset.k]) === c.dataset.v)); const so = suitStyleOf(s.style); $('wear-name').textContent=so.name; $('cu-suitcol').style.opacity = so.clothes && !so.tint ? 0.35 : 1; }
   // she is built again from the selection, where she stands
   _apply() {
     const G = this.G, p = G.player;
@@ -105,7 +121,6 @@ export class Custom {
       return this.face ? { pos: W(F.off + Math.sin(t * 0.3) * 0.02, 1.6, F.d), tgt: W(F.off, 1.57, 0), fov: 30 }
         : { pos: W(F.off + Math.sin(t * 0.25) * 0.05, F.side ? 1.0 : 1.3, F.d), tgt: W(F.off, F.side ? 0.86 : 0.62, 0), fov: 30 };
     });
-    this.speak(['どこか、変えたいところがあるの？', 'soft'], 0.5);
   }
   // Where she stands on the screen while the list is open. Beside her (a screen wider than 760px: the list is at the right),
   // she is put in the middle of what the list leaves free and far enough off to be clear of it — measured from the list as
@@ -130,14 +145,13 @@ export class Custom {
     p.viewPose = null; G.flow.lobbyOn = true; G.flow.titleScene(); if (G.lobby) G.lobby.enter(true);
     if (this.onClose) this.onClose();
   }
-  speak(line, delay = 0) {
-    const G = this.G, f = FACE[line[1]] !== undefined ? FACE[line[1]] : FACE.neutral;
-    setTimeout(() => {
-      if (!this.on) return;
-      const text = G.t ? G.t(line[0]) : line[0];
-      $('cu-say-t').textContent = text; $('cu-say').classList.add('on'); this.sayT = 2.6 + text.length * (/[぀-ヿ一-鿿가-힯]/.test(text) ? 0.07 : 0.035);
-      G.player.viewFace = f; G.player.h.setExpression(f);
-    }, delay * 1000);
+  speak(line) {
+    if (!this.on) return;
+    const G = this.G, f = FACE[line[1]] ?? FACE.neutral;
+    const text = G.t ? G.t(line[0]) : line[0];
+    $('cu-say-t').textContent = line[0]; $('cu-say').classList.add('on');
+    this.sayT = 2.6 + text.length * (/[぀-ヿ一-鿿가-힯]/.test(text) ? 0.07 : 0.035);
+    G.player.viewFace = f; G.player.h.setExpression(f);
   }
   // which part of her is under a point on the screen
   zone(x, y) {

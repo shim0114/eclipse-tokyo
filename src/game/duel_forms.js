@@ -1,9 +1,12 @@
+import { astrayaMantle } from '../char/astraya_wings.js';
+import { rubyCut,rubyGlass,camelliaCrown } from '../char/bloodstone.js';
 // Readable, silhouette-changing second/final forms for the four new rivals — and (a14) for Mikage's two keepers, ヒバナ
 // ('neon') and ホオズキ ('oni'), who pass the kind in (boss_hibana.js, boss_hozuki.js; hooks in boss_girl.js).
 // Decorations own their resources. Phase uniforms and visibility select authored
 // costume layers without replacing the live character, rig or material objects.
 import { makeToonSet, applyToonSet, solidSurf } from '../char/toon.js';
 import { DuelPhaseFX } from './duel_phase_fx.js';
+import { NagiGrip } from './nagi_grip.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const KINDS = { tsubaki: 'scarlet', shizuru: 'water', nagi: 'power', astraya: 'astral' };
@@ -18,6 +21,9 @@ const VERTEX = `varying vec2 vUv;varying vec3 vN,vV;void main(){vUv=uv;vec4 mv=m
 // Broad pieces (ribbons, mirror panes, wing panes) are flat (uFlat): a face turned to the eye would otherwise be white-hot
 // over its whole area, so they keep their colour, with no hot core and fainter packets.
 const ENERGY = `uniform vec3 uColor;uniform float uOpacity,uTime,uSoft,uPhase,uFlow,uFlat;varying vec2 vUv;varying vec3 vN,vV;
+#ifdef WATER_SILK
+uniform mat4 uFaceAnchor;
+#endif
 void main(){
  float along=mix(vUv.x,vUv.y,uSoft);
  float flow=pow(.5+.5*sin((along*(2.0+uPhase)-uTime*(.42+.14*uPhase))*6.2832),12.0)*uFlow*(1.0-.6*uFlat);
@@ -26,12 +32,19 @@ void main(){
  float breathe=.86+.14*sin(uTime*1.6-along*5.0);
  vec3 col=(mix(uColor*.8,hot*1.85,core)*breathe+hot*flow*(1.5+.5*uPhase))*(1.0+.2*uPhase)*mix(1.0,.5,uSoft);
  float edge=smoothstep(0.0,.35,sin(clamp(vUv.x,0.0,1.0)*3.141593));
- gl_FragColor=vec4(col,uOpacity*mix(1.0,edge,uSoft)*(.62+.38*core)+flow*.4*uOpacity);}`;
+ float opacity=uOpacity*mix(1.0,edge,uSoft)*(.62+.38*core)+flow*.4*uOpacity;
+#ifdef WATER_SILK
+ // Fade the turning arc where it crosses the eyes, including in close-ups.
+ vec3 face=(viewMatrix*uFaceAnchor*vec4(0.,1.624,.083,1.)).xyz;
+ vec2 delta=face.xy-vV.xy*face.z/max(.01,vV.z);
+ opacity*=smoothstep(.112,.215,length(delta*vec2(1.0,.87)));
+#endif
+ gl_FragColor=vec4(col,opacity);}`;
 // Polished metal for blades, guards, rings and fittings (toon.js microfacet blend): a bright edge that slides with the
 // light and a coat that catches the arena. Cloth keeps the matte cel response.
 const METAL = { 'scarlet-silver': [.7, .55, .2, .15], 'scarlet-gold': [.78, .55, .24, .2], 'water-silver': [.72, .55, .17, .2],
   'water-pearl': [.0, .45, .3, .65], 'royal-blackened-steel': [.5, .62, .16, .5], 'royal-engraved-silver': [.72, .55, .2, .18], 'astral-gold': [.78, .55, .22, .25],
-  'scarlet-crystal': [.0, .55, .1, .85], 'astral-ivory-steel': [.6, .55, .16, .32] };
+  'astral-ivory-steel': [.6, .55, .16, .32] };
 
 function ribbon(points, width, taper = true) {
   const path = new THREE.CatmullRomCurve3(points.map(p => V(...p))), p = [], uv = [], ix = [];
@@ -285,24 +298,11 @@ export class DuelForms {
   spin(node, speed, axis = 'y') { this.spins.push({ node, speed, axis, base: node.rotation[axis] }); return node; }
   buildAscension() {
     const k = this.kind, L = LIGHTS[k];
-    if (k === 'scarlet') {
-      const crystal = this.solid('scarlet-crystal', [.50, .035, .12], [.42, .03, .11]), core = this.glow('scarlet-crystal-core', [1, .2, .42], .55);
-      const spike = (parent, x, y, z, sx, sy, rz, rx = 0, phase = 1) => {
-        const c = this.mesh(new THREE.OctahedronGeometry(1, 0), crystal, parent, phase); c.position.set(x, y, z); c.scale.set(sx, sy, sx * .8); c.rotation.set(rx, 0, rz);
-        const g = this.mesh(new THREE.OctahedronGeometry(1, 0), core, parent, phase); g.position.copy(c.position); g.scale.copy(c.scale).multiplyScalar(.55); g.rotation.copy(c.rotation);
-      };
-      // 薔薇冠: a crown of crimson crystal round her head, the middle spike tallest; crystal grown over both shoulders
-      for (let i = 0; i < 9; i++) { const a = (i - 4) * .36, h = .045 + .045 * (1 - Math.abs(i - 4) / 4); spike(this.head, Math.sin(a) * .088, 1.705 + h * .55, Math.cos(a) * .072 - .012, .011, h, -a * .55, -.25); }
-      for (const sd of [-1, 1]) for (let j = 0; j < 3; j++) spike(this.chest, sd * (.135 + j * .03), 1.43 + j * .012, -.03 + j * .02, .016, .05 + j * .015, -sd * (.5 + j * .3), 0, 1);
-      // 聖紅の剣: wings of crystal blades fanned from her shoulder blades — the silhouette of a knight of swords
-      // (two a side in her second form, the full fan of five in her last)
-      for (const sd of [-1, 1]) for (let j = 0; j < 5; j++) {
-        const el = .32 + j * .27, len = .42 + (j === 1 || j === 2 ? .3 : .12) + (4 - j) * .03, ox = sd * (.09 + Math.cos(el) * len * .5), oy = 1.37 + Math.sin(el) * len * .5;
-        spike(this.chest, ox, oy, -.17 - j * .02 - len * .12, .028, len * .5, -sd * (Math.PI / 2 - el), -.28, j === 1 || j === 3 ? 1 : 2);
-      }
-    }
+    if (k === 'scarlet') camelliaCrown(this);
     if (k === 'water') {
       const ribbonMat = this.glow('water-ribbon', [.14, .74, .70], .34), mirror = this.glow('water-mirror', [.26, .58, .78], .22), rim = this.glow('water-mirror-rim', [.30, .86, .92], .5);
+      ribbonMat.defines.WATER_SILK=1;
+      ribbonMat.uniforms.uFaceAnchor={value:this.head.matrixWorld};
       // 流転: water ribbons spiral round her and keep turning
       for (let r = 0; r < 3; r++) {
         const pts = []; for (let i = 0; i <= 18; i++) { const t = i / 18, a = t * Math.PI * 2.4 + r * 2.1, rad = .44 + .08 * Math.sin(t * 6 + r); pts.push([Math.sin(a) * rad, .25 + t * 1.5, Math.cos(a) * rad]); }
@@ -330,20 +330,7 @@ export class DuelForms {
         blade.position.set(i * .0262 + i * hgt * .05, 1.7445 + (.014 - n * .005) + hgt * .40, -.0015);
       }
     }
-    if (k === 'astral') {
-      const pane = this.glow('astral-wing', [.40, .30, .88], .09), gold = this.solid('astral-gold', [.82, .72, .48], [.14, .10, .04]), edge = this.glow('astral-wing-edge', [.78, .56, .30], .4);
-      // 因果反転: great wings of light open from her back, each feather a straight-edged blade; in 天墜 a second pair opens
-      for (const [pair, phase, sc, lift] of [[0, 1, 1, 0], [1, 2, .78, -.34]]) for (const sd of [-1, 1]) {
-        const wing = this.group(this.chest, phase); wing.position.set(sd * .08, 1.36 + lift, -.16); wing.scale.setScalar(sc);
-        for (let j = 0; j < 6; j++) {
-          const el = (pair ? -.35 : .05) + j * .2, len = .55 + .35 * Math.sin((j + .5) / 6 * Math.PI) + (pair ? 0 : .15);
-          const tip = [sd * Math.cos(el) * len, Math.sin(el) * len, -.1 - j * .03], base = [sd * .02, 0, 0], side = [sd * Math.cos(el + .5) * len * .3, Math.sin(el + .5) * len * .3, -.06];
-          const pts = [base, side, tip, [sd * Math.cos(el - .25) * len * .45, Math.sin(el - .25) * len * .45, -.08]];
-          this.mesh(panel(pts), pane, wing); this.line([base, side, tip], edge, wing, .003);
-        }
-        const gem = this.mesh(new THREE.OctahedronGeometry(.02), gold, wing); gem.position.set(sd * .03, 0, .01); gem.scale.y = 1.6;
-      }
-    }
+    if (k === 'astral') this.angel=astrayaMantle(this);
   }
   // ---- ヒバナ (a14). 第二形態「ボーナスステージ」: wings drawn in pixels open from her shoulder blades, and a gunsight turns
   // behind her head. 最終形態「ラストステージ」: a second pair of wings under the first, a second ring round the sight, the
@@ -438,7 +425,7 @@ export class DuelForms {
     for (const set of this.h.sets || []) {
       const u = set && set.uniforms; if (!u || !u.C_HAIR_IN) continue;
       if (!u.__hairBase) u.__hairBase = [u.C_HAIR_IN.value.clone(), u.C_HAIR_IN2 ? u.C_HAIR_IN2.value.clone() : null];
-      const [a, b] = u.__hairBase, k = phase === 0 ? 0 : phase === 1 ? .55 : 1;
+      const [a, b] = u.__hairBase, k = phase < 1 ? phase * .55 : .55 + .45 * (phase-1);
       u.C_HAIR_IN.value.copy(a).lerp(V(L[0] * .95, L[1] * .95, L[2] * .95), k);
       if (u.C_HAIR_IN2 && b) u.C_HAIR_IN2.value.copy(b).lerp(V(Math.min(1, L[0] * 1.2 + .2), Math.min(1, L[1] * 1.2 + .2), Math.min(1, L[2] * 1.2 + .2)), k);
     }
@@ -452,15 +439,16 @@ export class DuelForms {
     this.mesh(panel(points,.018),pale,root);
     this.line([[0,base+.02,.020],[0,base+.26,.020],[-.014,tip.y-.15,.020],[tip.x,tip.y-.025,.009]],edge,root,.0018);
     this.line([[-.105,base+.018,0],[-.069,base-.014,0],[0,base-.028,0],[.069,base-.014,0],[.105,base+.018,0]],gold,root,.008);
-    const gem=this.mesh(new THREE.OctahedronGeometry(.013),edge,root);gem.position.set(0,base-.024,.018);gem.scale.y=1.55;
+    this.ruby=rubyGlass(this);
+    const gem=this.mesh(rubyCut(true),this.ruby,root);gem.position.set(0,base-.024,.018);gem.scale.set(.016,.022,.012);
     // 紅晶: crimson crystal grows along both edges of the blade — none in the first form, the lower half in the second,
     // the whole blade in the last. Glassy facets with a lit core, so the sword itself shows how far the fight has gone.
-    const crystal=this.solid('scarlet-crystal',[.50,.035,.12],[.42,.03,.11]),core=this.glow('scarlet-crystal-core',[1,.2,.42],.55);
     for(let i=0;i<12;i++){
-      const t=.1+i*.068,y=base+(tip.y-base)*t,side=i%2?1:-1,w=.026*(1-t*.45),form=i<5?1:2;
-      const c=this.mesh(new THREE.OctahedronGeometry(1,0),crystal,root,form);c.position.set(side*(w+.009),y,.006);
-      c.scale.set(.012+.01*(1-t),.04+.035*(1-t),.01);c.rotation.z=side*-.55;
-      const glint=this.mesh(new THREE.OctahedronGeometry(1,0),core,root,form);glint.position.copy(c.position);glint.scale.copy(c.scale).multiplyScalar(.5);glint.rotation.copy(c.rotation);
+      const t=.114+i*.068,y=base+(tip.y-base)*t,side=i%2?1:-1,w=.026*(1-t*.45),form=i<5?1:2;
+      const c=this.mesh(rubyCut(false,-side*.46,.17),this.ruby,root,form);
+      c.position.set(side*(w+.009),y,.006);
+      c.scale.set(.013+.012*(1-t),.04+.041*(1-t),.014);
+      c.rotation.z=-side*.574;
     }
     // A rose-shaped buckler sits on the left forearm. It is equipment, with a
     // raised central boss, a bevel, five petals and an open gilded lattice.
@@ -474,7 +462,13 @@ export class DuelForms {
       for(let i=0;i<=24;i++){const t=i/24*Math.PI*2,r=(.039+.033*Math.cos(t))*BK;pts.push([cx+Math.sin(a)*r+Math.cos(a)*Math.sin(t)*.021*BK,cy+Math.cos(a)*r-Math.sin(a)*Math.sin(t)*.021*BK,cz+.015]);}
       this.line(pts,gold,shield,.002);
     }
-    const rose=this.mesh(new THREE.OctahedronGeometry(.029*BK),edge,shield);rose.position.set(cx,cy,cz+.030);rose.scale.set(.85,1.1,.5);
+    const rose=this.mesh(rubyCut(true),this.ruby,shield);rose.position.set(cx,cy,cz+.030);rose.scale.set(.021,.028,.014);
+    for(let i=0;i<5;i++){
+      const a=i*Math.PI*.4;
+      const tilt=this.mesh(rubyCut(true),this.ruby,shield);
+      tilt.position.set(cx+.037*Math.sin(a),cy+.037*Math.cos(a),cz+.016);
+      tilt.rotation.z=-a;tilt.scale.set(.009,.016,.008);
+    }
     for(let j=0;j<3;j++){
       const ring=this.mesh(new THREE.TorusGeometry((.041+j*.020)*BK,.0016,5,48),j===1?edge:gold,shield,j===2?1:0);
       ring.position.set(cx,cy,cz+.019+j*.001);
@@ -548,6 +542,7 @@ export class DuelForms {
   }
 
   buildPower() {
+    if (this.h.hands?.[1]) this.grip = new NagiGrip(this.h);
     const black=this.solid('royal-blackened-steel',[.080,.082,.106],[.003,.001,.007]);
     const silver=this.solid('royal-engraved-silver',[.60,.61,.69]);
     const edge=this.glow('royal-amethyst-inlay',[.80,.055,.43],.48);
@@ -595,7 +590,6 @@ export class DuelForms {
     for(const side of[-1,1]){const tipG=this.mesh(new THREE.OctahedronGeometry(.007),star,root);tipG.position.set(side*.094,base+.024,0);tipG.scale.y=1.5;}
     const starGem=this.mesh(new THREE.OctahedronGeometry(.016),star,root);starGem.position.set(0,base-.022,.016);starGem.scale.set(.8,1.4,.6);
     const halo=this.mesh(new THREE.TorusGeometry(.05,.0016,5,48),edgeGold,root,2);halo.position.set(0,base+.06,0);halo.rotation.x=Math.PI/2;
-    const pane = this.glow('astral-pane', [.64,.51,1.0], .10);
     const radii = [.30, .40, .46, .52, .34, .43];
     for (let i = 0; i < 6; i++) {
       const ring = this.mesh(new THREE.TorusGeometry(radii[i], i < 2 ? .006 : .0035, 6, 96), i < 2 ? gold : light, this.float, i === 0 ? 0 : i === 1 ? 1 : 2);
@@ -621,23 +615,12 @@ export class DuelForms {
       const jewel=this.mesh(new THREE.OctahedronGeometry(.007),gold,this.head);jewel.position.set(x,y,.008);jewel.scale.set(.55,1.45,.5);
       if(i%2===0)this.line([[x,y,.011],[x,1.68+Math.sin(a)*.05,.015]],gold,this.head,.0011);
     }
-    for (const s of [-1, 1]) for (let i = 0; i < 3; i++) {
-      const shapes = [
-        [[.19, 1.44], [.73, 1.94], [.96, 1.94], [.62, 1.51]],
-        [[.19, 1.36], [.76, 1.49], [.93, 1.34], [.53, 1.27]],
-        [[.18, 1.28], [.68, 1.10], [.72, .94], [.42, 1.08]],
-      ];
-      const points = shapes[i].map(p => [s * p[0]*.67, 1.32+(p[1]-1.32)*.86, -.40 - i * .018]);
-      const g = this.group(this.float, 2);
-      this.mesh(panel(points), pane, g);
-      // Straight, faceted lines make the wings geometric rather than feathered.
-      for (let j = 0; j < points.length; j++) this.line([points[j], points[(j + 1) % points.length]], gold, g, .0033);
-      const gem = this.mesh(new THREE.OctahedronGeometry(.024), gold, g); gem.position.set(s * (.42 + i * .018), 1.70 - i * .29, -.39); gem.scale.y = 1.65;
-    }
+
   }
 
   setPhase(value) {
     if (this.disposed) return;
+    this.finishUnfold();
     this.phaseFx?.dispose(); this.phaseFx = null;
     const phase = Math.max(0, Math.min(2, Math.floor(Number.isFinite(value) ? value : 0)));
     if (phase > this.phase) this.burst = 1;
@@ -650,7 +633,12 @@ export class DuelForms {
     this.visualPhase = phase;
     for (const layer of this.h.garments || []) {
       const range = layer.mesh.userData.costumePhaseRange;
-      if (range) layer.mesh.visible = phase >= range[0] && phase <= range[1];
+      if (range) {
+        layer.mesh.visible = phase >= range[0] && phase <= range[1];
+        const release=layer.set?.uniforms?.uArmorRelease;
+        if(release) release.value=0;
+        else installSeam(layer.set, LIGHTS[this.kind]);
+      }
     }
     for (const set of this.h.sets || []) if (set.uniforms?.uCostumePhase) set.uniforms.uCostumePhase.value = phase;
     for (const p of this.parts) p.node.visible = phase >= p.minPhase && phase <= p.maxPhase;
@@ -659,11 +647,67 @@ export class DuelForms {
   transitionTo(value) {
     const previous = this.phase;
     this.setPhase(value);
-    if (this.disposed || this.phase <= previous || !['water', 'power'].includes(this.kind)) return;
-    // Hide the hard visibility swap inside the lightning / clear release peak.
-    // Logical phase and attack cleanup remain immediate, as before.
-    this.applyAppearance(previous);
-    this.phaseFx = new DuelPhaseFX(this.boss, this.kind, this.phase, () => this.applyAppearance(this.phase));
+    if (this.disposed || this.phase <= previous || !LIGHTS[this.kind]) return;
+    const parts = [], seams = [], plates = [], affected = new Set();
+    for (const p of this.parts) {
+      const was = previous>=p.minPhase && previous<=p.maxPhase;
+      if (was!==p.node.visible) affected.add(p.node);
+    }
+    for (const n of affected) {
+      // A nested part inherits its parent's unfolding motion. Scale merged
+      // meshes around their own centre, never around a remote bone origin.
+      let a=n.parent; while(a && !affected.has(a)) a=a.parent;
+      if (a) continue;
+      const centre=V();
+      if (n.geometry) {
+        if (!n.geometry.boundingSphere) n.geometry.computeBoundingSphere();
+        centre.copy(n.geometry.boundingSphere.center).multiply(n.scale).applyQuaternion(n.quaternion);
+      } else if (n.position.lengthSq()<.0001) {
+        n.updateWorldMatrix(true,true);
+        const box = new THREE.Box3().setFromObject(n);
+        if (!box.isEmpty()) n.parent.worldToLocal(box.getCenter(centre)).sub(n.position);
+      }
+      parts.push({n,centre,show:n.visible,size:n.scale.clone(),origin:n.position.clone(),
+        delay:.07 + .24*Math.min(1,Math.max(0,(n.position.y+centre.y)/1.7))});
+    }
+    for (const {mesh,set} of this.h.garments||[]) {
+      const range=mesh.userData.costumePhaseRange;
+      if (!range) continue;
+      const was=previous>=range[0] && previous<=range[1];
+      if (was===mesh.visible) continue;
+      if(set?.uniforms?.uArmorRelease) plates.push({mesh,release:set.uniforms.uArmorRelease});
+      else if(set?.uniforms?.uSeam) seams.push({uniform:set.uniforms.uSeam.value,sign:mesh.visible?1:-1});
+      else continue;
+      mesh.visible=true;
+    }
+    this.unfold={previous,parts,seams,plates};
+    this.phaseFx = new DuelPhaseFX(this.boss, this.kind, this.phase);
+    this.unfoldStep(0);
+  }
+  unfoldStep(t) {
+    const {previous,parts,seams,plates}=this.unfold;
+    if(t>=.98){this.finishUnfold(); return;}
+    const k=phaseEase((t-.03)/.84);
+    // Plate motion and the final glint are driven by the scene clock in every render pass.
+    for(const {mesh,release} of plates) { release.value=t; mesh.visible=t<.84; }
+    for(const {uniform,sign} of seams) uniform.set(-.19+2.36*k,sign);
+    for(const {n,show,origin,size,centre,delay} of parts) {
+      const a=phaseEase((t-delay)/.63), weight=show?a:1-a;
+      n.visible=weight>.003;
+      n.scale.copy(size).multiplyScalar(Math.max(.001,weight));
+      n.position.copy(origin).addScaledVector(centre,1-weight);
+    }
+    const value=previous+(this.phase-previous)*k;
+    this.visualPhase=k<.5?previous:this.phase;
+    this.hairGlow(value);
+    for(const set of this.h.sets||[]) if(set.uniforms?.uCostumePhase) set.uniforms.uCostumePhase.value=value;
+  }
+  finishUnfold() {
+    if(!this.unfold) return;
+    for(const {n,origin,size} of this.unfold.parts) { n.scale.copy(size); n.position.copy(origin); }
+    for(const {uniform} of this.unfold.seams) uniform.set(0,0);
+    this.unfold=null;
+    this.applyAppearance(this.phase);
   }
   // The standard on its yard is a damped pendulum in her chest's frame: it trails behind the way she moves or turns and
   // settles in a swing or two. It can swing well away from her back and only a little toward it.
@@ -686,13 +730,19 @@ export class DuelForms {
     const delta = Math.max(0, Math.min(.1, Number.isFinite(dt) ? dt : 0));
     if (this.phaseFx && !this.phaseFx.update(delta)) this.phaseFx = null;
     this.time += delta; this.burst = Math.max(0, this.burst - delta * 1.55);
+    this.angel?.(delta);
+    if(this.ruby){
+      const u=this.ruby.uniforms;
+      u.time.value=this.time;u.form.value=this.phase;
+      u.wave.value=this.unfold?1-this.burst:0;
+    }
     for (const m of this.energy.values()) { m.uniforms.uTime.value = this.time; m.uniforms.uPhase.value = this.phase + this.burst * .8; }
     for (const o of this.orbits) o.mesh.rotation.z = o.z + this.time * o.speed;
     for (const sp of this.spins) sp.node.rotation[sp.axis] = sp.base + this.time * sp.speed;
     for (const f of this.flick) f.node.visible = Math.sin(this.time * f.rate + f.seed) + .6 * Math.sin(this.time * f.rate * 2.7 + f.seed * 3.1) > .25;
     // an aura rises off her in the later forms (and pours off her at a change)
     const G = this.boss.G, rate = (this.visualPhase === 1 ? 5 : this.visualPhase === 2 ? 12 : 0) + this.burst * 40;
-    if (this.kind && delta > 0 && rate > 0 && G?.vfx && this.boss.alive && this.h.group.visible && !this.boss.dragonActive && Math.random() < delta * rate) {
+    if (!this.boss.aura && this.kind && delta > 0 && rate > 0 && G?.vfx && this.boss.alive && this.h.group.visible && !this.boss.dragonActive && Math.random() < delta * rate) {
       const L = LIGHTS[this.kind], pp = this.boss.pos;
       G.vfx.motes(V(pp.x, pp.y + .4 + Math.random() * 1.2, pp.z), .5 + this.burst * .5, 1, [L[0] * 2.2, L[1] * 2.2, L[2] * 2.2]);
     }
@@ -704,6 +754,7 @@ export class DuelForms {
       for (let i = 0; i < p.count; i++) { const t = uv.getY(i); p.setZ(i, w.base[i * 3 + 2] + Math.sin(this.time * 2.0 - t * 6 + w.seed) * w.amount * t * t); }
       p.needsUpdate = true; w.mesh.geometry.computeVertexNormals();
     }
+    if (this.unfold) this.unfoldStep(this.phaseFx?.age ?? 1);
     if (this.pulse) {
       this.pulse.visible = !this.phaseFx && this.burst > .001;
       this.pulse.scale.setScalar(.7 + (1 - this.burst) * 1.8);
@@ -718,10 +769,39 @@ export class DuelForms {
   dispose() {
     if (this.disposed) return;
     this.disposed = true;
+    this.grip?.dispose();
+    this.finishUnfold();
     this.phaseFx?.dispose(); this.phaseFx = null;
     for (const root of this.ownedRoots) root.parent?.remove(root);
     for (const g of this.geometries) g.dispose();
     for (const m of this.materials) m.dispose();
     if (this.weapon) this.h.sword.blade.visible = this.oldBladeVisible;
+  }
+}
+
+function phaseEase(x) { x=Math.max(0,Math.min(1,x)); return x*x*(3-2*x); }
+
+// Identical world-height cut in the colour, outline and projected shadow
+// passes. The incoming and outgoing layers overlap slightly at the lit seam.
+function installSeam(set, color) {
+  if(!set?.uniforms || set.uniforms.uSeam || !color) return;
+  set.uniforms.uSeam={value:new THREE.Vector2()};
+  set.uniforms.uSeamColor={value:V(...color)};
+  for(const mat of [set.main,set.outline,set.shadow]) {
+    if(!mat?.fragmentShader?.includes('varying float vH;')) continue;
+    mat.fragmentShader=mat.fragmentShader.replace('void main(){',`
+uniform vec2 uSeam;
+uniform vec3 uSeamColor;
+void main(){
+  float seamDistance = (vH-uSeam.x)*uSeam.y;
+  if (seamDistance > 0.018) discard;
+`);
+    if(mat===set.main) mat.fragmentShader=mat.fragmentShader.replace('col = dissolveEdge(col);',`
+  col = dissolveEdge(col);
+  float front=abs(seamDistance);
+  col += abs(uSeam.y)*((uSeamColor*1.68+.32)*(1.-smoothstep(.0,.018,front))
+        +uSeamColor*.48*exp(-front*22.));
+`);
+    mat.needsUpdate=true;
   }
 }

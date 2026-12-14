@@ -453,12 +453,12 @@ export function buildHeroineBody(rig, pal, outfit = 'moon', lite = false) {
 // different build without altering the first one.
 export function prepareBodyMorph(mesh) {
   const g = mesh.geometry;
-  return { mesh, positions: g.attributes.position.array.slice(), normals: g.attributes.normal.array.slice() };
+  return { mesh, positions: g.attributes.position.array.slice(), normals: g.attributes.normal.array.slice(), plateCenters: g.attributes.aPlate?.array.slice() };
 }
 const morphPoint = { x: 0, y: 0, z: 0 };
 export function applyBodyMorph(target, shape) {
   const g = target.mesh.geometry, p = g.attributes.position, src = target.positions;
-  if (shape.bust === 0.5 && shape.hip === 0.5 && shape.waist === 0.5) {
+  if (!shape.legLift && shape.bust === 0.5 && shape.hip === 0.5 && shape.waist === 0.5) {
     p.array.set(src); g.attributes.normal.array.set(target.normals); g.attributes.normal.needsUpdate = true;
     // (the authored build: only the neck's shortening applies — rig.js; a vertical squeeze of an upright column, so the
     // authored normals stand)
@@ -469,6 +469,15 @@ export function applyBodyMorph(target, shape) {
       p.array[i] = morphPoint.x; p.array[i + 1] = morphPoint.y; p.array[i + 2] = morphPoint.z;
     }
     g.computeVertexNormals();
+  }
+  if (target.plateCenters) {
+    // Unclasp the armour around its fitted pivot, never a prior edit's pivot.
+    const plate = g.attributes.aPlate, base = target.plateCenters;
+    for (let i = 0; i < base.length; i += 4) {
+      deformBodyPoint(base[i], base[i + 1], base[i + 2], shape, morphPoint);
+      plate.setXYZ(i / 4, morphPoint.x, morphPoint.y, morphPoint.z);
+    }
+    plate.needsUpdate = true;
   }
   p.needsUpdate = true;
   g.computeBoundingBox(); g.computeBoundingSphere();

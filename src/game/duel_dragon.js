@@ -2,9 +2,19 @@
 // wings, claws, tail and breath. The human sword controller is retired on entry.
 import { PARRY_LEAD } from './enemies.js';
 import { Tactics } from './duel_tactics.js';
+import { DragonFlight, FLIGHT } from './dragon_flight.js';
+import { dragonImpact } from '../fx/dragon_impact.js';
 
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
 const COLOR=[1.9,.10,1.48], PALE=[2.5,.9,2.8], WARN=0xef3e62;
+const ARC=[1.26,.21,3.05],BOLT=[2.28,1.53,3.43];
+// Wing strokes and electrical snaps follow simulation time, even with slow motion.
+const FLIGHT_AUDIO=[
+ [.113,'swingHeavy',.83,.56],[.145,'stomp',.49,.54],[.203,'zap',.45,.57],
+ [.316,'swingHeavy',.76,.64],[.395,'zap',.37,1.11],[.43,'laserCharge',.74,.76],
+ [.607,'zap',.49,.86],[.649,'dashCut',.65,.56],[.716,'swingHeavy',.71,.65],
+ [.784,'zap',.69,.54],[.80,'bigExplode',.78,.61],[.838,'stomp',.7,.43]
+];
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
 // The dragon reads the player like the knight did (duel_tactics.js): close and greedy meets the tail, far meets breath and the dive.
@@ -25,6 +35,34 @@ export class DragonDuel {
   this.swinging=false;this.serial=0;this.generation=0;this.turnCount=0;this.parried=new Set();this.disposed=false;this.clock=0;this.deathAge=0;this.recovery=null;this.downDuration=3.6;
   this.readyClip='powerReady';this.shards=null;this.shardGeometry=null;this.shardMaterial=null;
   this.tactics=new Tactics(this);
+  this.contacts=new Map();
+ }
+ // Footprints stay at world positions, independent of turning or stepping
+ // away. Dust can finish during recovery or while the next claw is raised.
+ // One reusable footprint per move. Keep the programs resident across
+ // attacks and prepare flight geometry before the two contact frames.
+ prepareContact(kind){
+  let fx=this.contacts.get(kind);
+  if(!fx){
+   fx=dragonImpact(this.b.G.scene,kind);
+   fx.start=null;this.contacts.set(kind,fx);
+  }
+  return fx;
+ }
+ contact(kind,where,elapsed=0){
+  const G=this.b.G,fx=this.prepareContact(kind);
+  fx.group.position.set(where.x,G.stage.groundY+.027,where.z);
+  fx.start=this.clock-elapsed;fx.update(elapsed);
+ }
+ updateContacts(clear=false){
+  for(const fx of this.contacts.values()){
+   if(clear){fx.dispose();continue;}
+   if(fx.start===null)continue;
+   const age=this.clock-fx.start;
+   fx.update(age);
+   if(age>=fx.duration)fx.start=null;
+  }
+  if(clear)this.contacts.clear();
  }
  get phase(){return 2;}
  // (heavier than any stroke of her sword: Nagi says so herself as it rises)
@@ -33,6 +71,7 @@ export class DragonDuel {
  announce(text){this.b.G.hud.toast(text);this.b.G.audio.sfx('warn',.85,.55);}
  nextCooldown(fast,aggro){return .48/Math.max(.8,fast*aggro);}
  reset(){
+  if(this.active?.kind==='flight'&&this.b.alive)this.b.hittable=true;
   this.generation++;this.active=null;this.recovery=null;this.parried.clear();this.swinging=false;
   this.b.cancelBlow();this.b.str=null;this.b.sig=false;this.b.dmgMul=1;this.hazards.clear();this.b.vel.set(0,0,0);
  }
@@ -64,6 +103,9 @@ export class DragonDuel {
  }
  choose(distance){
   this.turnCount++;
+  // The first turn always reveals Nagi's wings. Record it in the same
+  // cooldown table as her adaptive answers for the rest of the duel.
+  if(this.turnCount===1){this.tactics.pick([{name:'dive',w:1,cd:9}],distance);this.dive();return true;}
   const e=this.tactics.pick(DRAGON_MOVES,distance);this[e?e.name:distance>10?'breath':'slam']();return true;
  }
  claw(){
@@ -75,16 +117,50 @@ export class DragonDuel {
  }
  // the tail clears the space around it, and the claw takes whoever stepped back in
  tailClaw(){this.tail();this.active.then='claw';this.announce('黒龍・尾薙ぎから爪');}
- // up and down onto the place the player stood when it rose — any distance
  dive(){
-  const b=this.b,p=b.G.player,a=this.begin('slam','黒龍・天墜');b.yaw=b.dirP();a.wind=1.55;a.end=2.2;a.start=b.pos.clone();
-  a.target=this.limitPoint(V(p.pos.x,0,p.pos.z));
-  this.hazards.addField({x:a.target.x,z:a.target.z,r:3.1,delay:a.wind,duration:.24,damage:this.damage(194),knock:18,color:WARN,fxColor:COLOR,singleHit:true});
-  this.motion={action:'slam',progress:0,intensity:1.15};
+  const b=this.b,a=this.begin('flight','黒龍・紫電天翔');
+  a.end=FLIGHT.duration;a.wind=a.end*FLIGHT.land;a.sound=0;
+  a.path=new DragonFlight(b.pos,b.G.player.pos,b.yaw,b.G.stage,this.turnCount%2?1:-1);
+  this.motion={action:'flight',progress:0,bank:0,intensity:1};
+ }
+ fly(a){
+  const b=this.b,G=b.G,p=clamp(a.age/a.end,0,1);
+  if(p>.045&&!a.launchReady){this.prepareContact('launch');a.launchReady=true;}
+  if(p>.51&&!a.landReady){this.prepareContact('land');a.landReady=true;}
+  if(!a.locked && p>=FLIGHT.lock){
+   // Capture once. DuelHazards ticks just before us, so the remaining
+   // wind-up accounts for the frame that crossed the lock threshold.
+   a.locked=true;a.path.lock(G.player.pos);
+   const {x,z}=a.path.target;
+   const f=this.hazards.addField({x,z,r:3.1,delay:a.wind-a.age,duration:.24,
+    damage:this.damage(194),knock:18,color:WARN,fxColor:ARC,singleHit:true});
+   if(f)f.advance=()=>{f.ring.scale.setScalar(1);}; // exact landing radius from first warning
+  }
+  const {yaw,bank}=a.path.sample(p,b.pos);b.yaw=yaw;
+  this.motion={action:'flight',progress:p,bank,intensity:1};
+  b.hittable=p<.18||p>=FLIGHT.land;
+  while(a.sound<FLIGHT_AUDIO.length && p>=FLIGHT_AUDIO[a.sound][0]){
+   const [,name,v,pitch]=FLIGHT_AUDIO[a.sound++];G.audio.sfx(name,v,pitch,a.path.sign<0);
+  }
+  if(!a.lifted && p>=.152){
+   a.lifted=true;G.cam.shake(.22);this.contact('launch',a.path.start,a.age-.152*a.end);
+   G.vfx.ring(this.point(),.6,3.6,ARC,.53);
+   G.vfx.burst(this.point(.14),22,{speed:6,color:ARC,grav:5});
+  }
+  if(!a.hit&&a.age>=a.wind){
+   a.hit=true;G.cam.shake(.78);G.cam.kick(2.6);this.contact('land',a.path.target,a.age-a.wind);
+   G.vfx.ring(this.point(),.1,3.1,BOLT,.19);
+   G.vfx.flare(this.point(.36),2.85,BOLT,.22);
+   G.vfx.burst(this.point(.2),53,{speed:10,color:ARC,grav:9});
+  }
+  // Compression and recovery are already part of the landing. Avoid a
+  // second slump by handing off to the exact same idle pose.
+  if(p>=1)this.finish(2.15,'idle');
  }
  nextClaw(){
   const a=this.active,b=this.b,spec=a.steps[a.index];
   a.step={...spec,age:0,serial:++this.serial,generation:this.generation,last:a.index===a.steps.length-1,landed:false};b.yaw=b.dirP();
+  this.prepareContact('claw');
   const step=a.step;b.set('artDragonClaw');this.motion={action:'claw',progress:0,intensity:1,side:step.side};
   b.cueBlow(step.wind-PARRY_LEAD,()=>this.landClaw(step),PARRY_LEAD);
  }
@@ -96,6 +172,7 @@ export class DragonDuel {
   // A close rake centred on the visible foreclaw, not a human sword cone from
   // the dragon's torso. The short slash has this same physical radius.
   b.G.vfx.arc(claw,V(0,1,0),V(Math.sin(b.yaw),0,Math.cos(b.yaw)),step.radius/.86,COLOR,.24,1);
+  this.contact('claw',claw);
   b.G.audio.sfx('swingHeavy',.95,.45);b.G.cam.shake(.38);
   if(Math.hypot(hitPos.x-claw.x,hitPos.z-claw.z)<=step.radius+(p.radius||.3)){
    const result=p.tryHit(hit);if(result==='parried')b.onParried(hit);
@@ -105,7 +182,7 @@ export class DragonDuel {
   const b=this.b,a=this.begin('tail','黒龍・薙ぎ払う尾');a.wind=1.16;a.end=2.0;
   // The whole inner pocket and the front wedge are open throughout the sweep.
   const safeAngle=b.yaw-Math.PI/2;
-  this.hazards.addField({x:b.pos.x,z:b.pos.z,r:7.15,inner:2.95,safeAngle,safeWidth:1.12,delay:a.wind,duration:.25,
+  this.hazards.addField({x:b.pos.x,z:b.pos.z,r:7.15,inner:2.95,dragonTail:true,safeAngle,safeWidth:1.12,delay:a.wind,duration:.25,
    damage:this.damage(160),knock:14,color:WARN,fxColor:COLOR,singleHit:true});
   a.hit=false;this.motion={action:'tail',progress:0,intensity:1};
  }
@@ -118,6 +195,7 @@ export class DragonDuel {
  }
  slam(){
   const b=this.b,a=this.begin('slam','黒龍・墜翼');b.yaw=b.dirP();a.wind=1.36;a.end=2.0;a.start=b.pos.clone();
+  this.prepareContact('slam');
   const travel=Math.min(5.2,Math.max(1,b.dist()-1.4));a.target=this.limitPoint(b.pos.clone().add(V(Math.sin(b.yaw)*travel,0,Math.cos(b.yaw)*travel)));
   this.hazards.addField({x:a.target.x,z:a.target.z,r:3.35,delay:a.wind,duration:.24,damage:this.damage(188),knock:17,color:WARN,fxColor:COLOR,singleHit:true});
   this.motion={action:'slam',progress:0,intensity:1};
@@ -134,7 +212,7 @@ export class DragonDuel {
  }
  update(dt){
   this.clock+=dt;const b=this.b;if(this.disposed)return false;
-  this.tactics.update(dt);
+  this.updateContacts();this.tactics.update(dt);
   if(!b.alive)return true;
   if(b.state==='broken'){
    b.broken=Math.max(0,b.broken-dt);this.motion={action:'stagger',progress:clamp(1-b.broken/this.downDuration,0,1),intensity:1};
@@ -183,9 +261,10 @@ export class DragonDuel {
     if(!a.hit&&a.age>=a.wind){a.hit=true;b.G.audio.sfx('bigExplode',.7,.5);b.G.cam.shake(.30);}
     if(a.age>=a.end)this.finish(2.2);return true;
    }
+   if(a.kind==='flight'){this.fly(a);return true;}
    if(a.kind==='slam'){
     const progress=clamp(a.age/a.end,0,1);b.pos.copy(a.start).lerp(a.target,smooth((a.age-.52)/(a.wind-.52)));this.motion={action:'slam',progress,intensity:1};
-    if(!a.hit&&a.age>=a.wind){a.hit=true;b.G.audio.sfx('stomp',1,.43);b.G.cam.shake(.85);b.G.vfx.burst(this.point(.2),42,{speed:10,color:COLOR,grav:9});}
+    if(!a.hit&&a.age>=a.wind){a.hit=true;this.contact('slam',a.target,a.age-a.wind);b.G.audio.sfx('stomp',1,.43);b.G.cam.shake(.85);b.G.vfx.burst(this.point(.2),42,{speed:10,color:COLOR,grav:9});}
     if(a.age>=a.end)this.finish(2.35);return true;
    }
    if(a.kind==='eruption'){
@@ -208,13 +287,29 @@ export class DragonDuel {
  syncVisual(dt){
   const b=this.b,dragon=b.dragon;if(!dragon)return;
   const a=this.active,transform=a?.kind==='transform',age=transform?a.age:99;
-  b.h.setVisible(transform&&age<.58);b.trail.u.uAlpha.value=0;
+  // As the last gesture opens, burn through the silk into the rising silhouette.
+  if(transform && age<1){
+   const k=smooth((age-.41)/.40);
+   for(const layer of b.h.sets||[])if(layer.uniforms?.uDissolve)layer.uniforms.uDissolve.value=k;
+   if(b.forms?.weapon)b.forms.weapon.visible=age<.61;
+  }
+  b.h.setVisible(transform&&age<.773);b.trail.u.uAlpha.value=0;
   dragon.root.position.copy(b.pos);dragon.root.rotation.y=b.yaw;
-  dragon.root.scale.setScalar(transform ? .08+.92*smooth((age-.45)/1.1) : 1);dragon.setVisible(!transform||age>.45);
+  dragon.root.scale.setScalar(transform ? .16+.84*smooth((age-.37)/1.22) : 1);dragon.setVisible(!transform||age>.39);
   let motion=this.motion;
   if(!b.alive){this.deathAge+=dt;motion={action:'death',progress:clamp(this.deathAge/2.8,0,1),intensity:1};}
   else if(b.state==='wait')motion={action:'idle',progress:0,intensity:1};
   dragon.update(dt,motion);
+  if(transform)dragon.set.uniforms.uDissolve.value=1-smooth((age-.39)/.47);
+  if(a?.kind==='tail'&&dt>0&&a.age>=a.wind&&a.age<=a.wind+.25){
+   // Use the articulated tip, never an independently spinning particle emitter.
+   const tip=dragon.getTailWorld(this.ember||(this.ember=V()));
+   if(a.age>=(a.nextSpark||0)){
+    a.nextSpark=a.age+.015;
+    b.G.vfx.glow(tip,.83,ARC,.119);
+    b.G.vfx.sparks(tip,V(0,1,0),5,{speed:5.3,color:BOLT,life:.23});
+   }
+  }
  }
  blocks(){return false;}
  onHit(){this.tactics.note('hit');return true;}
@@ -234,10 +329,10 @@ export class DragonDuel {
  }
  onPhase(){this.reset();}
  onEnd(won){
-  this.reset();this.destroyShards();
+  this.updateContacts(true);this.reset();this.destroyShards();
   // A finishing ultimate can already have advanced the collapse before the
   // result camera takes over. Keep that progress instead of standing back up.
   this.motion={action:won?'death':'idle',progress:0,intensity:1};
  }
- dispose(){if(this.disposed)return;this.reset();this.destroyShards();this.disposed=true;}
+ dispose(){if(this.disposed)return;this.updateContacts(true);this.reset();this.destroyShards();this.disposed=true;}
 }

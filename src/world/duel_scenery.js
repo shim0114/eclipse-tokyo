@@ -1,3 +1,4 @@
+import {districtGLSL,emptyDistrict} from './district_probe.js';
 import { buildDigitalDepth, buildCastleDepth } from './duel_depth.js';
 // Two authored environments for the duel arena. The combat floor, sky, barrier
 // and lighting mood belong to duel_arena.js; all solid scenery starts outside
@@ -68,16 +69,33 @@ function prism(batch, points, depth, opts) {
 
 function glassMaterial() {
   return registerMat(new THREE.ShaderMaterial({
-    uniforms: Object.assign({},KU), transparent:true,depthWrite:false,side:THREE.DoubleSide,extensions:{derivatives:true},
+    uniforms: Object.assign({},KU,{tDistrict:emptyDistrict()}), transparent:true,depthWrite:false,side:THREE.DoubleSide,extensions:{derivatives:true},
     vertexShader:`varying vec3 vW,vN;varying vec2 vUv;void main(){vec4 p=modelMatrix*vec4(position,1.0);vW=p.xyz;vN=normalize(mat3(modelMatrix)*normal);vUv=uv;gl_Position=projectionMatrix*viewMatrix*p;}`,
-    fragmentShader:`precision highp float;varying vec3 vW,vN;varying vec2 vUv;${KIT_GLSL}
+    fragmentShader:`precision highp float;varying vec3 vW,vN;varying vec2 vUv;${KIT_GLSL}${districtGLSL}
       void main(){vec3 V=normalize(cameraPosition-vW),N=normalize(vN);if(dot(N,V)<0.0)N=-N;
         float fr=pow(1.0-max(dot(N,V),0.0),3.0);vec3 reflected=kitSky(reflect(-V,N));
-        vec2 grid=abs(fract(vUv/vec2(2.65,3.35))-.5);float joint=max(smoothstep(.493,.5,grid.x),smoothstep(.489,.5,grid.y));
+        vec2 tile=vUv/vec2(2.65,3.35), q=fract(tile)-.5;
+        vec2 border=.5-abs(q),fw=clamp(fwidth(tile),vec2(.0001),vec2(.29));
+        float seam=min(border.x,border.y);
+        vec2 jointXY=1.-smoothstep(.008-.6*fw,.013+.6*fw,border);
+        float joint=max(jointXY.x,jointXY.y);
+        // Each slightly bowed insulating unit has a silvered bevel. Adjacent
+        // panes still share the same reflected image across their centres.
+        vec3 T=vec3(N.z,0.,-N.x);
+        float rn=kHash2(floor(tile));
+        vec2 slope=.013*q+vec2(rn-.5,.5-rn)*.006;
+        vec3 normal=normalize(N+T*slope.x+vec3(0.,slope.y,0.));
+        vec3 image=districtReflection(vW,reflect(-V,normal),.132);
+        float edge=1.-smoothstep(.009,.046,seam);
+        reflected=mix(reflected,image,.71);
+        reflected+=image*(.47+.39*fr)+vec3(.27,.47,.55)*edge;
         float silver=pow(.5+.5*sin(vW.y*.018+vW.x*.011+vW.z*.013+uTime*.009),5.0);
         vec3 col=mix(vec3(.33,.43,.45),reflected, .32)+vec3(.12,.14,.15)*silver;
         col+=kitTone(kitLights(vW,N,.12))*.035;
-        col=mix(col,vec3(.76,.80,.79),joint*.55);float alpha=.34+fr*.43+joint*.14;
+        col+=image*(.19+.27*fr);
+        col*=.66+.44*skyAccess(vW);
+        col=mix(col,vec3(.105,.192,.219),joint*.81);
+        float alpha=.392+fr*.43+joint*.14;
         gl_FragColor=vec4(kitFog(col,vW),alpha);}`,
   }));
 }
@@ -136,21 +154,31 @@ export function buildGlassCity(kit, owned) {
       for(let i=0;i<27;i++){const a=i*2.399,r=kit.rnd(.1,.84),x=side*23+Math.cos(a)*r,zz=z+Math.sin(a)*r,y=kit.rnd(1.15,1.6);plants.quad([x-.018,.76,zz],[x+.018,.76,zz],[x+.05,y,zz+.03],[x+.012,y,zz+.03],{col:kit.pick([0x657b75,0x82918a,0x6c827d]),rough:.9,sway:[0,0,.07,.07],both:true});}
     }
   }
-  // Foreground colonnades with long cantilevered stone roofs. Open ground-floor
-  // bays reveal the layers of glass and the buildings beyond them.
-  for(const side of [-1,1]) {
-    for(const z of [-23,-11,1,13,25]) {
-      solid.box(side*30,4.9,z,.7,9.8,.7,stone(0xd3d9d4,.42,.045));
+  // Separate the station wings at the canal. The shorter bays let the
+  // disappearing rail line read through the two opposing windows of sky.
+  for(const side of [-1,1])for(const end of [-1,1]) {
+    const z0=1+end*18;
+    for(const z of [z0-6,z0+6]) {
+      solid.box(side*30,4.94,z,.7,9.88,.7,stone(0xd3d9d4,.42,.045));
       trim.box(side*29.58,5.1,z,.035,8.9,.20,metal(0xc0cecd,.24));
     }
-    solid.box(side*31.3,10.15,1,6.6,.65,56,stone(0xd5d9d5,.46,.045));
-    solid.box(side*32,10.78,1,7.8,.27,57.6,stone(0x7e9398,.5,.04));
-    glassPane(kit,glass,side*32.4,5.6,1,51,7.8,side*Math.PI/2,'city-colonnade-glass');
-    for(let z=-22;z<=25;z+=3.35)trim.box(side*32.35,5.6,z,.11,7.8,.075,metal(0xaec0bf,.32));
+    solid.box(side*31.3,10.15,z0,6.6,.65,18,stone(0xd5d9d5,.46,.045));
+    solid.box(side*32,10.60,z0,7.8,.27,18.9,stone(0x7e9398,.5,.04));
+    glassPane(kit,glass,side*32.4,5.6,z0,16,7.8,side*Math.PI/2,'city-colonnade-glass');
+    for(const y of [1.65,9.66])trim.box(side*32.4,y,z0,.28,.35,16.2,metal(0x94a9ae,.28));
+    for(const edge of [-8,8])trim.box(side*32.4,4.94,z0+edge,.27,9.88,.20,metal(0xaec0bf,.32));
+    for(let j=-2;j<=2;j++){
+      const z=z0+j*3.2;
+      trim.box(side*32.35,5.6,z,.11,7.8,.075,metal(0xaec0bf,.32));
+      trim.box(side*32,9.9,z,.22,.10,2.7,{col:0x90bfc0,emis:.3,metal:.3});
+    }
   }
-  cityTower(kit,glass,-42,24,15,17,38,0);cityTower(kit,glass,43,9,16,20,45,1);
-  cityTower(kit,glass,-28,-48,13,16,34,2);cityTower(kit,glass,31,-43,17,14,28,0);
-  cityTower(kit,glass,-21,58,16,18,52,1);cityTower(kit,glass,23,64,14,20,64,0);
+  // Keep the conservatory leaves as the sole central silhouette. Off-axis
+  // offices and their recessed windows use a single set of footprints.
+  const offices=[[-52,20,14,15,38,0],[51,21,13,16,45,1]];
+  for(const tower of offices)cityTower(kit,glass,...tower);
+  cityTower(kit,glass,-22,-57,12,14,34,2);
+  cityTower(kit,glass,21,-51,13,14,28,0);
   // An offset civic gallery closes the perspective; its roof is carried by
   // slender piers and crossed by a translucent, two-level pedestrian bridge.
   for(const x of [-18,-9,0,9,18])solid.box(x,6.1,36,.6,12.2,.65,stone(0xd9ddda,.45,.06));
@@ -165,6 +193,9 @@ export function buildGlassCity(kit, owned) {
   for(let i=0;i<28;i++) {
     const a=i*2.399+.13,r=kit.rnd(87,156),x=Math.sin(a)*r,z=Math.cos(a)*r,w=kit.rnd(8,18),d=kit.rnd(9,19),h=kit.rnd(28,77);
     const col=kit.pick([0x60777e,0x72878b,0x8b9b9f,0x778e95]);
+    // Leave channels between the distant clusters, aligned with the
+    // station and the four paths between the water screens.
+    if(Math.abs(Math.cos(a))<.18||Math.abs(Math.cos(2*a))<.38)continue;
     if(kit.approach&&z<-40&&Math.abs(x)<95)continue;
     solid.box(x,h/2-3,z,w,h,d,stone(col,.57,.12));solid.box(x,h-2.6,z,w+.5,.9,d+.5,stone(0xaab7b8,.48,.1));
     (kit.farList=kit.farList||[]).push({x,z,w,d,h:h-3});
@@ -174,7 +205,7 @@ export function buildGlassCity(kit, owned) {
   }
   kit.light(-23,13,18,0xcce2e6,105,63,{key:2});kit.light(28,15,-12,0xe1e7df,90,62,{key:2});
   kit.light(0,20,39,0xe5ebdf,90,76,{key:1});
-  enrichGlassCity(kit);
+  enrichGlassCity(kit,offices);
   buildDigitalDepth(kit);
   // Glass uses only the shared time/lighting uniforms, with no extra texture
   // ownership or animation callbacks to retain when an arena is released.
@@ -182,14 +213,59 @@ export function buildGlassCity(kit, owned) {
 
 function stainedTexture(owned) {
   const c=document.createElement('canvas');c.width=c.height=512;const ctx=c.getContext('2d');
-  ctx.fillStyle='#101d27';ctx.fillRect(0,0,512,512);
-  const colors=['#875c67','#aa7d79','#6d8393','#a9b3b3','#c9b993','#4b6576','#afb0bd'];
-  // Original geometric glass: long, irregular pieces only. The broken stone and
-  // daylight carry more weight than its colour.
-  for(let row=0;row<9;row++)for(let col=0;col<6;col++) {
-    const x=col*86+(row%2?13:-13),y=row*58;ctx.beginPath();ctx.moveTo(x+8,y+3);ctx.lineTo(x+78,y+8);ctx.lineTo(x+71,y+54);ctx.lineTo(x+4,y+50);ctx.closePath();
-    ctx.fillStyle=colors[(row*5+col*3)%colors.length];ctx.fill();ctx.strokeStyle='#26343a';ctx.lineWidth=4;ctx.stroke();
+  // Narrow tesserae, a central medallion and two ranks of blue lilies.
+  // Follow the three physical lancets, sharing one atlas across the breaks.
+  const lead='#111931',blue=['#315496','#5599cc','#80daea','#516ab5','#254775'];
+  const gold=['#f4b568','#ffeaaf','#e9b980','#e49e6b'];
+  const poly=(a,col,border=1.9)=>{
+    ctx.beginPath();ctx.moveTo(...a[0]);
+    for(let i=1;i<a.length;i++)ctx.lineTo(...a[i]);
+    ctx.closePath();ctx.fillStyle=col;ctx.fill();ctx.strokeStyle=lead;ctx.lineWidth=border;ctx.stroke();
+  };
+  ctx.fillStyle=lead;ctx.fillRect(0,0,512,512);
+  for(let row=0;row<26;row++)for(let j=-1;j<=12;j++){
+    const x=42*j+21*(row%2),y=row*21;
+    poly([[x+21,y],[x,y+21],[x-21,y],[x,y-21]],blue[(j+19*row+5)%5]);
   }
+  function rose(x,y,r,k=12){
+    ctx.save();ctx.translate(x,y);
+    const disk=(r,c,w)=>{ctx.beginPath();ctx.arc(0,0,r,0,TAU);ctx.fillStyle=c;ctx.fill();ctx.lineWidth=w;ctx.strokeStyle=lead;ctx.stroke();};
+    disk(r,'#dcc27f',2.5);disk(r*.926,'#253679',2.2);
+    for(let i=0;i<k;i++){
+      const q=t=>[Math.cos(t)*r,Math.sin(t)*r];
+      const a=TAU*i/k,b=a+Math.PI/k;
+      const pos=(a,s)=>q(a).map(v=>s*v);
+      poly([pos(a,.17),pos(a-.3/k*TAU,.52),pos(a,.89),pos(a+.3/k*TAU,.52)],i%2?'#adedf1':'#688cc9',1.5);
+      poly([pos(b,.59),pos(a,.836),pos(b,.91),pos(a+TAU/k,.836)],gold[i%4],1.4);
+    }
+    disk(.272*r,'#e1a67a',2);disk(.193*r,'#fff1c4',1.6);ctx.restore();
+  }
+  rose(256,158,67,12);rose(131,204,36,8);rose(381,204,36,8);
+  for(let j=-1;j<=1;j++){
+    const x=256+j*142;
+    for(let side of [-1,1])for(let k=0;k<18;k++){
+      let a=x+side*47,b=a+side*9,y=259+15*k;
+      poly([[a,y],[b,y],[b,y+15],[a,y+15]],gold[k%4]);
+    }
+    for(let k=0;k<2;k++){
+      const y=455-k*122;
+      for(let side of [-1,1]){
+        const p=(dx,dy)=>[x+side*dx,y+dy];
+        poly([p(0,54),p(9,18),p(33,6),p(41,-21),p(14,-7),p(0,12)],'#a7dfe3');
+        poly([p(0,56),p(17,27),p(36,25),p(39,17),p(34,41),p(14,43)],'#e7b477');
+      }
+      poly([[x,y+21],[x-12,y-13],[x,y-51],[x+12,y-13]],'#ffe6a3');
+      rose(x,y-35,21,8);
+    }
+  }
+  // A slight colour ripple avoids a single flat tone across a large shard.
+  const px=ctx.getImageData(0,0,512,512);
+  for(let j=0;j<512;j++)for(let i=0;i<512;i++){
+    const k=(j*512+i)*4;
+    const f=.943+.102*Math.sin(.44*i+.106*j)+.127*Math.sin(.167*j+.226*i);
+    for(let n=0;n<3;n++)px.data[k+n]*=f;
+  }
+  ctx.putImageData(px,0,0);
   const texture=new THREE.CanvasTexture(c);texture.anisotropy=2;owned.push(texture);return texture;
 }
 
@@ -214,7 +290,7 @@ function rubble(kit, x,z, radius=3,count=15) {
 // the sky. (x, y, z): the middle of the sill.
 function greatLancet(kit, owned, x, y, z) {
   const masonry=kit.batch('ruin-stone'), tracery=kit.batch('ruin-tracery');
-  const tex=stainedTexture(owned), glass=kit.batch('ruin-stained-glass',{atlas:tex,det:texGrime(),detN:.2,detA:.06,emis:.55,doubleSide:true});
+  const tex=stainedTexture(owned), glass=kit.batch('ruin-stained-glass',{atlas:tex,det:texGrime(),detN:.2,detA:.06,emis:1.04,doubleSide:true});
   const half=6.3, spring=8.4, rise=9.2, broken=t=>t>.6&&t<.79, carved=stone(0xc8c4b8,.62,.1), bars=stone(0xc2c1b6,.62,.08);
   masonry.at(x,y,z);arch(masonry,half,spring,rise,.95,1.35,stone(0xb6b8b0,.66,.05),broken);masonry.pop();
   tracery.at(x,y,z-.2);arch(tracery,half-.55,spring,rise-.6,.22,.42,carved,broken);tracery.pop();

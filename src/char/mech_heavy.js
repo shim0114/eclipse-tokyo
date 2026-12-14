@@ -2,6 +2,37 @@
 // torso with a reactor port, a small head sunk behind a collar, twin exhaust stacks, ram-driven limbs, and a rocket maul.
 import { S, EM } from './mech_mat.js';
 
+// Bring the support knuckles around the grip in forearm space. The palm
+// can slide along the driver during the wind-up. Release when the authored
+// wrist moves off the handle, without steering either IK chain.
+const contact = new THREE.Matrix4(), basis = new THREE.Matrix4();
+const inward = new THREE.Vector3(), across = new THREE.Vector3(), along = new THREE.Vector3(0,-1,0);
+const turn = new THREE.Quaternion();
+const palm = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,0,1), Math.atan2(.054,.036));
+const smooth = x=>{const t=Math.min(1,Math.max(0,x));return t*t*(3-2*t)};
+function supportHand(m, dt) {
+  const wrist = m.rig.b('handL');
+  contact.copy(wrist.parent.matrixWorld).invert().multiply(m.weapon.matrixWorld);
+  inward.copy(wrist.position).applyMatrix4(basis.copy(contact).invert());
+  const radius = Math.hypot(inward.x,inward.z);
+  const follow = smooth((inward.y-.075)/.11)*smooth((.51-inward.y)/.07)
+               * smooth((radius-.015)/.026)*smooth((.136-radius)/.055);
+  if (follow>.001) {
+    inward.set(-inward.x,0,-inward.z).normalize();
+    across.crossVectors(along,inward);
+    contact.multiply(basis.makeBasis(inward,across,along));
+    turn.setFromRotationMatrix(contact).multiply(palm);
+    // Fade before the two rotation arcs swap sign during release.
+    const arc = Math.abs(wrist.quaternion.dot(turn));
+    wrist.quaternion.slerp(turn,follow*smooth((arc-.37)/.33));
+  }
+  // A speed limit in forearm space prevents the wrist snapping as it
+  // catches the handle, even on a fast, low-frame-rate transition.
+  if (dt>0) wrist.quaternion.copy(m.gripAlignment.rotateTowards(wrist.quaternion,dt*12));
+  else m.gripAlignment.copy(wrist.quaternion);
+  wrist.updateMatrixWorld(true);
+}
+
 export const HEAVY = {
   armor: [0.34, 0.3, 0.22], joint: [0.1, 0.1, 0.11], glow: [1.0, 0.3, 0.1], trim: [0.12, 0.12, 0.14], scale: 1.42,
   seed: 808, num: 'n02', detail: 2.4,
@@ -147,5 +178,12 @@ export const HEAVY = {
       return { tip: [0.1, 0.94, 0], base: [0, 0.3, 0] };
     });
   },
-  init(m) { m.gripLocal = [0, 0.38, 0]; },
+  // The IK target is the centre of the forehand grip. Account for the distance
+  // between the end of the wrist link and the closed knuckles in world units.
+  init(m) {
+    m.gripLocal = [0, 0.38, 0];
+    m.palmReach = .068 * m.group.scale.x;
+    m.gripAlignment = new THREE.Quaternion();
+  },
+  post: supportHand,
 };

@@ -26,9 +26,14 @@ export class BitEnemy extends Enemy {
     this.inst.setDissolve(1);
     this.spawnFx(); this.sync();
   }
-  sync() {
+  sync(dt = 0) {
     const g = this.group;
-    g.position.set(this.pos.x, this.pos.y + this.alt + Math.sin(this.hover) * 0.12, this.pos.z); g.rotation.set(this.pitch, this.yaw, Math.sin(this.hover * 0.7) * 0.15);
+    g.position.set(this.pos.x, this.pos.y + this.alt + Math.sin(this.hover) * 0.12, this.pos.z); const dive=this.state==='dive'?Math.min(1,this.t/this.diveT):0;
+    const tuck=dive*dive*(3-2*dive);
+    // Follow the actual lock, independently of its flashing warning light.
+    const fold=this.state==='lock'?Math.min(this.t/LOCK,1):this.state==='dive'?1:0;
+    this.M.articulate(dt,fold);
+    g.rotation.set(this.pitch-.085*Math.sin(Math.PI*dive),this.yaw,Math.sin(this.hover*.7)*.15+tuck*Math.PI*2);
     this.blob.position.set(this.pos.x, this.pos.y + 0.02, this.pos.z); this.blob.visible = this.alive;
     this.hitHeight = this.alt;
   }
@@ -96,20 +101,26 @@ export class BitEnemy extends Enemy {
         this.alt = this.from.y + (0.35 - this.from.y) * k;
         E.w = 3.4;
         if (this.disc) this.disc.w = 0.8 + 0.2 * k;
-        _a.copy(this.group.position); G.vfx.glow(_a, 0.5, [3, 1.0, 0.4], 0.12);
-        if (k >= 1) { this.sync(); this.detonate(); return; }
+        _a.copy(this.group.position);
+        _b.set(this.pos.x,this.pos.y+this.alt,this.pos.z);
+        G.vfx.beam(_a,_b,.111,[2.6,.49,.1],.9);
+        if(dt>0&&this.t>=(this.moteT||0)){
+          G.vfx.glow(_a,.46,[2.8,.8,.24],.164);
+          this.moteT=this.t+.016;
+        }
+        if (k >= 1) { this.sync(dt); this.detonate(); return; }
         break;
       }
       case 'dead': {
         if (this.blown) { I.setDissolve(1); this.blob.visible = false; if (this.t > 0.1) this.remove = true; return; }
         I.setDissolve(Math.min(1, this.t / 0.45)); this.alt = Math.max(0.2, this.alt - dt * 3); this.pitch += dt * 6;
-        this.physics(dt); this.sync();
+        this.physics(dt); this.sync(dt);
         if (this.t > 0.5) this.remove = true;
         return;
       }
       default: break;
     }
-    this.sync();
+    this.sync(dt);
     if (this.beamT > 0) { this.beamT -= dt; _a.set(this.pos.x, this.pos.y, this.pos.z); _b.set(this.pos.x, this.pos.y + 16, this.pos.z); G.vfx.beam(_a, _b, 0.5 * (this.beamT / 0.5), this.glow.map((v) => v * 1.5), this.beamT / 0.5); }
   }
   inside() { const st = this.G.stage, dx = this.pos.x - st.cx, dz = this.pos.z - st.cz, dd = Math.hypot(dx, dz), R = st.arena - 0.5; if (dd > R) { this.pos.x = st.cx + dx / dd * R; this.pos.z = st.cz + dz / dd * R; } }

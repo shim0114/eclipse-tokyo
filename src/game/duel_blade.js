@@ -1,5 +1,9 @@
+import { RubyCut, rubyGlass } from '../fx/ruby.js';
 // The water school combines fast swordwork and independent echo actors.
 // The scarlet school layers physical crystal formations over measured cuts.
+import { ScarletFootwork } from './scarlet_footwork.js';
+import { WaterFootwork, easeStep } from './water_footwork.js';
+import { StrokeWake } from '../fx/stroke_wake.js';
 import { MeasuredArt } from './duel_power.js';
 import { DuelSpectacle } from './duel_spectacle.js';
 import { PARRY_LEAD } from './enemies.js';
@@ -14,14 +18,14 @@ const COMET={width:.8,speed:34},SKY={height:4.5,ring:2.3,warn:.85,fall:.2};
 
 // What each knight answers with, and what makes her reach for it (duel_tactics.js). The old fixed rotation is gone:
 // she presses a player who hides behind the guard, waits out one who swings too much, reaches for one who keeps away.
-// Shizuru: footwork, the draw and the flow of water; her reflections are one answer among many, not every answer.
+// Shizuru only calls her reflections after the second transition.
 const WATER_MOVES=[
  {name:'needles',w:1,near:7},
  {name:'crossing',w:t=>.75+.6*t.distant,far:2},
  {name:'draw',w:t=>.7+.5*t.turtle,near:7.5},
  {name:'cascade',w:.85,near:7},
- {name:'mirrors',w:t=>.3+.4*t.turtle,cd:11},
- {name:'mirrorFeint',w:t=>.25+.9*t.sharp,cd:10,say:t=>t.sharp>.45&&'見えている刃だけが、刃ではありません。'},
+ {name:'mirrors',phase:2,w:t=>.3+.4*t.turtle,cd:11},
+ {name:'mirrorFeint',phase:2,w:t=>.25+.9*t.sharp,cd:10,say:t=>t.sharp>.45&&'見えている刃だけが、刃ではありません。'},
  {name:'rainNeedles',w:t=>.5+1.0*t.sharp+.5*t.turtle,near:6.5,cd:4,say:t=>t.turtle>.6&&'受けるだけでは、水は止まりません。'},
  {name:'tideStep',w:t=>.3+1.3*t.hugging+.6*t.aggressive,near:5,cd:6,say:t=>t.hugging>.55&&'近すぎます。'},
  {name:'stillWater',w:t=>.25+1.4*t.aggressive,near:6.5,cd:8,say:t=>t.aggressive>.6&&'流れに逆らえば、呑まれます。'},
@@ -73,7 +77,8 @@ class BladeDuel extends MeasuredArt {
       const distance=b.dist();
       if(distance>3.25)b.move(b.yaw,b.speed*this.movementRate,dt);
       else if(distance<1.5)b.move(b.yaw+Math.PI,1.8*this.movementRate,dt);
-      else b.move(b.yaw+this.side*Math.PI/2,(this.prefix==='artWater'?2.6:1.3)*this.movementRate,dt);
+      // Shizuru holds her line at fencing distance until committing to a strike.
+      else if(this.prefix!=='artWater')b.move(b.yaw+this.side*Math.PI/2,1.3*this.movementRate,dt);
       b.anim.play(distance>3.25?'run':this.readyClip,{blend:.13,speed:1.05*(distance>3.25?this.movementRate:1)});
       if(b.cool<=0)this.choose(b.dist());return true;
     }
@@ -93,8 +98,18 @@ export class WaterDuel extends BladeDuel {
   constructor(boss,hazards){
     super(boss,hazards,'artWater',WATER);this.readyClip='waterReady';this.windClip='waterWind';this.parryReward=2.10;
     this.recoverClips=['waterRecover','waterRecoverB'];this.reelClip='waterReel';
+    this.readyBlend=.22;
     this.minimumWhiteWind=.43;this.poiseDebt=0;this.spectacle=new DuelSpectacle(boss,hazards,{deferEchoSync:true});this.spectacle.ensureEchoes(2);
-    this.volleySound='swing';this.volleyPitch=1.7;this.feintClip='waterCut';this.echoPattern=false;
+    this.waterFeet=new WaterFootwork();
+    // Ordinary strings have one readable cue per stroke. Keep feints
+    // in her authored counter and mirror arts, never inserted randomly.
+    this.noFeint=true;
+    for(const e of this.spectacle.echoes){
+      e.feet=new WaterFootwork();
+      e.h.initGhosts(1);
+      e.bb=V();e.bt=V();e.alive=true;e.G=boss.G;e.wake=new StrokeWake(e);
+    }
+    this.volleySound='swing';this.volleyPitch=1.7;this.feintClip='waterCut';
     // No opening but the broken posture (MeasuredArt.breakOff): she is not where the string ended — a step through the
     // water to a place out of reach, and she stands ready there.
     this.away={dist:5.2,blink:true,chance:.45,cool:.3,pay:30};
@@ -107,56 +122,166 @@ export class WaterDuel extends BladeDuel {
   blocks(o){return this.active?.kind==='stance'?super.blocks(o):false;}
   nextCooldown(fast,aggro){return (.18+Math.random()*.08)/(fast*aggro*this.movementRate);}
   choose(distance){
-    this.turnCount++;this.side*=-1;this.echoPattern=false;
+    this.turnCount++;this.side*=-1;
+    if(this.phase===2&&this.firstMirror){this.firstMirror=false;this.mirrors();return true;}
     if(distance>10&&Math.random()<.6){this.stepIn();return true;}
     return this.pickMove(WATER_MOVES,distance,'needles');
   }
-  reset(clearFields=true){super.reset(clearFields);this.poiseDebt=0;}
-  begin(kind,label,keep){super.begin(kind,label,keep);}
+  reset(clearFields=true){
+    super.reset(clearFields);this.poiseDebt=0;
+    // A new sequence clears transient warnings, not the final formation.
+    // Reuse the very same actors, ankle locks, and in-progress return steps.
+    if(!this.keepEchoes())for(const e of this.spectacle.echoes){
+      e.waterPlaced=false;e.retreat=null;e.wake.clear();e.h.updateGhosts(1);
+    }
+  }
+  onEnd(){this.ended=true;super.onEnd();}
+  dispose(){
+    if(this.disposed)return;
+    for(const e of this.spectacle.echoes)e.wake.dispose();
+    super.dispose();
+  }
   finish(seconds=1,rewarded=false){
-    // Poise earned during a string is paid at its end. A nearly empty gauge
-    // cannot erase the incoming sequence, and the earned break is not lost.
     if(this.poiseDebt>0&&this.b.alive&&this.b.broken<=0){this.b.poise=0;this.b.breakPoise();return;}
-    // Her reflections leave with the string that called them (spectacle.clear). They used to be set down again here in the
-    // final form and then stood frozen, looking at where the player had been, while nothing moved them.
     super.finish(seconds,rewarded);
+    this.keepEchoes();
   }
-  onPhase(){super.onPhase();for(const e of this.spectacle.echoes)e.waterPlaced=false;}
-  onBreak(){
-    super.onBreak();
-    for(const e of this.spectacle.echoes)e.waterPlaced=false;
+  onPhase(){
+    this.readyClip=this.phase?'waterLightReady':'waterReady';
+    this.windClip=this.phase?'waterLightWind':'waterWind';
+    this.waterFeet.reset();
+    this.firstMirror=this.phase===2;
+    this.awaitScene=this.firstMirror;
+    super.onPhase();
   }
-  keepEchoes(force=false){
-    const b=this.b;if((this.phase!==2&&!force)||!b.alive||this.disposed||!b.hittable||b.G.cinematic||['wait','phase','dead','clash'].includes(b.state))return false;
+  // Form a triangle around Kaguya. At the rim, bend each ray towards the
+  // accessible half of the circle rather than stacking both actors at a wall.
+  station(i,origin){
+    const b=this.b,p=b.G.player.pos,st=b.G.stage,side=i?1:-1;
+    const radius=2.85,limit=st.arena-1.3,x=p.x-st.cx,z=p.z-st.cz;
+    const gap=2*Math.PI/3,goal=origin+side*gap;
+    let angle=goal;
+    const r=Math.hypot(x,z);
+    const outside=a=>Math.hypot(x+radius*Math.sin(a),z+radius*Math.cos(a))>limit;
+    if(r+radius>limit && r>.001 && (outside(origin+gap)||outside(origin-gap))){
+      const inward=Math.atan2(-x,-z);
+      const span=Math.acos(clamp((r*r+radius*radius-limit*limit)/(2*r*radius),-1,1));
+      const axis=Math.atan2(Math.sin(origin-inward),Math.cos(origin-inward));
+      // Bias towards each accessible tangent when the player is cornered.
+      // A flank blocked by the wall moves across centre if the real knight
+      // is already holding that tangent.
+      const center=clamp(axis,-span,span),free=span-side*center;
+      let rel=side*Math.min(span,side*center+gap);
+      if(free<.46)rel=center-side*Math.min(span,.9-free*.1);
+      angle=inward+rel;
+    }
+    return this.spectacle.legal(p.clone().add(V(Math.sin(angle)*radius,0,Math.cos(angle)*radius)),1.3);
+  }
+  keepEchoes(){
+    const b=this.b;
+    if(this.phase!==2||!b.alive||this.disposed||this.ended||this.awaitScene||!b.hittable||
+       ['wait','dead','clash'].includes(b.state))return false;
+    // Reveal the two figures as she raises her sword at the end of
+    // the change. Hold still under the player's ultimate.
+    if(b.G.cinematic && !this.spectacle.echoes[0].waterPlaced && !(b.state==='phase'&&b.anim.name===this.readyClip))return false;
     const p=b.G.player.pos,origin=Math.atan2(b.pos.x-p.x,b.pos.z-p.z);
     for(let i=0;i<2;i++){
       const e=this.spectacle.echoes[i];
       if(!e.waterPlaced||e.waterPhase!==this.phase){
-        const angle=origin+(i?1:-1)*1.80*this.side,point=p.clone().add(V(Math.sin(angle)*3.15,0,Math.cos(angle)*3.15));
-        this.spectacle.placeEcho(i,point,angle+Math.PI);e.waterPlaced=true;e.waterPhase=this.phase;
+        const point=this.station(i,origin),angle=Math.atan2(point.x-p.x,point.z-p.z);
+        e.anim.add.fill(0);e.feet.reset();e.retreat=null;e.wait=.11+i*.17;e.wake.clear();
+        this.spectacle.placeEcho(i,point,angle+Math.PI,this.readyClip);
+        // Only the real duellist carries the orbit of eight mirrors.
+        // Both reflections wear her light uniform, with an aquatic tint.
+        e.forms.setPhase(1);e.h.setFlash(.14,.74,.95,.23);
+        e.anim.time=i*.37;e.waterPlaced=true;e.waterPhase=this.phase;
         b.G.vfx.ring(e.pos.clone().add(V(0,.08,0)),.1,.84,WATER,.38);
       }else if(!e.visible){e.visible=true;e.h.setVisible(true);e.root.visible=true;}
     }
     return true;
   }
   updateEchoFormation(dt){
-    const b=this.b,using=(this.active?.kind==='melee'||this.active?.kind==='settle')&&this.echoPattern;
-    if(!using||!this.keepEchoes(!!this.echoPattern))return;
-    const p=b.G.player.pos,origin=Math.atan2(b.pos.x-p.x,b.pos.z-p.z),down=b.broken>0||b.state==='broken',rest=down||(b.state==='recover'&&b.recOpen);
+    const b=this.b;
+    if(this.awaitScene){this.awaitScene=false;return;}
+    if(!this.keepEchoes())return;
+    const p=b.G.player.pos,origin=Math.atan2(b.pos.x-p.x,b.pos.z-p.z);
     for(let i=0;i<2;i++){
       const e=this.spectacle.echoes[i];if(this.step?.echo===i)continue;
-      const angle=origin+(i?1:-1)*(1.78+.10*Math.sin(this.clock*1.7+i))*this.side;
-      const target=this.spectacle.legal(p.clone().add(V(Math.sin(angle)*3.15,0,Math.cos(angle)*3.15))),dx=target.x-e.pos.x,dz=target.z-e.pos.z,d=Math.hypot(dx,dz);
-      const move=rest?0:Math.min(d,dt*(this.phase===2?8.2:6.8)*this.movementRate);if(d>1e-6){e.pos.x+=dx/d*move;e.pos.z+=dz/d*move;}
-      e.yaw=Math.atan2(p.x-e.pos.x,p.z-e.pos.z);
-      if(down){if(e.anim.name!=='death')e.anim.play('death',{blend:.12,force:true,speed:1.2});}
-      else e.anim.play(move>.015?'run':'waterMirrorReady',{blend:.10,speed:move>.015?1.5*this.movementRate:1});
+      e.wait-=dt;
+      const desired=Math.atan2(p.x-e.pos.x,p.z-e.pos.z)-e.yaw;
+      e.yaw+=clamp(Math.atan2(Math.sin(desired),Math.cos(desired)),-dt*6.4,dt*6.4);
+      if(e.wait>0||e.feet.settle>0)continue;
+      // Hold the new line after a thrust. Only a real change of flank or
+      // lost spacing justifies another step, never the thrust itself.
+      if(!e.retreat){
+        const side=i?1:-1;
+        const target=this.station(i,origin);
+        const d=target.distanceTo(e.pos);
+        const next=this.sequence?.steps[this.sequence.index+1];
+        const timeLeft=this.step?this.step.wind-this.step.age:0;
+        const available=next?.echo===i?timeLeft:.45;
+        const crowded=e.pos.distanceTo(p)<1.15||e.pos.distanceTo(b.pos)<.81;
+        if((d>1.73||crowded&&d>.66)&&available>.32){
+          const reach=Math.min(1,3.65/d);
+          const from=e.pos.clone(),to=e.pos.clone().lerp(target,reach);
+          // Bow the return path outwards. A mirror overtaken by a dodge
+          // should re-form on its flank without crossing Kaguya's centre.
+          const dx=(to.x-from.x)/(d*reach),dz=(to.z-from.z)/(d*reach);
+          const outward=(from.x-p.x)*dz-(from.z-p.z)*dx;
+          const arc=(Math.sign(outward)||side)*clamp(1.52-Math.abs(outward),.16,1.3);
+          e.retreat={from,to,u:0,side,bendX:dz*arc,bendZ:-dx*arc,
+            duration:Math.min(available,.36/this.movementRate+.052*clamp(d-1)),power:clamp(d/2.27)};
+        }
+        e.anim.play(this.readyClip,{blend:.235,speed:i?1.015:.975});
+      }
+      const slide=e.retreat;
+      if(!slide)continue;
+      slide.u=clamp(slide.u+dt/slide.duration);
+      const u=easeStep((slide.u-.105)/.775),bow=4*u*(1-u);
+      e.pos.lerpVectors(slide.from,slide.to,u);
+      e.pos.x+=slide.bendX*bow;e.pos.z+=slide.bendZ*bow;
+      this.spectacle.legal(e.pos);
+      if(slide.u>=1){
+        e.retreat=null;e.wait=.35;
+        b.G.vfx.ring(e.pos.clone().add(V(0,.052,0)),.06,.59,WATER,.26);
+      }
+    }
+  }
+  syncMirrors(dt){
+    // Evaluate each skinned figure once. The same sampled tip drives both
+    // the white cue and the short, curved trail of the attacking reflection.
+    for(const e of this.spectacle.echoes){
+      e.h.updateGhosts(e.visible?dt:1);
+      if(!e.visible){e.wake.clear();continue;}
+      e.anim.add.fill(0);
+      e.feet.update(e,dt,this.step?.actor===e?this.step:null,e.retreat);
+    }
+    this.spectacle.syncEchoes(dt);
+    for(const e of this.spectacle.echoes)if(e.visible){
+      e.h.bladeWorld(e.bb,e.bt);
+      const s=this.step,attacking=s?.actor===e&&!s.feint&&(s.swung||s.burstDone>0);
+      e.wake.update(dt,attacking);
+      e.G.vfx.cuts?.footfall?.(e,dt,'echo');
+      if(attacking&&!s.ghostMade&&s.burstDone>.16){
+        s.ghostMade=true;e.h.spawnGhost(.17,WATER,.19);
+      }
     }
   }
   cuePoint(out){
     const h=this.step?.actor?.h||this.b.h,base=V(),tip=V();h.bladeWorld(base,tip);return out.copy(base).lerp(tip,.68);
   }
   sequenceStart(steps,label,recovery=.95,o={}){
+    // In the third form the second and fourth beats can belong to the
+    // wings. Reassign slots rather than adding simultaneous attacks.
+    if(this.phase===2&&!o.solo&&!steps.some(s=>s.echo!==undefined)){
+      let wing=this.side===1?0:1;
+      steps=steps.map((s,i)=>{
+        if(!(i%2)||i===steps.length-1||s.red||s.wave||s.feint||s.clip==='waterIai')return s;
+        const echo=wing;wing=1-wing;
+        return {...s,echo,wind:Math.max(.53,s.wind),windClip:'waterMirrorReady',
+          burst:2.5,damage:Math.min(94,s.damage),follow:.055};
+      });
+    }
     const rate=this.movementRate;
     if(rate!==1){
       // Heavy first-form armour slows the whole preparation and stroke together; the last form quickens them together.
@@ -165,24 +290,35 @@ export class WaterDuel extends BladeDuel {
         speed:(s.speed??(s.echo!==undefined?1.24:.86))*rate,windSpeed:(s.windSpeed??(s.echo!==undefined?1:.8))*rate,
         burstTime:(s.burstTime??.17)/rate,approachSpeed:(s.approachSpeed??2.8)*rate}));
     }
-    if(false&&this.phase===2&&!this.echoPattern&&!o.solo){   // (retired: echo strikes stitched into every final-form string)
-      const joined=[];let echo=0;
-      for(let i=0;i<steps.length;i++){
-        joined.push(steps[i]);
-        if(i<steps.length-1&&(i===0||i%2===1)){
-          joined.push(this.cut(echo%2?'waterReturn':'waterThrust',.54,{echo:echo%2,windClip:'waterMirrorReady',thrust:echo%2===0,range:3.75,arc:echo%2?1.18:.64,damage:83,burst:2.5,follow:.045}));echo++;
-        }
-      }
-      steps=joined;
-    }
     super.sequenceStart(steps,label,recovery,o);
   }
   nextStep(){
     const seq=this.sequence,spec=seq.steps[seq.index];
-    if(spec.echo===undefined){super.nextStep();return;}
-    this.keepEchoes(true);
+    if(spec.echo===undefined){
+      const startYaw=this.b.yaw;
+      super.nextStep();
+      if(!spec.red){
+        // The old forward foot carries the follow-through. Turn on the next
+        // leg during preparation instead of snapping both feet in one tick.
+        this.step.startYaw=this.b.yaw=startYaw;
+      }
+      if(!spec.feint){
+        // Close only the gap beyond a normal lunge. At fencing distance
+        // the torso turns across a stable base, even through a long string.
+        if(!spec.red)this.step.lungeLeft=clamp(this.b.dist()-3.65,0,.60);
+        this.step.hitT=(spec.clip==='waterIai'?.167:.145)/this.movementRate;
+        if(spec.burst)this.step.burstTime=Math.max(this.step.burstTime||0,.174/this.movementRate);
+      }
+      return;
+    }
+    this.keepEchoes();
     const b=this.b,actor=this.spectacle.echoes[spec.echo];
+    if(!actor.visible){this.finish(.7);return;}
     const step=this.step={...spec,actor,age:0,wind:Math.max(spec.feint?.45:this.minimumWhiteWind,spec.wind),swung:false,landed:false,last:seq.index===seq.steps.length-1,serial:++this.serial,generation:this.generation,index:seq.index,burstDone:0};
+    actor.retreat=null;actor.wait=.106;actor.wake.clear();
+    step.stopDistance=1.68;
+    step.burstTime=.172/this.movementRate;
+    step.hitT=.151/this.movementRate;
     actor.yaw=Math.atan2(b.G.player.pos.x-actor.pos.x,b.G.player.pos.z-actor.pos.z);
     actor.anim.play(spec.windClip||'waterMirrorReady',{force:true,blend:.06,speed:spec.windSpeed||1});
     b.set('artWaterEchoWind');this.swinging=false;this.play(this.readyClip,1,.08);b.vel.set(0,0,0);
@@ -197,6 +333,9 @@ export class WaterDuel extends BladeDuel {
     this.impact={artKind:this.prefix,artSerial:step.serial,artGeneration:this.generation,artLast:step.last,lastCut:step.last,waterEcho:step.echo};
     b.G.vfx.arc(from,V(0,1,0),V(Math.sin(actor.yaw),0,Math.cos(actor.yaw)),(step.range||3.6)*.5,WATER,.22,step.arc||1.18);
     if(step.thrust)b.G.vfx.beam?.(from,from.clone().add(V(Math.sin(actor.yaw)*(step.range||3.6),0,Math.cos(actor.yaw)*(step.range||3.6))),.045,WATER,.7);
+    const touch=actor.h.rig.b('footL').getWorldPosition(V());touch.y=b.G.stage.groundY+.042;
+    b.G.vfx.ring(touch,.06,.73,WATER,.235);
+    b.G.vfx.sparks(touch,V(-Math.sin(actor.yaw),.51,-Math.cos(actor.yaw)),9,{speed:2.7,life:.26,color:WATER,grav:6,size:.035});
     this.sound('swing',.72,1.56);b.G.cam.shake(.12);
     if(Math.hypot(dx,dz)<(step.range||3.6)+(p.radius||.3)&&Math.abs(delta)<(step.arc||1.18)){
       const result=p.tryHit({...this.impact,dmg:this.damage(step.damage)*b.G.diff.dmg,owner:b,from,knock:5.5,guardKnock:3,keen:true});
@@ -204,16 +343,42 @@ export class WaterDuel extends BladeDuel {
     }
   }
   updateMelee(dt){
-    const s=this.step;if(!s?.actor)return super.updateMelee(dt);
-    const b=this.b,e=s.actor;s.age+=dt;
-    // The echo owns this stroke's locked lane. The waiting knight can keep
-    // facing her opponent without steering the echo's announced attack.
+    const s=this.step,b=this.b;
+    if(!s)return super.updateMelee(dt);
+    // cueBlow advances once more at the end of this simulation tick. Match
+    // it even when a glint fell between frames, or time dilation changed.
+    if(!s.red&&!s.feint&&b.blowT>0){
+      s.age=s.wind-b.blowT;
+      if(b.blowT-dt<=.004)s.age=s.wind-dt;
+    }
+    if(!s.actor){
+      if(s.startYaw!==undefined){
+        const dir=b.dirP()-s.startYaw;
+        const u=clamp((s.age+dt)/Math.min(.172,s.wind-PARRY_LEAD));
+        b.yaw=s.startYaw+Math.atan2(Math.sin(dir),Math.cos(dir))*easeStep(u);
+        if(u===1)s.startYaw=undefined;
+      }
+      // Face the locked line on the cue tick even under a coarse timestep.
+      if(!s.red&&!s.feint&&b.cueT>0&&b.cueT<=dt)b.yaw=b.dirP();
+      return super.updateMelee(dt);
+    }
+    const e=s.actor;s.age+=dt;
     b.turn(b.dirP(),9,dt);
-    // All actors stop aiming before the same .35 second white window. The
-    // two waiting reflections move, but only the highlighted blade can hit.
-    if(s.age<s.wind-PARRY_LEAD){
-      const p=b.G.player.pos,dx=p.x-e.pos.x,dz=p.z-e.pos.z,d=Math.hypot(dx,dz);e.yaw=Math.atan2(dx,dz);
-      const move=Math.min(Math.max(0,d-2.0),dt*11.0*this.movementRate);if(d>0){e.pos.x+=dx/d*move;e.pos.z+=dz/d*move;this.spectacle.legal(e.pos);}
+    // Commit both heading and distance as soon as the glint occurs. An
+    // evasion during the cue never drags either end of the attack with it.
+    if(s.burstDistance===undefined){
+      const p=b.G.player.pos,dx=p.x-e.pos.x,dz=p.z-e.pos.z,d=Math.hypot(dx,dz);
+      if(d>.01)e.yaw=Math.atan2(dx,dz);
+      if(s.age>=s.wind-PARRY_LEAD||(!s.feint&&b.cueT<=dt)){
+        s.burstYaw=e.yaw;
+        s.burstDistance=Math.min(s.burst||1.15,Math.max(0,d-s.stopDistance));
+      }
+    }
+    if(s.burstDistance&&!s.landed){
+      const done=s.burstDistance*easeStep(1-(s.wind-s.age)/s.burstTime);
+      const delta=Math.max(0,done-s.burstDone);
+      e.pos.x+=Math.sin(s.burstYaw)*delta;e.pos.z+=Math.cos(s.burstYaw)*delta;
+      this.spectacle.legal(e.pos);s.burstDone=done;
     }
     if(s.feint){
       if(!s.swung&&s.age>=s.wind-.17){s.swung=true;e.anim.play(s.clip||'waterCut',{force:true,blend:.05,speed:.45});}
@@ -228,7 +393,7 @@ export class WaterDuel extends BladeDuel {
   update(dt){
     this.updateEchoFormation(dt);const handled=super.update(dt);
     // Evaluate the model once, after this frame's movement, aim and clip choice.
-    this.spectacle.syncEchoes(dt);return handled;
+    this.syncMirrors(dt);return handled;
   }
   prepareIncomingHit(hit){
     const b=this.b;if(!hit||!b.alive||!b.hittable)return hit;
@@ -262,72 +427,76 @@ export class WaterDuel extends BladeDuel {
   }
   cut(clip,wind,extra={}){
     return {clip,wind,hitT:.10,damage:79,range:3.65,arc:1.18,burst:1.8,burstTime:.13,
-      stopDistance:1.5,lunge:.6,follow:this.phase?.025:.035,speed:this.phase?1.26:1.18,sound:'swing',pitch:1.52,volume:.68,
+      stopDistance:1.5,follow:this.phase?.025:.035,speed:this.phase?1.26:1.18,sound:'swing',pitch:1.52,volume:.68,
       knock:5.5,guardKnock:3,shake:.10,ghost:true,...extra};
   }
   needles(){
     this.lastPattern='needles';
     const steps=[this.cut('waterThrust',.72,{thrust:true,burst:3.7,arc:.54,range:4.1}),
-      this.cut('waterCut',.45,{side:this.side*.42}),this.cut('waterReturn',.46,{side:-this.side*.52,burst:2.0}),
+      this.cut('waterCut',.45),this.cut('waterReturn',.46,{burst:2.0}),
       this.cut('waterThrust',.45,{thrust:true,arc:.5,damage:77}),this.cut('waterCut',.55,{burst:2.1})];
-    if(this.phase>=1)steps.push(this.cut('waterReturn',.43,{side:-this.side*.72}),this.cut('waterCut',.47,{side:this.side*.62,burst:2.4}));
+    if(this.phase===2)steps.push(this.cut('waterReturn',.43),this.cut('waterCut',.47,{burst:2.4}));
     steps.push(this.cut('waterThrust',.67,{thrust:true,damage:108,range:4.2,arc:.55,follow:.17}));
-    this.sequenceStart(steps,this.phase===2?'鏡花・三身の細雨':this.phase===1?'水鏡・八重の細雨':'水鏡・六重の細雨',.90);
+    this.sequenceStart(steps,this.phase===2?'鏡花・三身の細雨':'水鏡・六重の細雨',.90);
   }
   crossing(){
-    this.lastPattern='crossing';const count=this.phase>=1?6:4,steps=[];
+    this.lastPattern='crossing';const count=this.phase===2?6:4,steps=[];
     for(let i=0;i<count;i++)steps.push(this.cut(i%2?'waterReturn':'waterCut',i===0?.78:i%3===2?.46:.51,{
-      side:this.side*(i%2?-1:1)*(i===0?1.0:.70),burst:i===0?5.4:2.6,burstTime:.16,
+      burst:i===0?5.4:2.6,burstTime:.16,
       windClip:'waterSide',damage:88+i*3,arc:1.15,follow:.035}));
     steps.push(this.cut('waterThrust',.81,{thrust:true,damage:119,burst:2.6,arc:.55,range:4.25,follow:.18}));
-    this.sequenceStart(steps,this.phase===2?'流転・三身の交差':this.phase===1?'流転・七重の交差':'流転・水月の交差',1.0);
+    this.sequenceStart(steps,this.phase===2?'流転・三身の交差':'流転・水月の交差',1.0);
   }
   draw(){
     this.lastPattern='draw';
     const steps=[this.cut('waterIai',1.0,{windClip:'waterSheath',hitT:.12,burst:5.8,burstTime:.16,damage:122,range:4.2,follow:.09}),
       this.cut('waterReturn',.48,{damage:88,burst:1.3}),this.cut('waterThrust',.55,{thrust:true,range:4.1,arc:.55})];
-    if(this.phase>=1)steps.push(this.cut('waterCut',.43,{side:this.side*.6}),this.cut('waterReturn',.47,{side:-this.side*.7,burst:2.3}));
+    if(this.phase===2)steps.push(this.cut('waterCut',.43),this.cut('waterReturn',.47,{burst:2.3}));
     steps.push({red:true,clip:'waterIai',windClip:'waterSheath',wind:.90,hitT:.12,damage:131,radius:1.65,forward:2.4,burst:1.3,burstTime:.16,ghost:true,follow:.12,shake:.2,speed:1.2,sound:'crescent',pitch:1.5});
     steps.push(this.cut('waterCut',.73,{damage:114,burst:2.8,follow:.18}));
-    this.sequenceStart(steps,this.phase===2?'鏡花水月・三身の抜刀':this.phase===1?'鏡花水月・無音の七閃':'鏡花水月・無音の抜刀',1.10);
+    this.sequenceStart(steps,this.phase===2?'鏡花水月・三身の抜刀':'鏡花水月・無音の抜刀',1.10);
   }
   cascade(){
     this.lastPattern='cascade';
     const steps=[this.cut('waterThrust',.75,{thrust:true,burst:3.5,arc:.5}),
-      this.cut('waterCut',.44,{side:this.side*.45}),this.cut('waterReturn',.44,{side:-this.side*.45}),
+      this.cut('waterCut',.44),this.cut('waterReturn',.44),
       this.cut('waterThrust',.76,{thrust:true,damage:107,range:4.2,arc:.55}),this.cut('waterCut',.46,{burst:2.7})];
-    if(this.phase>=1)steps.push(this.cut('waterReturn',.43,{side:-this.side*.65}),this.cut('waterThrust',.49,{thrust:true,range:4.2,arc:.55}));
+    if(this.phase===2)steps.push(this.cut('waterReturn',.43),this.cut('waterThrust',.49,{thrust:true,range:4.2,arc:.55}));
     steps.push(this.cut('waterIai',.89,{windClip:'waterSheath',damage:124,burst:3.2,follow:.18}));
-    this.sequenceStart(steps,this.phase===2?'鏡花・尽きぬ三つの流れ':this.phase===1?'鏡花・流れを断つ八閃':'鏡花・流れを断つ六閃',1.0);
+    this.sequenceStart(steps,this.phase===2?'鏡花・尽きぬ三つの流れ':'鏡花・流れを断つ六閃',1.0);
   }
   mirrors(){
-    this.lastPattern='mirrors';this.echoPattern=true;
-    if(this.phase<2)for(const e of this.spectacle.echoes)e.waterPlaced=false;
-    const order=this.phase===0?[0,1,-1,1,0,-1]:this.phase===1?[0,-1,1,0,-1,1,0,-1]:[0,-1,1,-1,0,1,-1,0,-1,1,0,-1];
+    if(this.phase<2)return this.needles();
+    this.lastPattern='mirrors';
+    // Vary the opening side and the gaps between changes of attacker.
+    // Every impact still has a single glint and the finisher is always hers.
+    const order=Math.random()<.5
+      ?[0,-1,1,-1,0,1,-1,0,-1,1,0,-1]
+      :[0,1,-1,1,-1,0,-1,1,0,-1,1,-1];
+    if(Math.random()<.5)for(let i=0;i<order.length;i++)if(order[i]>=0)order[i]=1-order[i];
     const steps=order.map((id,i)=>{const last=i===order.length-1;return this.cut(last?'waterIai':id===0?'waterCut':id===1?'waterReturn':'waterThrust',last?.93:i===0?.78:i%3===1?.55:.49,{
       ...(id>=0?{echo:id}:{}),windClip:last?'waterSheath':'waterMirrorReady',thrust:id<0&&!last,damage:last?128:89+this.phase*4,range:last?4.2:3.7,arc:last?1.18:id<0?.62:1.18,follow:last?.18:.045,burst:last?3.0:2.5});});
-    this.sequenceStart(steps,this.phase===2?'鏡花水月・三身十二連':this.phase===1?'水鏡・八影の輪舞':'水鏡・六影の輪舞',1.15);
+    this.sequenceStart(steps,'鏡花水月・三身十二連',1.15);
   }
   // 虚実: a reflection steps in and winds up with no glint; the real blade comes from beside it, glinting.
   mirrorFeint(){
-    this.lastPattern='mirrorFeint';this.echoPattern=true;
-    if(this.phase<2)for(const e of this.spectacle.echoes)e.waterPlaced=false;
+    if(this.phase<2)return this.crossing();
+    this.lastPattern='mirrorFeint';
     const F=(id,w)=>feint('waterCut',w,{echo:id,windClip:'waterMirrorReady'}),E=(id,clip,w,o={})=>this.cut(clip,w,{echo:id,windClip:'waterMirrorReady',range:3.7,arc:1.18,damage:88,follow:.045,burst:2.5,...o});
-    const steps=[F(0,.66),this.cut('waterCut',.52,{side:this.side*.5,burst:2.6}),
+    const steps=[F(0,.66),this.cut('waterCut',.52,{burst:2.6}),
       F(1,.6),this.cut('waterThrust',.58,{thrust:true,arc:.55,range:4.2,burst:3.4}),E(1,'waterReturn',.5)];
-    if(this.phase>=1)steps.push(F(0,.55),this.cut('waterReturn',.47,{side:-this.side*.6,burst:2.2}),E(0,'waterThrust',.5,{thrust:true,arc:.62}));
+    steps.push(F(0,.55),this.cut('waterReturn',.47,{burst:2.2}),E(0,'waterThrust',.5,{thrust:true,arc:.62}));
     steps.push(this.cut('waterIai',.9,{windClip:'waterSheath',damage:126,burst:3.2,range:4.2,follow:.18}));
-    this.sequenceStart(steps,this.phase===2?'鏡花・虚実三身':'水鏡・虚実の映し',1.05);
+    this.sequenceStart(steps,'鏡花・虚実三身',1.05);
   }
   // 時雨: thrusts at an uneven rain-rhythm; two of them are held in the sheath a breath longer.
   rainNeedles(){
     this.lastPattern='rain';const p=this.phase;
     const T=(w,o={})=>this.cut('waterThrust',w,{thrust:true,arc:.52,range:4.15,burst:2.2,damage:80,...o});
-    const steps=[T(.66,{burst:3.6}),T(.45),T(.98,{windClip:'waterSheath',damage:96}),T(.45,{side:this.side*.4}),T(.47,{side:-this.side*.4})];
-    if(p>=1)steps.push(T(.92,{windClip:'waterSheath',damage:98}),T(.44));
-    if(p===2)steps.push(T(.46,{side:this.side*.6}));
+    const steps=[T(.66,{burst:3.6}),T(.45),T(.98,{windClip:'waterSheath',damage:96}),T(.45),T(.47)];
+    if(p===2)steps.push(T(.92,{windClip:'waterSheath',damage:98}),T(.44),T(.46));
     steps.push(this.cut('waterCut',.74,{damage:112,burst:2.6,follow:.18}));
-    this.sequenceStart(steps,['水鏡・時雨','水鏡・八重の時雨','鏡花・三身の時雨'][p],.95);
+    this.sequenceStart(steps,p===2?'鏡花・三身の時雨':'水鏡・時雨',.95);
   }
   // 引き潮: she gives ground, sends the tide along a marked lane, and comes back with it.
   tideStep(){
@@ -335,7 +504,7 @@ export class WaterDuel extends BladeDuel {
     const steps=[feint('waterReturn',.6,{retreat:2.6,still:true,windClip:'waterSide'}),
       {red:true,wave:true,clip:'waterIai',windClip:'waterSheath',wind:.86,hitT:.12,damage:122,width:.9,length:17,height:2.6,waveSpeed:17,knock:11,follow:.06,speed:1.2,sound:'crescent',pitch:1.45,shake:.18,tint:'water'},
       this.cut('waterIai',.8,{windClip:'waterSheath',burst:6.0,burstTime:.2,range:4.3,damage:121,follow:.14})];
-    if(p>=1)steps.push(this.cut('waterReturn',.47,{side:this.side*.6,burst:2.2}),this.cut('waterThrust',.55,{thrust:true,arc:.55,range:4.2}));
+    if(p===2)steps.push(this.cut('waterReturn',.47,{burst:2.2}),this.cut('waterThrust',.55,{thrust:true,arc:.55,range:4.2}));
     this.sequenceStart(steps,['水鏡・引き潮','水鏡・返し潮','鏡花・三身の大潮'][p],1.0,{exact:true});
   }
   // 明鏡止水: the sword goes back into the sheath. Strike her face and the draw answers; wait, and she draws anyway;
@@ -345,11 +514,11 @@ export class WaterDuel extends BladeDuel {
     this.stanceStart({label:p===2?'鏡花・明鏡止水':'水鏡・明鏡止水',hold:1.6-p*.12,clip:'waterSheath',speed:.7,side:this.side,
       counter:()=>{
         const steps=[this.cut('waterIai',.46,{windClip:'waterSheath',burst:2.2,damage:118,range:4.1,follow:.06})];
-        if(p>=1)steps.push(this.cut('waterReturn',.46,{side:this.side*.6,damage:94}));
+        if(p===2)steps.push(this.cut('waterReturn',.46,{damage:94}));
         this.sequenceStart(steps,'明鏡・返しの抜刀',1.0,{exact:true,solo:true});
       },
       timeout:()=>this.sequenceStart([this.cut('waterIai',.72,{windClip:'waterSheath',burst:6.2,burstTime:.2,damage:124,range:4.3,ghost:true,follow:.12}),
-        this.cut('waterReturn',.5,{side:-this.side*.5})],'明鏡・流れ抜き',1.0,{exact:true})});
+        this.cut('waterReturn',.5)],'明鏡・流れ抜き',1.0,{exact:true})});
   }
   // 流れ礫: drops flicked from the blade that swing out wide and come back onto her mark, one by one, each from the other
   // side; every one can be parried straight back at her.
@@ -396,13 +565,13 @@ export class WaterDuel extends BladeDuel {
   whirlpool(){
     this.lastPattern='whirl';const b=this.b,p=this.phase;
     const steps=[this.cut('waterIai',1.3,{windClip:'waterSheath',burst:1.4,damage:112,range:4.1,follow:.1}),
-      this.cut('waterReturn',.56,{side:this.side*.5,burst:1.6,damage:96})];
-    if(p>=1)steps.push(this.cut('waterThrust',.6,{thrust:true,arc:.6,range:4.2,burst:2.2,damage:104}));
-    if(p===2)steps.push(this.cut('waterCut',.52,{side:-this.side*.6,burst:1.8,damage:100}));
+      this.cut('waterReturn',.56,{burst:1.6,damage:96})];
+    if(p===2)steps.push(this.cut('waterThrust',.6,{thrust:true,arc:.6,range:4.2,burst:2.2,damage:104}),
+      this.cut('waterCut',.52,{burst:1.8,damage:100}));
     steps.push({red:true,clip:'waterIai',windClip:'waterSheath',wind:.95,hitT:.12,damage:126,radius:3.1,forward:.01,knock:10,follow:.1,sound:'crescent',pitch:1.3,shake:.3,color:0xe15672});
     this.sequenceStart(steps,['水鏡・渦潮','水鏡・逆巻く渦潮','鏡花・大渦'][p],1.0,{exact:true,solo:true});
     let total=0;for(const st of steps)total+=Math.max(st.red?.75:this.minimumWhiteWind,st.wind)+(st.follow??.045);
-    this.current={pull:1.25+.25*p,swirl:1.05,until:this.clock+total-1.0,color:WATER};
+    this.current={pull:p===2?1.75:1.25,swirl:1.05,until:this.clock+total-1.0,color:WATER};
     b.G.vfx.ring(this.point(b.pos.x,b.pos.z,.06),.3,5.4,WATER,.5);this.sound('gather',.6,1.2);
   }
   onBlocked(hit){this.guardAnswer(hit);return true;}
@@ -415,7 +584,47 @@ export class ScarletDuel extends BladeDuel {
     // light and far, and she is ready where she lands.
     this.away={dist:4.4,time:.4,height:1.15,chance:.4,cool:.35,pay:45};
     this.parryReward=1.8;this.minimumWhiteWind=.50;this.garden=new CrystalGarden(boss,hazards);
+    this.scarletFeet=new ScarletFootwork();
     this.pressure=0;this.sinceCrystal=6;this.lastContact=-10;this.volleySound='shard';this.volleyPitch=.9;this.feintClip='scarletCut';
+  }
+  nextStep(){
+    const b=this.b,yaw=b.yaw;
+    super.nextStep();
+    const s=this.step;
+    if(s.index>0)b.anim.blendDur=.145;
+    if(s.red){s.aimYaw=b.yaw;s.startYaw=yaw;b.yaw=yaw;return;}
+    // Unwind to the new target on the supporting foot. Leave the cue and
+    // damage windows untouched and stop the approach before the glint.
+    s.startYaw=yaw;b.yaw=yaw;
+    const span=Math.max(.05,s.wind-(s.feint?.05:PARRY_LEAD));
+    const x=s.side||0,z=s.retreat?-s.retreat:
+      Math.min(s.lungeLeft,Math.max(0,b.dist()-(s.stopDistance||2.1)),2.8*span);
+    const len=Math.hypot(x,z);
+    if(len>.001){
+      const h={x,z,side:x/len,forward:z/len,strength:clamp(len/.56),
+        duration:Math.min(span,z<0?.46:.276),u:0};
+      if(z<0){s.returning=h;h.power=clamp(len/1.6);h.side=this.side;}
+      else s.hop=h;
+    }
+    s.lungeLeft=s.side=s.retreat=0;
+  }
+  updateMelee(dt){
+    const b=this.b,s=this.step;
+    if(s?.startYaw!==undefined){
+      const d=(s.red?s.aimYaw:b.dirP())-s.startYaw;
+      const t=clamp((s.age+dt)/Math.min(s.red?.29:.194,s.wind-PARRY_LEAD));
+      b.yaw=s.startYaw+Math.atan2(Math.sin(d),Math.cos(d))*easeStep(t);
+      if(t===1)s.startYaw=undefined;
+    }
+    const h=s?.returning||s?.hop;
+    if(h&&h.u<1){
+      const old=easeStep(h.u);
+      h.u=clamp((s.age+dt)/h.duration);
+      const delta=(easeStep(h.u)-old)/Math.max(dt,1e-5);
+      b.move(b.yaw+Math.PI/2,h.x*delta,dt);
+      b.move(b.yaw,h.z*delta,dt);
+    }
+    return super.updateMelee(dt);
   }
   choose(distance){
     this.turnCount++;this.side*=-1;
@@ -427,8 +636,8 @@ export class ScarletDuel extends BladeDuel {
   // a crystal javelin rides on each thrown shard (duel_power.js volleyStart): pale core, crimson shell, point first
   shotShape(shot,target,from){
     const dir=V(target[0]-from[0],0,target[1]-from[1]).normalize(),q=new THREE.Quaternion().setFromUnitVectors(V(0,1,0),dir);
-    const shell=new THREE.Mesh(new THREE.OctahedronGeometry(1,0),new THREE.MeshBasicMaterial({transparent:true,opacity:.9,depthWrite:false}));
-    shell.material.color.setRGB(.62,.05,.16);shell.scale.set(.1,.52,.1);shell.quaternion.copy(q);
+    const shell=new THREE.Mesh(new RubyCut().add({peak:.46}).geometry(),rubyGlass());
+    shell.material.uniforms.uGlow.value=1.6;shell.scale.set(.115,.52,.115);shell.quaternion.copy(q);
     const core=new THREE.Mesh(new THREE.OctahedronGeometry(1,0),new THREE.MeshBasicMaterial({transparent:true,opacity:.95,depthWrite:false,blending:THREE.AdditiveBlending}));
     core.material.color.setRGB(2.3,1.45,1.5);core.scale.set(.045,.44,.045);core.quaternion.copy(q);
     shot.root.add(shell,core);shot.orb.scale.setScalar(.5);
@@ -603,8 +812,8 @@ export class ScarletDuel extends BladeDuel {
     Object.assign(a,{stage:'aim',age:0,warn,from:[b.pos.x,b.pos.z],dir:[dx,dz],len,yaw:Math.atan2(dx,dz),hit:false,done:0,travel:0,sites:[]});
     // (each crystal stays inside the lane that announced it: its ring is no wider than the lane)
     for(let at=1.7+Math.random()*.5;at<len-.4;at+=1.45+Math.random()*.55){const off=(Math.random()-.5)*.24;a.sites.push({at,x:b.pos.x+dx*at+dz*off,z:b.pos.z+dz*at-dx*off});}
-    b.yaw=a.yaw;this.play('scarletRallyDraw',1,.1);
-    const ride=len/COMET.speed;
+    a.startYaw=b.yaw;this.play('scarletRallyDraw',1,.145);
+    const ride=a.ride=len/COMET.speed;
     this.garden.lane({x:b.pos.x,z:b.pos.z,yaw:a.yaw,length:len,width:COMET.width,delay:warn,hold:ride+.15});
     this.dangerUntil=Math.max(this.dangerUntil,this.clock+warn+ride+.2);
     this.sound('gather',.6,1.25);b.G.vfx.flare(this.point(b.pos.x,b.pos.z,1.3),1.6,SCARLET,.3);
@@ -612,13 +821,14 @@ export class ScarletDuel extends BladeDuel {
   run_comet(dt){
     const a=this.active,b=this.b,G=b.G,pl=G.player,p=this.phase;a.age+=dt;b.vel.set(0,0,0);
     if(a.stage==='aim'){
-      b.yaw=a.yaw;
+      const angle=a.yaw-a.startYaw;
+      b.yaw=a.startYaw+Math.atan2(Math.sin(angle),Math.cos(angle))*easeStep(a.age/.28);
       if(Math.random()<dt*24){const at=Math.random()*a.len,off=(Math.random()-.5)*1.4;G.vfx.glow(this.point(a.from[0]+a.dir[0]*at+a.dir[1]*off,a.from[1]+a.dir[1]*at-a.dir[0]*off,.2+Math.random()*1.1),.09,SCARLET,.3);}
       if(a.age>=a.warn){a.stage='ride';a.age=0;this.play('scarletThrust',.45,.04);this.sound('swingHeavy',.9,1.3);G.cam.shake(.22);}
       return true;
     }
     if(a.stage==='ride'){
-      const last=a.travel;a.travel=Math.min(a.len,a.travel+COMET.speed*dt);
+      const last=a.travel,t=clamp(a.age/a.ride);a.travel=a.len*easeStep(t);
       b.pos.x=a.from[0]+a.dir[0]*a.travel;b.pos.z=a.from[1]+a.dir[1]*a.travel;b.yaw=a.yaw;b.h.spawnGhost(.26,SCARLET,.38);
       // what she covered since the last frame is what cuts: nobody is passed over at a low frame rate
       if(!a.hit){
@@ -632,10 +842,11 @@ export class ScarletDuel extends BladeDuel {
       while(a.done<a.sites.length&&(end||a.sites[a.done].at<=a.travel-.9)){
         const q=a.sites[a.done++];this.garden.plant({x:q.x,z:q.z,warn:.1,quiet:true,life:[4.5,5.5,6.5][p]+Math.random()*.8,...cost});
       }
-      if(end){a.stage='turn';a.age=0;a.pass++;this.play(this.readyClip,1,.12);G.vfx.ring(this.point(b.pos.x,b.pos.z,.06),.2,1.8,SCARLET,.3);G.cam.whip=.7;}      // (she is on the other side now: the camera comes round to her)
+      if(end){a.stage='turn';a.age=0;a.pass++;a.startYaw=b.yaw;a.turnYaw=b.dirP();this.play(this.readyClip,1,.2);G.vfx.ring(this.point(b.pos.x,b.pos.z,.06),.2,1.8,SCARLET,.3);G.cam.whip=.7;}      // (she is on the other side now: the camera comes round to her)
       return true;
     }
-    b.turn(b.dirP(),12,dt);
+    const angle=a.turnYaw-a.startYaw;
+    b.yaw=a.startYaw+Math.atan2(Math.sin(angle),Math.cos(angle))*easeStep((a.age-.05)/.36);
     if(a.age>=.45){if(a.pass<a.passes)this.cometAim(a,.95);else{this.active=null;this.settle(.9);}}
     return true;
   }
@@ -662,20 +873,21 @@ export class ScarletDuel extends BladeDuel {
       if(a.ghost===undefined||a.age-a.ghost>.04){a.ghost=a.age;b.h.spawnGhost(.3,SCARLET,.36);}
       if(t>=1){a.stage='sow';a.age=0;this.sow(a);}
     }else if(a.stage==='sow'){
-      b.pos.y=a.ground+SKY.height+Math.sin(a.age*3.1)*.1;b.turn(b.dirP(),4,dt);
+      b.pos.y=a.ground+SKY.height+Math.sin(a.age*3.1)*.1*easeStep((a.sown-a.age)/.34);b.turn(b.dirP(),4,dt);
       // each shard leaves her a moment before its crystal comes up: a streak from her blade to its ring
       const tip=this.cuePoint(V());
       for(const q of a.sites)if(a.age>=q.warn-.2&&a.age<q.warn)G.vfx.beam(tip,V(q.x,a.ground+.05,q.z),.05,[2.4,.5,.75],.75);
       if(a.age>=a.sown){
-        a.stage='aim';a.age=0;a.to=[pl.x,pl.z];a.sky=[b.pos.x,b.pos.z];this.play('scarletWind',1.3,.1);
+        a.stage='aim';a.age=0;a.to=[pl.x,pl.z];a.aimYaw=b.dirP();a.sky=[b.pos.x,b.pos.z];this.play('scarletWind',1.3,.1);
         this.field({x:pl.x,z:pl.z,r:SKY.ring,delay:SKY.warn,duration:.2,damage:this.damage(150+p*10),knock:13,color:0xe15672,fxColor:SCARLET,unblockable:true});
       }
     }else if(a.stage==='aim'){
-      const t=clamp((a.age-(SKY.warn-SKY.fall))/SKY.fall);b.yaw=Math.atan2(a.to[0]-b.pos.x,a.to[1]-b.pos.z)||b.yaw;
-      if(t>0&&!a.falling){a.falling=true;this.play('scarletBreak',1.6,.05);this.sound('swingHeavy',.9,.85);}
+      const t=clamp((a.age-(SKY.warn-SKY.fall))/SKY.fall);b.turn(a.aimYaw,5,dt);
+      if(t>0&&!a.falling){a.falling=true;this.play('scarletBreak',1,.09);this.sound('swingHeavy',.9,.85);}
       if(a.falling){
-        b.pos.x=a.sky[0]+(a.to[0]-a.sky[0])*t;b.pos.z=a.sky[1]+(a.to[1]-a.sky[1])*t;b.pos.y=a.ground+SKY.height*(1-t*t);b.h.spawnGhost(.24,SCARLET,.4);
-      }else b.pos.y=a.ground+SKY.height+Math.sin(a.age*3.1)*.1;
+        const slide=easeStep(t);
+        b.pos.x=a.sky[0]+(a.to[0]-a.sky[0])*slide;b.pos.z=a.sky[1]+(a.to[1]-a.sky[1])*slide;b.pos.y=a.ground+SKY.height*(1-t*t);b.h.spawnGhost(.24,SCARLET,.4);
+      }else b.pos.y=a.ground+SKY.height+Math.sin(a.age*3.1)*.1*easeStep((SKY.warn-SKY.fall-a.age)/.2);
       if(t>=1){
         b.pos.y=a.ground;this.aloft(false);a.stage='land';a.age=0;this.play(this.readyClip,1,.16);
         this.sound('stomp',.9,.9);G.cam.shake(.5);G.vfx.ring(this.point(b.pos.x,b.pos.z,.06),.3,3.0,SCARLET,.32);G.vfx.burst(this.point(b.pos.x,b.pos.z,.3),22,{speed:6,color:SCARLET,grav:5});
@@ -699,7 +911,12 @@ export class ScarletDuel extends BladeDuel {
     a.sown=last+.25;this.dangerUntil=this.clock+a.sown+SKY.warn+.6;this.sound('glint',.5,.8);
   }
   finish(seconds,rewarded){if(rewarded)this.garden.clearPending();super.finish(seconds,rewarded);}
-  reset(clearFields=true){if(this.isAloft)this.aloft(false);super.reset(clearFields);}
+  reset(clearFields=true){
+    // The sprint ends on the same support leg that opens the crossing cut.
+    if(this.active?.kind!=='advance')this.scarletFeet?.reset();
+    if(this.isAloft)this.aloft(false);
+    super.reset(clearFields);
+  }
   onHit(hit){this.contact(hit);return super.onHit(hit);}
   update(dt){
     const b=this.b;this.garden.update(dt);if(!b.alive&&this.garden.items.length)this.garden.clear();

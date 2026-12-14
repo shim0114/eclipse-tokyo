@@ -101,8 +101,10 @@ export function buildDigitalDepth(kit){
  const dark={col:0x22343d,rough:.36,metal:.24},pale={col:0xaeb9b2,rough:.42},trim=metal(0x708c8e),lit={col:0xa9e0d2,rough:.24,emis:.78};
  // Tall, partially dematerialised data piers are precise architecture. The
  // negative spaces, smoked cores and pearl edges keep glass from washing out.
- for(const side of[-1,1])for(let j=0;j<3;j++){
-  const x=side*(34+j*13),z=28+j*27,h=27+j*12,w=5+j*1.6;
+ // Set two staggered pairs behind the gallery; leave the diagonal views
+ // past the corners clear of the tall data piers.
+ for(const side of[-1,1])for(let j=1;j<3;j++){
+  const x=side*(21+j*10),z=37+j*28,h=27+j*12,w=5+j*1.6;
   bevel(b,x,h*.5,z,w,h,6,.18,dark);
   for(const dx of[-w/2-.32,w/2+.32]){m.box(x+dx,h*.5,z-3.3,.13,h+1,.19,trim);m.box(x+dx,h*.5,z-3.43,.034,h-1,.08,lit);}
   for(let y=2;y<h;y+=4.8){bevel(b,x,y,z-3.15,w+.9,.32,1.0,.07,pale);m.box(x,y+.25,z-3.69,w+.35,.035,.07,lit);}

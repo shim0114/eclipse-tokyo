@@ -1,4 +1,4 @@
-// Five adult rivals, ordered by threat. Mikage uses the original encounter.
+// The original five challengers. Mikage shares her encounter with Act V.
 export const DUELISTS = [
   {
     "id": "mikage",
@@ -7,12 +7,12 @@ export const DUELISTS = [
     "en": "MIKAGE",
     "age": 29,
     "school": "月読流・終伝",
-    "style": "原点の剣聖。そのままの真剣勝負。",
+    "style": "間をずらして繰り出す連撃。",
     "arena": "moon",
-    "arenaName": "原作・最終決戦",
-    "arenaEn": "THE ORIGINAL MIKAGE ENCOUNTER",
-    "desc": "最初の姿、最初の衣装のまま。原作の最終決戦に、そのまま挑む。",
-    "advice": "白い閃きは弾ける。赤い予兆は、避けるしかない。",
+    "arenaName": "天頂デッキ・月直下",
+    "arenaEn": "THE ZENITH DECK",
+    "desc": "天ノ柱を守るカグヤの姉。最後の型「蝕ノ太刀」は七連撃。",
+    "advice": "連撃の最後を弾くと反撃できる。",
     "accent": "#d7a8b3",
     "mark": "01",
     "hp": 11000,
@@ -42,16 +42,9 @@ export const DUELISTS = [
       "subCol": "#f2ebeb",
       "accCol": "#ff474d"
     },
-    "opening": "おいで、カグヤ。今日は、最後まで付き合うわ。",
-    "lines": [
-      "その癖、まだ直っていないのね。",
-      "——もっと。",
-      "迷いは、刃に出るものよ。"
-    ],
-    "phaseLines": [
-      "いいわ。ここからが、奥伝。",
-      "見せてあげる。月読流・終伝。"
-    ],
+    "opening": "一本勝負よ、カグヤ。",
+    "lines": ["右肩、また上がってる。", "一本。", "そこ、昔から苦手よね。"],
+    "phaseLines": ["今の、もう一度。", "ここからは教えてないわよ。"],
     "counter": [
       [
         "a2",
@@ -196,7 +189,7 @@ export const DUELISTS = [
     "rank": 1,
     "legacy": true,
     "phaseNames": [
-      "仮面",
+      "紅椿",
       "蝕",
       "皆既蝕"
     ]
@@ -208,12 +201,12 @@ export const DUELISTS = [
     "en": "TSUBAKI",
     "age": 27,
     "school": "紅晶騎士剣",
-    "style": "駆けた跡に、紅い晶が咲く。",
+    "style": "最終形態では三度続けて突進する。",
     "arena": "purgatory",
     "arenaName": "黒焔の煉獄",
     "arenaEn": "THE FALLEN FURNACE",
-    "desc": "薔薇の冠、紅晶の胸甲、儀礼盾と旗を纏う西洋の剣士。その剣が通った跡には、紅い晶が残るという。——薔薇は、散り際がいちばん紅い。",
-    "advice": "白い閃きは弾ける。赤い予兆は、避けるしかない。",
+    "desc": "赤い線を横に避けよう。ツバキが通り過ぎた跡には結晶が残る。",
+    "advice": "結晶の列から離れよう。",
     "accent": "#ff5d85",
     "mark": "02",
     "hp": 12500,
@@ -243,16 +236,9 @@ export const DUELISTS = [
       "subCol": "#f5e4df",
       "accCol": "#ff5d85"
     },
-    "opening": "一太刀を、大切に。参ります。",
-    "lines": [
-      "まだ、早い。",
-      "剣先から目を逸らさないで。",
-      "……受け止めてみなさい。"
-    ],
-    "phaseLines": [
-      "紅晶よ、刃に応えて。",
-      "この剣に、すべてを。"
-    ],
+    "opening": "礼は一度で結構です。では！",
+    "lines": ["もう一本！", "踏みますよ。", "後ろもご覧なさい。"],
+    "phaseLines": ["では、次の型を。", "お見事。今度は私から参ります。"],
     "counter": [
       [
         "a3",
@@ -388,12 +374,12 @@ export const DUELISTS = [
     "en": "SHIZURU",
     "age": 28,
     "school": "水鏡流・細刃",
-    "style": "鏡の向こうから、次の刃が来る。",
+    "style": "鎧を脱ぐと、剣が一段速くなる。",
     "arena": "glass",
     "arenaName": "透晶都市",
     "arenaEn": "THE TRANSLUCENT CITY",
-    "desc": "白銀の重甲と極細の剣を纏う、水鏡の騎士。水面に映る剣筋は、数えるたびに増えていく。——鏡に映るのは、ひとりとは限らない。",
-    "advice": "白い閃きは弾ける。赤い予兆は、避けるしかない。",
+    "desc": "最終形態では二体の分身と交互に斬り込む。鏡をまとっているのが本体だ。",
+    "advice": "白く閃いた刃を一太刀ずつ弾こう。",
     "accent": "#51e6d2",
     "mark": "03",
     "hp": 13900,
@@ -423,16 +409,9 @@ export const DUELISTS = [
       "subCol": "#e9f8f4",
       "accCol": "#51e6d2"
     },
-    "opening": "一本、お願いしましょう。焦らず、あなたの間合いで。",
-    "lines": [
-      "そこにも、流れがあります。",
-      "まだ、追えますか。",
-      "今度は、こちらです。"
-    ],
-    "phaseLines": [
-      "鎧は、もう要りません。流れを追えますか。",
-      "映る刃は、一つではありません。"
-    ],
+    "opening": "静かに。水面が揺れてしまいます。",
+    "lines": ["こちらです。", "あと一つ。", "足元が、お留守ですよ。"],
+    "phaseLines": ["少し軽くなりました。", "本物を見切れますか？"],
     "counter": [
       [
         "a2",
@@ -572,12 +551,12 @@ export const DUELISTS = [
     "en": "NAGI",
     "age": 26,
     "school": "黒曜流・破城",
-    "style": "静かな剣ほど、重いものを封じている。",
+    "style": "黒鎧をまとい、最後は黒龍に変身する。",
     "arena": "ruins",
     "arenaName": "白灰の廃城",
     "arenaEn": "THE RUINED WHITE CASTLE",
-    "desc": "淡金の髪を下ろし、赤紫を差した黒いドレスで迎える剣王。廃城の玉座に、ただひとり。——彼女がまだ剣しか抜いていないことを、忘れないで。",
-    "advice": "白い閃きは弾ける。赤い予兆は、避けるしかない。",
+    "desc": "黒龍は紫電をまとって急降下する。足元に円が出たら、外へ逃げよう。",
+    "advice": "黒龍の姿に変わったら距離に注意。",
     "accent": "#c63cce",
     "mark": "04",
     "hp": 15800,
@@ -607,17 +586,10 @@ export const DUELISTS = [
       "subCol": "#777686",
       "accCol": "#c63cce"
     },
-    "opening": "……この距離で、いい。始めよう。",
+    "opening": "名はナギ。好きな所に立て。",
     "brief": "カグヤ様、ナギは高エネルギーを蓄えています。剣は見た目より遠くまで届きます！",
-    "lines": [
-      "届くよ。",
-      "次は、後ろ。",
-      "……いい反応だ。"
-    ],
-    "phaseLines": [
-      "この鎧が、まだ抑えている。",
-      "封を解く。……この姿で、応えよう。"
-    ],
+    "lines": ["近い。", "逃がさん。", "ほう。"],
+    "phaseLines": ["王座など、くれてやる。", "城が狭くなるぞ。"],
     "counter": [
       [
         "a2",
@@ -753,12 +725,12 @@ export const DUELISTS = [
     "en": "ASTRAEA",
     "age": 30,
     "school": "天律・界外",
-    "style": "世界そのものが、敵になる。",
+    "style": "この時計は、時々逆に回る。",
     "arena": "astral",
     "arenaName": "界外の星廊",
     "arenaEn": "BEYOND THE CELESTIAL LAW",
-    "desc": "天球儀と光環を纏う、時空の支配者。彼女の前では、斬撃の順序さえ約束されない。——読むべきは剣ではなく、世界のほう。",
-    "advice": "白い閃きは弾ける。赤い予兆は、避けるしかない。",
+    "desc": "体勢を崩すと、時を巻き戻して立て直す。ひるんだ一瞬を狙おう。",
+    "advice": "長い隙はできない。ひと太刀返して離れよう。",
     "accent": "#b6a6ff",
     "mark": "05",
     "hp": 18000,
@@ -788,17 +760,10 @@ export const DUELISTS = [
       "subCol": "#fff2dd",
       "accCol": "#b6a6ff"
     },
-    "opening": "さあ。あなたの剣で、天の理を越えて。",
+    "opening": "さっきの続きから。あら、あなたには初めて？",
     "brief": "カグヤ様、アストレアは時を司ります。体勢を崩しても時を巻き戻されて、ダウンは取れません！",
-    "lines": [
-      "その場所は、もう安全ではありません。",
-      "次は、時間の隙間から。",
-      "まだ、膝をつかないのですね。"
-    ],
-    "phaseLines": [
-      "距離も時も、ここでは私のもの。",
-      "生き残れる道を、選びなさい。"
-    ],
+    "lines": ["一秒、戻しましょう。", "そこに来るわね。", "今のは惜しかったわ。"],
+    "phaseLines": ["では、時計の針を少し。", "何度目かしら。"],
     "counter": [
       [
         "a2",
@@ -997,6 +962,7 @@ export const DUELISTS = [
     "ageLabel": "年齢不詳",
     "rank": 5,
     "costume": "astral",
+    "portrait": "astral",
     "combatStyle": "transcendent",
     "difficulty": "hard",
     "transcendent": true,
@@ -1012,6 +978,45 @@ export const DUELISTS = [
     "signatureCooldown": 24
   }
 ];
+
+// Act VI is part of the campaign only. The gallery shares the same model.
+export const EMPEROR = {
+  "id": "emperor",
+  "name": "月の帝",
+  "title": "月面帝政",
+  "en": "LUNAR SOVEREIGN",
+  "school": "天杖・日蝕",
+  "accent": "#ffe4ac",
+  "style": "四翼を開き、天から光の柱を落とす。",
+  "arena": "regalia",
+  "arenaName": "静かの海",
+  "arenaEn": "SEA OF TRANQUILITY",
+  "desc": "地上の戦火が月に及ぶのを恐れ、東京の封鎖を命じた。",
+  "advice": "白い閃光に合わせて弾く。日蝕のときは二つの赤い範囲の間へ。",
+  "opening": "東京の封鎖を解いたそうだな、カグヤ。",
+  "brief": "白い光は弾けます。赤い床を避けて！",
+  "phaseNames": [
+    "天座",
+    "四翼",
+    "黒日"
+  ],
+  "phaseThresholds": [
+    0.68,
+    0.34
+  ],
+  "phaseLines": [
+    "柱を開けば、次は月が戦場になる。",
+    "それでも通るなら、この杖を折ってみせよ。"
+  ],
+  "hp": 21100,
+  "poise": 307,
+  "speed": 3.7,
+  "pace": 1,
+  "damage": 1.12,
+  "reach": 1.4,
+  "guardCount": 1,
+  "recovery": 1
+};
 
 export const duelistById = id => DUELISTS.find(d => d.id === id) || DUELISTS[0];
 export function duelTime(seconds) {

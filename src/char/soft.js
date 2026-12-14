@@ -25,6 +25,7 @@ export class SoftSystem {
     this.gravity = opt.gravity !== undefined ? opt.gravity : -9.0;
     this.colliders = opt.colliders || [];
     this.wind = new THREE.Vector3();
+    this.hz=opt.hz||60;
     this.time = 0;
     let nv = 0, ni = 0;
     for (const s of strands) {
@@ -32,6 +33,8 @@ export class SoftSystem {
       s.pos = s.rest.map(() => new THREE.Vector3());
       s.prev = s.rest.map(() => new THREE.Vector3());
       s.tgt = s.rest.map(() => new THREE.Vector3());
+      // Store adjacent solved/root poses separately. Only substeps write to tgt.
+      if(this.hz>60){s.lastRoot=s.tgt.map(v=>v.clone());s.goal=s.tgt.map(v=>v.clone());}
       s.seg = [];
       for (let i = 1; i < s.n; i++) s.seg.push(s.rest[i].distanceTo(s.rest[i - 1]));
       s.vOff = nv;
@@ -87,9 +90,32 @@ export class SoftSystem {
     for (const s of this.strands) {
       const mw = s.bone.matrixWorld;
       if (s.tp) for (let i = 0; i < s.n; i++) s.tp[i].copy(s.tgt[i]);
+      // Stage a close-up in the moving head frame. Move current AND previous
+      // positions by the same amount, retaining the incoming physical velocity.
+      // The free tip travels less with the head, preserving overlap.
+      const transfer=this.transport || 0;
+      if(transfer && this.inited){
+        if(!s.from)s.from=s.tgt.map(v=>v.clone());
+        for(let i=0;i<s.n;i++)s.from[i].copy(s.tgt[i]);
+      }
       for (let i = 0; i < s.n; i++) s.tgt[i].copy(s.rest[i]).applyMatrix4(mw);
       // optional second anchor: the lower part of long hair follows the torso instead of swinging with every head turn
       if (s.bone2) { const m2 = s.bone2.matrixWorld; for (let i = 0; i < s.n; i++) { const w = s.w2[i]; if (w > 0) s.tgt[i].lerp(_v.copy(s.rest2[i]).applyMatrix4(m2), w); } }
+      if (this.portrait && !s.faceLock) {
+        // Let the wave run down to the tips with a small phase offset
+        // between locks. The solver still supplies inertia and collision.
+        for (let i = s.pin || 1; i < s.n; ++i) {
+          const t = i/(s.n-1), wave = Math.sin(this.time*8 - 4*t + .6*Math.sin(s.seed));
+          s.tgt[i].addScaledVector(this.wind,this.portrait*t*t*(.05+.012*wave));
+        }
+      }
+      if(transfer && this.inited)for(let i=0;i<s.n;i++){
+        const t=i/(s.n-1), w=transfer*(.99-.19*t*t);
+        _v.subVectors(s.tgt[i],s.from[i]).multiplyScalar(w);
+        s.pos[i].add(_v);s.prev[i].add(_v);
+        if(s.lastRoot)s.lastRoot[i].add(_v);
+        if(s.tp)s.tp[i].add(_v);
+      }
       _m3.setFromMatrix4(mw);
       s.wN.copy(s.normal).applyMatrix3(_m3).normalize();
       if (s.keep) { s.kP.copy(s.keep.point).applyMatrix4(mw); s.kN.copy(s.keep.normal).applyMatrix3(_m3).normalize(); }
@@ -100,49 +126,68 @@ export class SoftSystem {
   reset() {
     this._targets();
     for (const s of this.strands) for (let i = 0; i < s.n; i++) { s.pos[i].copy(s.tgt[i]); s.prev[i].copy(s.tgt[i]); if (s.tp) { s.tp[i].copy(s.tgt[i]); s.dv[i].set(0, 0, 0); } }
+    this.acc=0;
+    if(this.hz>60)for(const strand of this.strands)strand.lastRoot.forEach((v,i)=>v.copy(strand.tgt[i]));
     this.inited = true;
     this._write();
   }
   // teleport-safe translation of all nodes
   shift(dx, dy, dz) {
+    if(this.hz>60)for(const s of this.strands)for(const p of s.lastRoot)p.set(p.x+dx,p.y+dy,p.z+dz);
     for (const s of this.strands) for (let i = 0; i < s.n; i++) { s.pos[i].x += dx; s.pos[i].y += dy; s.pos[i].z += dz; s.prev[i].x += dx; s.prev[i].y += dy; s.prev[i].z += dz; if (s.tp) { s.tgt[i].x += dx; s.tgt[i].y += dy; s.tgt[i].z += dz; } }
   }
   update(dt) {
     if (!this.inited) { this.reset(); return; }
     this._targets();
-    this.acc += Math.min(dt, 0.05);
-    const H = 1 / 60;
+    const H=1/this.hz, span=Math.max(0,Math.min(dt,.05)), residue=this.acc;
+    this.acc+=span;
+    const fine=this.hz>60;
+    if(fine)for(const s of this.strands)for(let i=0;i<s.n;i++)s.goal[i].copy(s.tgt[i]);
     // how far each strand's anchor goes in one step (for `carry`)
     const perStep = H / Math.max(dt, 1 / 240);
     for (const s of this.strands) if (s.tp) for (let i = 0; i < s.n; i++) { const d = s.dv[i].subVectors(s.tgt[i], s.tp[i]).multiplyScalar(perStep); if (d.lengthSq() > 1) d.set(0, 0, 0); }      // (a jump of the anchor is no wind)
     let steps = 0;
-    while (this.acc >= H && steps < 3) { this._step(H); this.acc -= H; steps++; }
-    if (steps === 3) this.acc = 0;
+    while(this.acc>=H&&steps<Math.ceil(.05*this.hz)){
+      if(fine){
+        const a=Math.min(1,Math.max(0,((steps+1)*H-residue)/Math.max(span,1e-8)));
+        for(const s of this.strands)for(let i=0;i<s.n;i++)s.tgt[i].lerpVectors(s.lastRoot[i],s.goal[i],a);
+      }
+      this._step(H);this.acc-=H;steps++;
+    }
+    if(fine)for(const s of this.strands)for(let i=0;i<s.n;i++){
+      s.tgt[i].copy(s.goal[i]);s.lastRoot[i].copy(s.goal[i]);
+    }
     this._write();
+    this.portrait = 0;
   }
   _step(h) {
     this.time += h;
     const g = this.gravity * h * h;
     for (const s of this.strands) {
-      const damp = s.damping !== undefined ? s.damping : 0.92;
+      const damp=Math.pow((s.damping??.92)*(1-.075*(this.transport||0)),h*60);
       const gs = s.gravityScale !== undefined ? s.gravityScale : 1;
-      s.pos[0].copy(s.tgt[0]); s.prev[0].copy(s.tgt[0]);
+      s.prev[0].copy(this.followPose ? s.pos[0] : s.tgt[0]); s.pos[0].copy(s.tgt[0]);
       const pin = s.pin || 1, ca = s.carry || 0;
       for (let i = 1; i < s.n; i++) {
         const p = s.pos[i], q = s.prev[i];
-        if (i < pin) { p.copy(s.tgt[i]); q.copy(p); continue; }
+        if (i < pin) { q.copy(this.followPose ? p : s.tgt[i]); p.copy(s.tgt[i]); continue; }
         let vx = (p.x - q.x) * damp, vy = (p.y - q.y) * damp, vz = (p.z - q.z) * damp;
         if (ca) { const d = s.dv[i], k = ca * (1 - damp); vx += d.x * k; vy += d.y * k; vz += d.z * k; }      // (drag against air that goes with her)
         q.copy(p);
-        const wv = Math.sin(this.time * 1.7 + s.seed + i * 0.35) * 0.5 + 0.5;
+        const wv = Math.sin(this.time*1.73-i*.186+.82*Math.sin(s.seed))*.312+.537+.15*Math.sin(this.time*4.21+s.seed-i*.361);
         p.x += vx + this.wind.x * h * h * wv; p.y += vy + g * gs + this.wind.y * h * h * wv; p.z += vz + this.wind.z * h * h * wv;
         // shape memory
         const t = i / (s.n - 1);
-        const k = s.stiff1 + (s.stiff0 - s.stiff1) * Math.pow(1 - t, s.stiffPow || 2.5);
+        const strength=s.stiff1+(s.stiff0-s.stiff1)*Math.pow(1-t,s.stiffPow||2.5);
+        // During the portrait whip pan the front locks should trail the jaw,
+        // without their tips snapping back across the mouth and eyes.
+        const guide = s.faceLock ? .018 + .112*t*t : .018;
+        const k=(strength+guide*(this.transport||0)*(1-strength))*(h*60)**2;
         p.x += (s.tgt[i].x - p.x) * k; p.y += (s.tgt[i].y - p.y) * k; p.z += (s.tgt[i].z - p.z) * k;
         if (s.wS) { const a = s.wS, d = ((s.tgt[i].x - p.x) * a.x + (s.tgt[i].y - p.y) * a.y + (s.tgt[i].z - p.z) * a.z) * s.side.k; p.x += a.x * d; p.y += a.y * d; p.z += a.z * d; }
       }
       this._solve(s); this._solve(s);
+      if (this.portrait) this._guidePortrait(s);
     }
     // the two lines of a sheet, held their width apart
     for (const s of this.strands) {
@@ -157,6 +202,20 @@ export class SoftSystem {
         }
         this._solve(s); this._solve(m);
       }
+    }
+  }
+  // During the portrait the cheek and raised shoulder can pinch a front
+  // lock, kicking the free end over the eyes. Give each link an expanding
+  // envelope around its two-anchor target. Damp excess velocity once it
+  // reaches that envelope. Rear locks can still fan out behind the turn.
+  _guidePortrait(s) {
+    for (let i = s.pin || 1; i < s.n; ++i) {
+      const t = i / (s.n-1), reach = s.faceLock ? .016+.063*t*t : .031+.114*t*t;
+      const p = s.pos[i], d = p.distanceToSquared(s.tgt[i]);
+      if (d <= reach*reach) continue;
+      const pull = this.portrait*(1-reach/Math.sqrt(d));
+      p.lerp(s.tgt[i],pull);
+      s.prev[i].lerp(p,Math.min(.88,pull*2.1));
     }
   }
   // one pass: each link its length, no link turned too far from the one before it, nothing inside what it lies on
@@ -209,21 +268,49 @@ export class SoftSystem {
   updateColliders() {
     for (const c of this.colliders) c.w.copy(c.local).applyMatrix4(c.bone.matrixWorld);
   }
+  // Draw the free part relative to the last pin. The two solved states advance on a fixed clock, while the scalp,
+  // shoulders and belt can move at any refresh rate. A new pose must carry the entire strand between ticks.
+  // Keep these points out of the integrator so no energy is added by the extra presentations of a frame.
+  _followPose() {
+    const alpha = Math.min(1, this.acc * this.hz);
+    for (const s of this.strands) {
+      const p = (s.pin || 1) - 1;
+      const render = s.render || (s.render = s.pos.map(() => new THREE.Vector3()));
+      _a.lerpVectors(s.prev[p], s.pos[p], alpha);
+      _b.subVectors(s.tgt[p], _a);
+      for (let i = 0; i <= p; ++i) render[i].copy(s.tgt[i]);
+      for (let i = p + 1; i < s.n; ++i) {
+        const v = render[i].lerpVectors(s.prev[i], s.pos[i], alpha).add(_b);
+        if (this.floorY !== undefined) v.y = Math.max(this.floorY + (s.radius || .012), v.y);
+      }
+      if (this.portrait) {
+        // Filter the silhouette, never the solver's history. The pin and
+        // trailing end retain their full excursion across all refresh rates.
+        const span = Math.max(2,Math.floor(s.n*.106));
+        for (let i = p+1; i < s.n-1; i++) {
+          const n = Math.min(span,i-p,s.n-i-1);
+          _v.lerpVectors(render[i-n],render[i+n],.5);
+          render[i].lerp(_v,.53*this.portrait);
+        }
+      }
+    }
+  }
   _write() {
+    if (this.followPose) this._followPose();
     const R = this.ring, P = this.positions, N = this.normals, SN = this.sn, F = this.flat;
     for (const s of this.strands) {
-      const n = s.n;
+      const n = s.n, points = s.render || s.pos;
       if (s.mateOf) {      // (its sheet is drawn by the other line: nothing here)
-        const p = s.pos[0], e = (s.vOff + n * R + 1) * 3;
+        const p = points[0], e = (s.vOff + n * R + 1) * 3;
         for (let v = s.vOff * 3; v < e; v += 3) { P[v] = p.x; P[v + 1] = p.y; P[v + 2] = p.z; N[v] = 0; N[v + 1] = 1; N[v + 2] = 0; }
         continue;
       }
       if (s.sheet) { this._writeSheet(s); continue; }
       for (let i = 0; i < n; i++) {
-        const p = s.pos[i];
-        if (i === 0) _t.subVectors(s.pos[1], s.pos[0]);
-        else if (i === n - 1) _t.subVectors(s.pos[n - 1], s.pos[n - 2]);
-        else _t.subVectors(s.pos[i + 1], s.pos[i - 1]);
+        const p = points[i];
+        if (i === 0) _t.subVectors(points[1], points[0]);
+        else if (i === n - 1) _t.subVectors(points[n - 1], points[n - 2]);
+        else _t.subVectors(points[i + 1], points[i - 1]);
         _t.normalize();
         // outward normal: strand's world normal, orthogonalised
         _n.copy(s.wN).addScaledVector(_t, -s.wN.dot(_t));
@@ -262,7 +349,7 @@ export class SoftSystem {
   // A sheet hung on two lines: at each row its middle is the middle of the two, it lies across from one to the other (so
   // it can turn — one side lifted on a knee, the other hanging), and its section is what sheet.off makes of it.
   _writeSheet(s) {
-    const R = this.ring, P = this.positions, N = this.normals, n = s.n, m = s.sheet.mate, sh = s.sheet, A = s.pos, B = m.pos;
+    const R = this.ring, P = this.positions, N = this.normals, n = s.n, m = s.sheet.mate, sh = s.sheet, A = s.render || s.pos, B = m.render || m.pos;
     for (let i = 0; i < n; i++) {
       const i0 = Math.max(0, i - 1), i1 = Math.min(n - 1, i + 1);
       _t.set(A[i1].x + B[i1].x - A[i0].x - B[i0].x, A[i1].y + B[i1].y - A[i0].y - B[i0].y, A[i1].z + B[i1].z - A[i0].z - B[i0].z).normalize();

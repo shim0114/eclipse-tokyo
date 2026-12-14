@@ -1,3 +1,4 @@
+import { architecturalLight } from './duel_radiance.js';
 // Eye-level silhouettes for actual combat cameras. Every piece stays outside
 // the 18 m clear zone and is repeated around the arena rather than only north.
 // Each location keeps a motif of its own, and none of them is a circle:
@@ -194,8 +195,9 @@ export function buildCombatLandmarks(kit,id){
  if(!['purgatory','glass','ruins','astral'].includes(id))return;
  const b=new Batch(),m=new Batch(),g=new Batch(),w=new Batch(),cloth=new Batch();
  ({purgatory:(b,m)=>swordGrave(b,m),glass:(b,m,g,w)=>waterScreen(b,m,g,w),ruins:(b,m,g,w,c)=>lancetBanner(b,m,c),astral:(b,m)=>astralObelisk(b,m)}[id])(b,m,g,w,cloth);
- const base=b.build(stdMaterial({det:texStoneSlab(),detN:.55,detA:.4}));
- const detail=m.build(stdMaterial({det:texSteel(),detN:.16,detA:.22}));
+ const finishLight=architecturalLight({purgatory:5,glass:6,ruins:7,astral:8}[id]);
+ const base=b.build(stdMaterial({det:texStoneSlab(),detN:.55,detA:.4,finishLight}));
+ const detail=m.build(stdMaterial({det:texSteel(),detN:.16,detA:.22,finishLight}));
  const glass=g.empty?null:g.build(glassMaterial());
  const water=w.empty?null:w.build(waterMaterial());
  const banner=cloth.empty?null:cloth.build(stdMaterial({doubleSide:true,detN:.15,detA:.2}));

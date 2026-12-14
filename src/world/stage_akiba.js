@@ -92,61 +92,7 @@ export function makeTrain(n, livery = 0) {
 }
 
 
-// ------------------------------------------------------------------ the landmark's own sign work, the arcade's, the station's (all invented)
-const YEL = '#ffd000', BLK = '#131313', RED = '#e0161f', PAPER = '#efede4';
-function fit(x, str, cx, cy, maxW, size, font, weight = 900, align = 'center') {
-  x.font = `${weight} ${size}px ${font}`; const w = x.measureText(str).width; if (w > maxW) { size *= maxW / w; x.font = `${weight} ${size}px ${font}`; }
-  x.textAlign = align; x.textBaseline = 'middle'; x.fillText(str, cx, cy);
-}
-// Lettering in the manner of a sign lit with tubes: the letter in solid colour, a dark edge dropped behind it, and a pale
-// line run round it where the tube sits. (Alpha: the landmark carries its yellow as signs on a white front — the make of
-// the building it is a nod to — and the name on them is this game's own, set in its own lettering.)
-function neon(x, str, cx, cy, maxW, size, font, col = RED, tube = '#ffe6da') {
-  x.font = `900 ${size}px ${font}`; const w = x.measureText(str).width; if (w > maxW) { size *= maxW / w; x.font = `900 ${size}px ${font}`; }
-  x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round';
-  x.strokeStyle = BLK; x.lineWidth = size * 0.11; x.strokeText(str, cx + size * 0.018, cy + size * 0.026);
-  x.fillStyle = col; x.fillText(str, cx, cy);
-  x.strokeStyle = tube; x.lineWidth = Math.max(1.2, size * 0.026); x.strokeText(str, cx, cy);
-}
-function paintMainSign(x, w, h) {
-  const e = h * 0.05;
-  x.fillStyle = YEL; x.fillRect(0, 0, w, h); x.fillStyle = BLK; x.fillRect(0, 0, w, e); x.fillRect(0, h - e, w, e); x.fillRect(0, 0, e, h); x.fillRect(w - e, 0, e, h);
-  x.fillStyle = RED; x.beginPath(); x.arc(w * 0.085, h * 0.47, h * 0.29, 0, 7); x.fill(); x.strokeStyle = BLK; x.lineWidth = h * 0.02; x.stroke();
-  x.fillStyle = '#fff'; fit(x, '電', w * 0.085, h * 0.485, h * 0.5, h * 0.38, F_GOTHIC);
-  x.fillStyle = BLK; fit(x, '世界の', w * 0.225, h * 0.44, w * 0.115, h * 0.3, F_GOTHIC);
-  neon(x, '電波会館', w * 0.545, h * 0.44, w * 0.5, h * 0.6, F_GOTHIC);
-  x.fillStyle = BLK; fit(x, '電子部品・無線・模型・ホビーの殿堂', w * 0.47, h * 0.845, w * 0.6, h * 0.105, F_GOTHIC, 800);
-  x.fillStyle = BLK; x.fillRect(w * 0.815, e * 2.2, w * 0.185 - e * 2.2, h - e * 4.4);
-  x.fillStyle = YEL; fit(x, 'AKIHABARA', w * 0.9, h * 0.36, w * 0.14, h * 0.15, F_LATIN, 700); fit(x, 'DENPA', w * 0.9, h * 0.56, w * 0.14, h * 0.2, F_LATIN, 700); fit(x, 'KAIKAN', w * 0.9, h * 0.75, w * 0.14, h * 0.15, F_LATIN, 700);
-}
-// one line of the floor guide: paper, the floor on yellow, what is sold there
-function paintBand(x, w, h, items, fl) {
-  x.fillStyle = PAPER; x.fillRect(0, 0, w, h); x.fillStyle = BLK; x.fillRect(0, 0, w, h * 0.055); x.fillRect(0, h * 0.945, w, h * 0.055);
-  x.fillStyle = YEL; x.fillRect(0, h * 0.055, h * 1.3, h * 0.89); x.fillStyle = BLK; fit(x, fl, h * 0.65, h * 0.53, h * 1.0, h * 0.56, F_LATIN, 700);
-  const x0 = h * 1.45, seg = (w - x0 - h * 0.12) / items.length;
-  items.forEach((t, i) => { x.fillStyle = i === 1 ? RED : BLK; fit(x, t, x0 + seg * (i + 0.5), h * 0.53, seg * 0.88, h * 0.5, F_GOTHIC); if (i) { x.fillStyle = '#9a968a'; x.fillRect(x0 + seg * i - 1, h * 0.27, 2, h * 0.46); } });
-}
-function paintFin(x, w, h) {
-  x.fillStyle = YEL; x.fillRect(0, 0, w, h); x.fillStyle = BLK; x.fillRect(0, 0, w * 0.06, h); x.fillRect(w * 0.94, 0, w * 0.06, h); x.fillRect(0, 0, w, w * 0.06);
-  x.fillStyle = RED; x.beginPath(); x.arc(w / 2, w * 0.66, w * 0.39, 0, 7); x.fill(); x.fillStyle = '#fff'; fit(x, '電', w / 2, w * 0.68, w * 0.6, w * 0.5, F_GOTHIC);
-  x.fillStyle = BLK; ['世', '界', 'の'].forEach((c, i) => fit(x, c, w / 2, w * (1.42 + i * 0.5), w * 0.6, w * 0.44, F_GOTHIC));
-  const ch = ['電', '波', '会', '館'], top = w * 2.95, bot = h - w * 0.8, ph = (bot - top) / 4;
-  ch.forEach((c, i) => neon(x, c, w / 2, top + ph * (i + 0.5), w * 0.84, Math.min(w * 0.92, ph * 0.9), F_GOTHIC));
-  x.fillStyle = BLK; x.fillRect(0, h - w * 0.66, w, w * 0.66); x.fillStyle = YEL; fit(x, 'DENPA', w / 2, h - w * 0.33, w * 0.84, w * 0.3, F_LATIN, 700);
-}
-function paintArcade(x, w, h) {
-  x.fillStyle = '#c4141c'; x.fillRect(0, 0, w, h); x.fillStyle = '#fff'; fit(x, 'GAME', w * 0.24, h * 0.5, w * 0.36, h * 0.52, F_LATIN, 700);
-  x.fillRect(w * 0.45, h * 0.18, w * 0.012, h * 0.64); fit(x, 'ツクヨミ', w * 0.72, h * 0.42, w * 0.5, h * 0.5, F_GOTHIC); fit(x, '電脳遊戯館  6 FLOORS', w * 0.72, h * 0.8, w * 0.5, h * 0.16, F_GOTHIC, 700);
-}
-function paintArcadeFin(x, w, h) {
-  x.fillStyle = '#c4141c'; x.fillRect(0, 0, w, h); x.fillStyle = '#fff';
-  ['ゲ', '|', 'ム', 'ツ', 'ク', 'ヨ', 'ミ'].forEach((c, i) => { if (c === '|') x.fillRect(w * 0.44, h * (0.04 + i * 0.132), w * 0.12, h * 0.1); else fit(x, c, w / 2, h * (0.09 + i * 0.132), w * 0.84, Math.min(w * 0.9, h * 0.12), F_GOTHIC); });
-}
-function paintExit(x, w, h) {
-  x.fillStyle = '#f4f5f2'; x.fillRect(0, 0, w, h); x.fillStyle = '#2f9a4a'; x.fillRect(0, h * 0.84, w, h * 0.16); x.fillStyle = '#ffd000'; x.fillRect(0, 0, h * 0.95, h * 0.84);
-  x.fillStyle = '#16181c'; fit(x, '出口', h * 0.47, h * 0.42, h * 0.8, h * 0.4, F_GOTHIC); fit(x, '電気街口', w * 0.44, h * 0.4, w * 0.44, h * 0.6, F_GOTHIC);
-  fit(x, '秋葉原駅', w * 0.83, h * 0.28, w * 0.28, h * 0.3, F_GOTHIC, 700); x.fillStyle = '#4a4e55'; fit(x, 'Electric Town Gate', w * 0.83, h * 0.62, w * 0.28, h * 0.2, F_LATIN, 600);
-}
+import {paintMainSign,paintBand,paintFin,paintArcade,paintArcadeFin,paintExit} from './electric_type.js';
 // red-and-white lattice mast on the landmark's roof
 function radioMast(kit, x, y, z, h) {
   const st = kit.batch('steel', { det: texSteel(), detN: 0.9, detA: 0.9 }), P = [[1, 1], [1, -1], [-1, -1], [-1, 1]], n = 7;

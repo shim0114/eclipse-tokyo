@@ -18,6 +18,7 @@
 // a tall screen). `from` → `hold` is the drift (t1 seconds); `hold` → the follow camera is the descent (t2 seconds).
 // `side`: on which side of her the follow camera comes to rest (-1: on her right, the knight to the left of her in frame).
 const SHOTS = {
+  regalia: { side: -1, t1: 2.7, t2: 1.95, from: { pos: [5.1,.31,-12.85], aim: [-1.5,6.19,11], fov: 49 }, hold: { pos: [3.32,.83,-11.64], aim:[-.8,5.16,7.4], fov: 42 } },
   purgatory: { side: -1, t1: 2.4, t2: 1.8, from: { pos: [11.9, .72, -14.0], aim: [-2.6, 4.5, 10], fov: 60 }, hold: { pos: [9.0, 1.12, -12.4], aim: [-2, 3.5, 9], fov: 57 } },
   glass:     { side: -1, t1: 2.5, t2: 1.8, from: { pos: [11.6, .85, -13.9], aim: [-3.2, 10.5, 9], fov: 60 }, hold: { pos: [9.6, 1.1, -12.6], aim: [-2, 3.6, 9], fov: 58 } },
   ruins:     { side: -1, t1: 2.5, t2: 1.8, from: { pos: [13.0, 1.75, -8.6], aim: [-4.2, 3.8, 6.5], fov: 60 }, hold: { pos: [9.8, 1.15, -12.4], aim: [-2, 3.6, 9], fov: 58 } },

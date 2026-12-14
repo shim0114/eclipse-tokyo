@@ -47,6 +47,13 @@ export function deformBodyPoint(x, y, z, shape, out) {
   }
   out.x = x * (1 + hd * 0.38 * pelvis + wd * 0.46 * waist) + bx * bust;
   out.y = y + by * bust - neckDrop(y);
+  if (shape.legLift) {
+    // Add length through the shin and thigh, taking it back above the pelvis.
+    // The foot, hands and head stay at the authored animation targets.
+    const leg = smooth(.148, .94, y);
+    const core = 1 - smooth(1.008, 1.308, y);
+    out.y += shape.legLift * leg * core * (1 - smooth(1.40, 1.47, Math.abs(x) + y));
+  }
   out.z = z + (z + 0.009) * (hd * 0.36 * pelvis + wd * 0.34 * waist) + bz * bust;
   return out;
 }

@@ -1,11 +1,5 @@
-// 月鋼・改 — the body under the suit. A sculpt with no cloth to hide behind: the figure is tuned to measured girths
-// (tools/measure_body.mjs prints them) instead of by eye. Pure SDF, no THREE: it can be measured in Node.
-//
-// Targets (cm; a slim adult figure about 166 cm tall without heels, stylised but believable):
-//   neck 25 · under-bust 70 · bust 93 · waist 59 (21 wide, 15.5 deep) · high hip 75 · hip 99 (36.5 wide, 24.5 deep)
-//   thigh 60 at the top, 54 mid, 45 low · knee 34 · calf 35.5 · ankle 21 · upper arm 23.5 · forearm 21 · wrist 14
-// (a full figure: a small waist over round hips and thighs that keep their volume — soft, not moulded)
-// The joints stay where the rig has them (rig.js): only the flesh changes, so every animation still fits.
+// Astra 6.3. Continuous cross sections shared by the character and her fitted clothing.
+import {carveAstra} from './astra_form.js';
 import { SDF } from '../core/sdf.js';
 
 export const SHOULDER_HALF = 0.141;
@@ -18,71 +12,9 @@ export function buildFrameBodySDF(rig, variant = 'suit', opt = {}) {
   // stays where the rig has it, so a costume and a clip made for one fit the other. `shoulder`: half the width between the
   // shoulder joints of the rig it is cut for.
   const B = Object.assign({ bust: 1, bustY: 0, hip: 1, thigh: 1, thighOut: 1, thighIn: 1, waist: 1, ribs: 1, calf: 1, arm: 1, shoulder: SHOULDER_HALF }, opt.shape);      // (bustY: how much higher the bust is carried, metres)
-  const gx = B.shoulder / SHOULDER_HALF, bu = B.bust, hp = B.hip, th = B.thigh, by = B.bustY;
-  // (thighOut, thighIn: the outer sweep and the inner fullness of the thigh, each against `thigh`. Hers swell from the
-  //  knee to their widest at the top of the leg, level with the hip; with the sweep taken down and the inner side kept,
-  //  a thigh runs up nearly straight, the legs still close together at the fork, and the figure widens where the pelvis
-  //  and the seat begin — the two retainers: boss_models.js)
-  const tho = th * B.thighOut, thi = th * B.thighIn;
-  const s = new SDF();
-  s.slack = 0.018;
-  const both = (fn) => { fn(1, 'L'); fn(-1, 'R'); };
-  const gl = (sd) => (I['glute' + sd] !== undefined ? I['glute' + sd] : I.hips);
-  // ---- pelvis and hips: full and round; the widest line sits at the top of the thigh, and the hip turns in above it to the waist ----
-  s.ellipsoid([0, 0.972, -0.010], [0.182 * hp, 0.106, 0.099 * (0.35 + 0.65 * hp)], { bone: I.hips, k: 0 });
-  both((m, sd) => s.ellipsoid([m * 0.074 * hp, 0.932, -0.066 * hp], [0.104 * hp, 0.108, 0.105 * hp], { bone: gl(sd), k: 0.045 }));           // seat
-  both((m, sd) => s.ellipsoid([m * 0.07 * hp, 0.89, -0.072 * hp], [0.085 * hp, 0.074, 0.082 * hp], { bone: gl(sd), k: 0.035 }));        // its lower fullness, over the fold
-  s.ellipsoid([0, 1.038, 0.001], [0.148 * (0.4 + 0.6 * hp), 0.09, 0.084 * (0.55 + 0.45 * hp)], { bone: I.hips, k: 0.05 });                                    // the iliac flare and the low belly
-  // ---- waist and ribs: a long taper into a waist that stays small ----
-  s.ellipsoid([0, 1.135, 0.008], [0.0975 * B.waist, 0.118, 0.071 * B.waist], { bone: I.spine, k: 0.05 });
-  s.ellipsoid([0, 1.272, -0.010], [0.1195 * B.ribs, 0.146, 0.0835 * B.ribs], { bone: I.chest, k: 0.055 });
-  // ---- shoulder girdle ----
-  s.rcone([-0.074 * gx, 1.39, -0.016], [0.074 * gx, 1.39, -0.016], 0.037, 0.037, { bone: I.chest, k: 0.04 });
-  both((m) => s.rcone([0, 1.462, -0.026], [m * 0.096 * gx, 1.408, -0.018], 0.0275, 0.026, { bone: I.chest, k: 0.03 }));      // the slope from neck to shoulder
-  both((m) => s.rcone([m * 0.018, 1.416, 0.043], [m * 0.118 * gx, 1.428, 0.012], 0.0066, 0.006, { bone: I.chest, k: 0.02 })); // collarbones: a soft ridge
-  both((m) => s.ellipsoid([m * 0.068 * gx, 1.33, -0.08], [0.05, 0.062, 0.02], { bone: I.chest, k: 0.04 }));                  // shoulder blades
-  s.rcone([0, 1.06, -0.076], [0, 1.4, -0.105], 0.011, 0.011, { bone: I.chest, k: 0.03, op: 1 });                        // the furrow of the spine
-  s.rcone([0, 1.085, 0.0815], [0, 1.2, 0.0825], 0.006, 0.006, { bone: I.spine, k: 0.03, op: 1 });                        // the midline of the belly
-  // ---- bust: full, its weight low, a long soft slope above, turned a little outward ----
-  both((m, sd) => {
-    s.ellipsoid([m * 0.062, 1.338 + by * 0.5, 0.034], [0.06 * (0.45 + 0.55 * bu), 0.085, 0.038 * (0.45 + 0.55 * bu)], { bone: I.chest, k: 0.05, rot: [0.38, 0, 0] });               // the upper slope
-    s.ellipsoid([m * 0.074, 1.288 + by + 0.014 * (1 - bu), 0.058 - 0.006 * (1 - bu)], [0.081 * bu, 0.085 * bu, 0.071 * bu], { bone: I['bust' + sd], k: 0.05, rot: [0.26, m * 0.24, 0] });
-    s.ellipsoid([m * 0.077, 1.266 + by + 0.022 * (1 - bu), 0.058 + 0.02 * bu], [0.066 * bu, 0.058 * bu, 0.056 * bu], { bone: I['bust' + sd], k: 0.04 });                           // the lower pole
-  });
-  // ---- neck ----
-  s.rcone([0, 1.43, -0.02], [0, 1.565, 0.0], 0.041, 0.0365, { bone: I.neck, k: 0.026 });
-  // ---- arms (A pose, 45 degrees) ----
-  if (!opt.noArms) both((m, sd) => {
-    const S = [m * B.shoulder, SH[1], SH[2]], am = B.arm;
-    const dir = [m * S2, -S2, 0];
-    const at = (t, o = [0, 0, 0]) => [S[0] + dir[0] * t + m * o[0], S[1] + dir[1] * t + o[1], S[2] + o[2]];
-    s.sphere(at(0.006), 0.037 * am, { bone: I['uarm' + sd], k: 0.032 });
-    s.ellipsoid(at(0.05, [0.004, 0.004, 0]), [0.031 * am, 0.047, 0.034 * am], { bone: I['uarm' + sd], k: 0.03, rot: [0, 0, m * 0.785] });   // deltoid
-    s.rcone(at(0.02), at(0.26), 0.0405 * am, 0.0332 * am, { bone: I['uarm' + sd], k: 0.03 });
-    s.sphere(at(0.262, [0, 0, -0.010]), 0.0185, { bone: I['farm' + sd], k: 0.02 });                                              // point of the elbow
-    s.rcone(at(0.26), at(0.345), 0.0305 * am, 0.0325 * am, { bone: I['farm' + sd], k: 0.022 });
-    s.rcone(at(0.345), at(0.492), 0.0325 * am, 0.0212, { bone: I['farm' + sd], k: 0.02 });
-  });
-  // ---- legs: thighs that are full all the way round and keep their volume well down towards the knee ----
-  both((m, sd) => {
-    const K = [m * 0.09, 0.515, 0.006], A = [m * 0.092, 0.115, -0.018];
-    s.rcone([m * 0.098, 0.9, -0.022], K, 0.094 * th, 0.0485, { bone: I['thigh' + sd], k: 0.04 });
-    s.ellipsoid([m * (0.098 + 0.014 * tho), 0.795, -0.008], [0.087 * tho, 0.175, 0.086 * tho], { bone: I['thigh' + sd], k: 0.03 });            // the outer sweep of the thigh
-    s.ellipsoid([m * 0.096, 0.735, 0.025 * th], [0.066 * th, 0.17, 0.064 * th], { bone: I['thigh' + sd], k: 0.04 });          // front of the thigh
-    s.ellipsoid([m * 0.094, 0.71, -0.036 * th], [0.067 * th, 0.15, 0.064 * th], { bone: I['thigh' + sd], k: 0.04 });
-    s.ellipsoid([m * 0.09, 0.575, -0.03], [0.04, 0.06, 0.035], { bone: I['thigh' + sd], k: 0.03 });           // it runs on down to the back of the knee          // back of the thigh
-    s.ellipsoid([m * 0.064, 0.775, 0.0], [0.052 * thi, 0.13, 0.068 * Math.min(th, thi)], { bone: I['thigh' + sd], k: 0.03 });           // the inner thigh
-    s.sphere([m * 0.09, 0.517, 0.012], 0.046, { bone: I['shin' + sd], k: 0.022 });
-    s.ellipsoid([m * 0.09, 0.526, 0.044], [0.024, 0.03, 0.014], { bone: I['shin' + sd], k: 0.02 });            // kneecap
-    s.rcone(K, A, 0.045, 0.0272, { bone: I['shin' + sd], k: 0.02 });
-    s.ellipsoid([m * 0.091, 0.4, -0.027], [0.05 * B.calf, 0.104, 0.05 * B.calf], { bone: I['shin' + sd], k: 0.03 });               // calf
-    s.ellipsoid([m * 0.08, 0.418, -0.02], [0.032 * B.calf, 0.072, 0.036 * B.calf], { bone: I['shin' + sd], k: 0.03 });           // its inner head, which sits higher
-    s.rcone(A, [m * 0.092, 0.036, 0.074], 0.0315, 0.0285, { bone: I['foot' + sd], k: 0.02 });
-    s.ellipsoid([m * 0.092, 0.025, 0.112], [0.033, 0.023, 0.054], { bone: I['foot' + sd], k: 0.02 });
-    s.rcone([m * 0.092, 0.1, -0.046], [m * 0.092, 0.012, -0.059], 0.0235, 0.0115, { bone: I['foot' + sd], k: 0.014 });
-  });
-  // full thighs meet: a hair-thin cut down the middle keeps them two legs, pressed together, with a crease between
-  s.box([0, 0.69, 0.0], [0.0012, 0.162, 0.22], 0.0006, { bone: I.hips, k: 0.004, op: 1 });
+  const s=new SDF();
+  s.slack=.019;
+  carveAstra(s,I,B,opt.noArms);
   s.post = variant === 'plain' ? null : variant === 'suit' ? frameRelief : (x, y, z, d) => clothRelief(x, y, z, d, variant);      // ('plain': the bare figure, for what is dressed in pieces of its own)
   return s;
 }

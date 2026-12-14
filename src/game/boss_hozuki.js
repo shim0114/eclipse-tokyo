@@ -41,6 +41,8 @@ import { DuelForms } from './duel_forms.js';
 import { HozukiModel, PAL_HOZUKI, POSE_OFF as OFF } from '../char/boss_models.js';
 import { buildLantern, disposeSet } from '../char/boss_gear.js';
 import { FACE } from '../char/face_tex.js';
+import { KnightAura } from '../fx/knight_aura.js';
+import { OniThunder } from '../fx/oni_thunder.js';
 import { BladeTrail } from '../fx/vfx.js';
 
 const _a = V(), _b = V(), _c = V();
@@ -64,6 +66,12 @@ export class HozukiBoss extends GirlBoss {
   constructor(G, x, z) {
     super(G, x, z, new HozukiModel(G.scene, { faceRes: 512 }), 'ホオズキ');
     this.forms = new DuelForms(this, 'oni');
+    this.aura = new KnightAura(this);
+    this.aura.u.uKColor.value.set(1.68,.15,.047);
+    this.aura.u.uKGold.value.set(1.94,1.08,.278);
+    this.aura.hz=.54;
+    this.thunder=new OniThunder(this);
+    this.lastBeat=-1;this.stepWeight=0;this.stepPhase=0;this.spinStep=0;this.spinGain=0;
     this.name = '近衛鬼姫 ホオズキ'; this.en = 'IMPERIAL ONI PRINCESS — HOZUKI';
     this.hp = this.maxHp = 11500 * G.diff.hp; this.poise = this.maxPoise = 300; this.poiseMul = 0.35;
     this.radius = 0.58; this.glow = COL; this.speed = 2.1; this.fx.col = [2.8, 1.1, 0.35];
@@ -86,6 +94,7 @@ export class HozukiBoss extends GirlBoss {
   sync(dt) {
     super.sync(dt);
     this.m.clubWorld(this.cb, this.ct);
+    this.aura.update(dt);this.thunder.update(dt);
     const u = this.trail.u.uAlpha;
     u.value += ((this.swing ? 1 : 0) - u.value) * Math.min(1, dt * 12);
     if (dt > 0) this.trail.push(this.cb, this.ct, this.G.time);
@@ -97,7 +106,10 @@ export class HozukiBoss extends GirlBoss {
   beat(v = 1) {
     const i = this.drumI = (this.drumI + 1) % 5;
     this.m.drums.hit(i, v); this.G.audio.sfx('hitHeavy', 0.3 + 0.25 * v, 0.4 + i * 0.035);
-    { const G = this.G, a = this.yaw + Math.PI + (i - 2) * 0.5; _a.set(this.pos.x + Math.sin(a) * 0.6, this.pos.y + 1.75 + Math.abs(i - 2) * -0.12, this.pos.z + Math.cos(a) * 0.6);
+    this.lastBeat=this.clock;
+    { const G = this.G, a=(i-2)*.62;
+      _a.set(.66*Math.sin(a),.66*Math.cos(a),.08);
+      this.m.drums.mesh.localToWorld(_a);
       G.vfx.flare(_a, 0.9 + 0.7 * v, [3, 2.2, 0.9], 0.1); G.vfx.sparks(_a, UP, Math.round(3 + 4 * v), { speed: 6, spread: 0.9, color: [3, 2.4, 1.0], size: 0.05, life: 0.3, grav: 4 }); }
   }
   dropTl() { if (this.tl) { this.untele(this.tl); this.tl = null; } }
@@ -140,12 +152,13 @@ export class HozukiBoss extends GirlBoss {
     this.bark('broken', 'ぐっ……！ やるやないか、姫様……！', 2.6, { force: !G.hud.sayCur, cd: 8 });
   }
   clearAttack() {
-    super.clearAttack(); this.tl = null; this.swing = 0; this.str = null; this.rift.length = 0;
+    super.clearAttack(); this.thunder.clear(); this.tl = null; this.swing = 0; this.str = null; this.rift.length = 0;
     for (const l of this.lanterns) { l.L.mesh.visible = false; this.lanPool.push(l.L); }
     this.lanterns.length = 0;
   }
   // club head on the ground: dust, sparks, a thump
   slamFx(x, z, k = 1) {
+    this.thunder.strike(x,z,k);
     const G = this.G, gy = G.stage.groundY;
     _a.set(x, gy + 0.06, z);
     G.vfx.ring(_a, 0.4, 3.6 * k, HOT, 0.4); G.vfx.burst(_a, Math.round(36 * k), { speed: 10 * k, color: [2.6, 1.0, 0.5] }); G.vfx.burst(_a, 16, { speed: 5, color: [1.2, 1.0, 0.9], life: 0.8 });
@@ -276,6 +289,7 @@ export class HozukiBoss extends GirlBoss {
         if (this.dn < 5 && this.dT <= 0) {
           this.dn++; this.dT = this.dn === 3 ? 0.55 : this.dn === 5 ? 0.9 : 1.0;   // the third and fourth come close together
           this.beat(1.6); for (let i = 0; i < 5; i++) m.drums.hit(i, 0.7);
+          this.thunder.strike(this.pos.x,this.pos.z,.81);
           this.shock(this.pos.x, this.pos.z, 1.3, 12, RING_V, 62);
           _a.set(this.pos.x, gy + 1.3, this.pos.z); G.vfx.burst(_a, 16, { speed: 7, color: [2.8, 0.9, 0.4], grav: 0, life: 0.5 }); G.cam.shake(0.3);
         }
@@ -395,7 +409,7 @@ export class HozukiBoss extends GirlBoss {
         this.heatT = 1;
         if (this.tl) this.tl.w = Math.min(1, this.t / this.stT);
         if (!this.hitDone && this.t >= this.stT) {
-          this.hitDone = 1; this.dropTl(); this.beat(1.4);
+          this.hitDone = 1; this.dropTl(); this.beat(1.4);this.thunder.strike(this.pos.x,this.pos.z,1.38);
           _a.set(this.pos.x, gy + 0.06, this.pos.z);
           G.vfx.ring(_a, 0.4, this.stR * 1.15, HOT, 0.35); G.vfx.burst(_a, 30, { speed: 9, color: [2.6, 1.0, 0.5] });
           G.audio.sfx('stomp', 1, 0.8); G.cam.shake(0.5);
@@ -418,7 +432,7 @@ export class HozukiBoss extends GirlBoss {
         this.heatT = 1;
         if (this.t < 0.5) this.turnTo(dirP, 7, dt);
         if (!this.roared && this.t >= 0.56) {
-          this.roared = true; this.h.setExpression(FACE.shout);
+          this.roared = true; this.thunder.strike(this.pos.x,this.pos.z,1.31); this.h.setExpression(FACE.shout);
           this.form(this.phase, this.phase >= 2 ? '鬼神' : '鬼火');      // the roar is her change (a14)
           _a.set(this.pos.x, gy + 0.08, this.pos.z);
           G.vfx.ring(_a, 0.5, 9, HOT, 0.8); G.vfx.ring(_a, 0.3, 5, [3, 2.2, 1.4], 0.5); G.vfx.burst(_b.set(this.pos.x, gy + 1.2, this.pos.z), 60, { speed: 10, color: [2.8, 0.9, 0.4], grav: 0, life: 0.9 });
@@ -436,10 +450,82 @@ export class HozukiBoss extends GirlBoss {
     // the club glows red-hot through every blow that cannot be blocked (and smoulders once she is roused)
     this.heat += (this.heatT - this.heat) * Math.min(1, dt * 6); m.setHeat(this.heat);
     const A = this.anim.add; A.fill(0);
+    this.footwork(A,dt,d);
+    // Lift the back heel after take-off, then absorb the landing through
+    // the hips and let the shoulder follow instead of ending on the floor.
+    if(this.state==='leapAir'){
+      const k=Math.min(1,this.t/this.airDur), rise=Math.sin(k*Math.PI)**2;
+      A[OFF.rf+1]+=.134*rise; A[OFF.rf+2]-=.078*rise; A[OFF.rfr]+=24*rise;
+      A[OFF.lf+1]+=.05*rise; A[OFF.hipR+1]-=11*rise;
+      A[OFF.chest+1]+=15*rise; A[OFF.head+1]-=4*rise;
+    }
+    const land=this.state==='leapLand'||this.state==='rushEnd';
+    if(land && this.t<.48){
+      const f=Math.min(1,this.t/.48),v=Math.sin(Math.PI*f)*Math.exp(-4.2*f);
+      A[OFF.hip+1]-=v*.189; A[OFF.spine]+=v*14; A[OFF.head]-=v*9;
+      if(dt>0&&this.t<.105&&this.t+dt>=.105){
+        _a.set(this.pos.x,this.pos.y+.06,this.pos.z);
+        G.vfx.ring(_a,.16,1.32,[1.56,.47,.11],.34);
+      }
+    }
     if (this.jolt > 0) { this.jolt = Math.max(0, this.jolt - dt * 7); A[OFF.chest] -= this.jolt * 3.5; A[OFF.head] += this.jolt * 3; }
     this.sync(dt);
     this.tickCue(dt);
     if (this.alive && this.state !== 'wait') G.hud.setBoss(this.hp / this.maxHp, this.broken > 0 ? this.broken / BROKEN_T : this.poise / this.maxPoise);
+  }
+  // While the club extends through its arc, weight transfers across the toes.
+  // All offsets are in model space. The hit clock and root remain authoritative.
+  footwork(A,dt,d){
+    const s=this.state,t=this.t, {sin,cos,PI}=Math;
+    const step=s==='sweepWind'&&d>2.9?1.5:s==='smashWind'&&d>2.5&&t<this.windDur-.3?1.7:0;
+    const spin=s==='spin',run=s==='rush';
+    this.stepWeight+=((step?1:0)-this.stepWeight)*(1-Math.exp(-dt*22));
+    this.stepPhase+=dt*step*PI/.411;
+    // spinRot resets at each hit for the parry window. The feet keep turning
+    // continuously across that boundary, and settle as the arm recovers.
+    if(spin)this.spinStep+=dt*(this.spinW||9.5);
+    else if(this.spinGain<.01)this.spinStep=0;
+    this.spinGain+=((spin?1:0)-this.spinGain)*(1-Math.exp(-dt*21));
+    const pivot=spin||this.spinGain>Math.max(.01,this.stepWeight);
+    const ph=pivot?this.spinStep:run?t*21:this.stepPhase;
+    const w=pivot?this.spinGain:run?Math.min(1,t*10):this.stepWeight;
+    if(w>.001){
+      for(const side of [-1,1]){
+        const foot=side>0?OFF.lf:OFF.rf,rot=side>0?OFF.lfr:OFF.rfr;
+        const lift=Math.max(0,sin(ph)*side);
+        A[foot+1]+=(pivot?.124:run?.118:.085)*lift*w;
+        A[foot+2]-=(pivot?.128:run?.171:.176)*cos(ph)*side*w;
+        A[rot]+=lift*(pivot?25:16)*w;
+        if(pivot)A[rot+1]+=16*cos(ph)*side*w;
+      }
+      A[OFF.hip]+=.046*sin(ph)*w;
+      A[OFF.hip+1]-=(.024+.024*cos(2*ph))*w;
+      A[OFF.hipR+1]+=cos(ph)*w*(pivot?19:8);
+      A[OFF.chest+1]-=cos(ph-.38)*w*(pivot?12:6);
+      A[OFF.head+2]+=sin(ph)*w*4;
+    }
+    if(s.endsWith('Wind')){
+      const u=Math.min(1,t/this.windDur),k=sin(PI*u)**2,coil=s==='sweepWind'?-1:1;
+      A[OFF.hip+1]-=.069*k;A[OFF.spine]+=9*k;A[OFF.head]-=6*k;
+      A[OFF.hipR+1]+=8*coil*k;A[OFF.chest+1]-=15*coil*k;
+    }
+    if(pivot){
+      A[OFF.spine]+=w*(7+5*sin(ph));
+      A[OFF.chest+2]-=w*11*sin(ph-.68);
+      A[OFF.rh+1]+=.128*w*sin(ph-.68);
+      A[OFF.head+1]+=w*14;
+    }
+    const hit=s==='smash'||s==='rift'?SMASH_HIT:s==='pound'?this.pHit:s==='stomp'?this.stT:s==='sweep'?SWEEP_HIT:s==='drums'?t+this.lastBeat-this.clock:s==='phase'?.56:null;
+    if(hit!==null && t>=hit){
+      const f=t-hit,k=sin(f*16)*Math.exp(-7*f),e=sin(f*12)*Math.exp(-6*f);
+      A[OFF.hip+1]-=.123*k;A[OFF.spine]+=14*k;
+      A[OFF.chest]+=9*e;A[OFF.head]-=13*e;
+      A[OFF.clavL+2]+=12*k;A[OFF.clavR+2]-=12*k;
+      if(s==='drums'){
+        A[OFF.chest+1]+=(this.dn%2?1:-1)*21*e;
+        A[OFF.lh+1]+=.13*e;
+      }
+    }
   }
   onLanded() { this.bark('land', (this.said.land || 0) % 2 ? 'まだ立てるか？ 立てるんやったら、来い！' : 'どないした姫様、足が止まっとるで！', 2.6, { cd: 12 }); }
   choose(d) {
@@ -495,7 +581,7 @@ export class HozukiBoss extends GirlBoss {
       const q = this.rift[i];
       q.tl.w = Math.min(1, (this.clock - q.t0) / (q.at - q.t0));
       if (this.clock >= q.at) {
-        this.untele(q.tl); this.rift.splice(i, 1);
+        this.untele(q.tl); this.rift.splice(i, 1); this.thunder.strike(q.x,q.z,.91);
         _a.set(q.x, gy + 0.06, q.z);
         G.vfx.burst(_a, 22, { speed: 9, color: [2.6, 1.0, 0.5] }); G.vfx.flare(_b.set(q.x, gy + 0.6, q.z), 2.6, [3, 1.2, 0.5], 0.14); G.vfx.ring(_a, 0.3, 1.8, HOT, 0.3);
         G.vfx.beam(_a, _b.set(q.x, gy + 3.2, q.z), 0.5, [3, 0.9, 0.35], 0.9);
@@ -743,6 +829,7 @@ export class HozukiBoss extends GirlBoss {
     this.clearAttack();
     for (const L of this.allLan) { this.G.scene.remove(L.mesh); disposeSet(L.set); }
     this.G.scene.remove(this.trail.mesh); const i = this.G.vfx.trails.indexOf(this.trail); if (i >= 0) this.G.vfx.trails.splice(i, 1);
+    this.aura.dispose();this.thunder.dispose();
     super.dispose();
   }
 }

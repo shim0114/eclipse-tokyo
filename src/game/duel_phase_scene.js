@@ -1,13 +1,28 @@
+import {formShot,carryOrnaments} from './form_motion.js';
 // A knight's change of form is a scene, as Mikage's are: the fight holds, the camera goes to her, she gathers herself,
 // the change breaks out of her in her own light (her new form revealed at the peak of it), she says what is coming,
 // and over カグヤ's shoulder イナバ says what it means for the player — then the fight resumes, her warning still up.
 // Nothing in it can hurt the player: the knight is held out of reach for its whole length (the dragon in its recovery)
 // and every warning on the floor is cleared first. Mikage's duel keeps her own change (no scene here).
+import { playPhaseMotion } from './duel_metamorphosis.js';
 import { FACE } from '../char/face_tex.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const KIND = { tsubaki: 'scarlet', shizuru: 'water', nagi: 'power', astraya: 'astral' };
 export const hasPhaseScene = (id) => !!KIND[id];
+// One continuous arc. The camera clears the lower plates before they
+// separate, then follows the point up to the new guard. Reserve 11% top
+// and bottom for the letterbox, including the full length of the blade.
+function waterReleaseShot(b,gy,t,ease) {
+  const open=ease((t-.39)/.757), rise=ease((t-1.234)/.573);
+  const a=b.yaw+.48-.60*ease(t/1.97)-.19*ease((t-1.85)/2.32);
+  const d=2.16+1.58*open+.42*rise;
+  return {
+    pos:[b.pos.x+Math.sin(a)*d,gy+1.43-.625*open-.14*rise,b.pos.z+Math.cos(a)*d],
+    tgt:[b.pos.x,gy+1.336-.424*open+.305*rise,b.pos.z],
+    fov:34+3.8*open+7.6*rise, roll:0,
+  };
+}
 // col: her light (HDR); pale: the rings and the flash, never red (red on the floor means a warning) and never pure white.
 // say: a second line of hers after the change; warn: what イナバ tells the player. Shizuru grows faster with each form and
 // Nagi's blows heavier (duel_blade.js movementRate, duel_power.js weight, duel_dragon.js damage) — and both say so
@@ -19,7 +34,7 @@ const STYLE = {
     say: [null, null],
     warn: ['結晶の鎧……！ 連撃が長くなります！', '聖紅の剣——空からも降ってきます！'] },
   water: { col: [.5, 2.2, 2.05], pale: [1.55, 2.3, 2.35],
-    say: ['——ここからは、流れの速さで参ります。', '……もっと速く。追いつけますか。'],
+    say: [null, '本物を見切れますか？'],
     warn: [null, '分身も斬ってきます！'] },
   power: { col: [1.9, .3, 2.4], pale: [2.1, 1.45, 2.55],
     say: ['ここからの一太刀は、重いぞ。受けきれると思うな。', 'この爪は、鎧ごと砕く。……覚悟しろ。'],
@@ -33,8 +48,10 @@ export function* duelPhaseScene(b, phase) {
   const G = b.G, p = G.player, hud = G.hud, cam = G.cam, st = G.stage, pu = G.post.u, d = b.duel;
   const kind = KIND[d.id], S = STYLE[kind], dragon = d.id === 'nagi' && phase === 2;
   if (!S) return;
-  G.cinematic = true; p.control = false; p.invuln = 99; hud.bars(true); hud.clearSay(); G.projectiles.length = 0;
-  b.hazards?.clear(); b.art?.spectacle?.clear?.(); p.vel.set(0, 0, 0);   // (her crystals too: they would stand between her and the camera) p.setState('idle'); p.anim.play('ready', { blend: .2 });
+  const shedding=kind==='water'&&phase===1;
+  G.cinematic = true; p.control = false; p.invuln = 99; hud.bars(true,shedding); hud.clearSay(); G.projectiles.length = 0;
+  b.hazards?.clear(); b.art?.spectacle?.clear?.(); p.vel.set(0, 0, 0);   // (her crystals too: they would stand between her and the camera)
+  p.setState('idle'); p.anim.play('ready', { blend: .2 });
   const gy = st.groundY || 0;
   // every camera of the scene stays inside the arena (beyond it are the walls and the great landmarks)
   const inArena = (q, m = 3.0) => { const dx = q.pos[0] - st.cx, dz = q.pos[2] - st.cz, r = Math.hypot(dx, dz), lim = st.arena - m;
@@ -65,45 +82,80 @@ export function* duelPhaseScene(b, phase) {
   }
   if (!dragon) {
     b.state = 'phase'; b.vel.set(0, 0, 0); b.yaw = b.dirP(); b.cancelBlow?.();
-    b.anim.play(b.art?.windClip || 'charge', { blend: .2, force: true, speed: .55 }); b.h.setExpression(FACE.battle);
   }
+  playPhaseMotion(b,kind,phase); b.h.setExpression(FACE.battle);
   p.face(p.dirTo(b.pos), true);
-  G.audio.duck(.2); G.audio.sfx('ultStart', .75, phase === 2 ? .78 : .95); pu.uImpact.value = 1; G.impactT = .06; cam.shake(.35);
+  G.audio.duck(.2);
+  if(shedding) {
+    G.audio.sfx('guardUp',.53,.73);
+    pu.uImpact.value=.36; G.impactT=.04;
+  } else {
+    G.audio.sfx('ultStart', .75, phase === 2 ? .78 : .95); pu.uImpact.value = 1; G.impactT = .06; cam.shake(.35);
+  }
   const dir = Math.atan2(b.pos.x - p.pos.x, b.pos.z - p.pos.z), bx = b.pos.x, bz = b.pos.z;
-  // one: low beside the player, pushing in on her and turning a little round her
-  // (the dragon from above its shoulder line, the lit floor and walls behind it: a black body against the night sky is lost)
-  const D0 = dragon ? 14 : 4.4, D1 = dragon ? 10.5 : 2.7, H = dragon ? 3.4 : 1.25;
-  cam.play((t) => {
-    const k = Math.min(1, t / 2.2), e = k * k * (3 - 2 * k), a = dir + Math.PI + (.62 - e * .4), dd = D0 + (D1 - D0) * e;
-    return inArena({ pos: [bx + Math.sin(a) * dd, gy + (dragon ? 2.2 + e * 1.4 : .72 + e * .38), bz + Math.cos(a) * dd], tgt: [bx, gy + H, bz], fov: dragon ? 52 : 36, roll: .045 * Math.sin(t * .9) });
+  // Follow the changing silhouette. Start close enough to see the breath,
+  // then open out ahead of the crown, wings or the dragon's shoulders.
+  const ease = x => { x = Math.max(0,Math.min(1,x)); return x*x*(3-2*x); };
+  const recital = kind==='astral' || kind==='scarlet';
+  const release=kind==='astral' ? carryOrnaments(b) : null;
+  cam.play(t => {
+    if(shedding)return inArena(waterReleaseShot(b,gy,t,ease),1.07);
+    if(recital)return inArena(formShot(b,gy,kind==='astral',phase===2),1.03);
+    const turn = ease(t/2.85), open = dragon ? ease((t-.27)/1.19) : ease((t-.65)/.86);
+    const a = dir+Math.PI+(kind==='water' ? -1 : 1)*(.55-.79*turn);
+    const dd = dragon ? 3.6+10.15*open : 3.4-.41*ease(t/.84)+1.24*open-.31*turn;
+    const y = dragon ? 1.14+2.23*open : 1.28-.51*open+.16*turn;
+    const aim = dragon ? 1.18+2.84*open : 1.30-.24*open;
+    return inArena({pos:[b.pos.x+Math.sin(a)*dd,gy+y,b.pos.z+Math.cos(a)*dd],
+      tgt:[b.pos.x,gy+aim,b.pos.z],fov:dragon?40+14*open:39,roll:.028*Math.sin(turn*Math.PI*2)},dragon?1.8:2.2);
   });
-  hud.say(d.name, d.phaseLines[phase - 1], 2.3);
+  const line=d.phaseLines[phase - 1];
+  const say2 = S.say[phase - 1], warn = S.warn[phase - 1];
+  if (!shedding && line!==say2) hud.say(d.name, line, 2.3);
   // gathering: her light rises off her faster and faster
   const c = V(bx, gy + 1.1, bz);
-  let t = 0;
-  while (t < (dragon ? .5 : 1.15)) {
-    const dt = yield null; t += dt; hold();
-    if (!dragon && Math.random() < dt * (14 + t * 40)) G.vfx.motes(V(bx, gy + .2 + Math.random() * 1.6, bz), .9 - t * .4, 1, S.col);
-    if (!dragon && Math.random() < dt * 6) G.vfx.ring(V(bx, gy + .05, bz), 2.6 - t, .3, S.pale, .35);
+  let t = 0, weaving = false, hit = false;
+  while (t < (dragon ? 1.85 : 2.5)) {
+    const prev=t, dt = yield null; t += dt; hold();
+    if (!dragon && !weaving && t >= .78) {
+      b.forms?.transitionTo(phase); weaving=true;
+      if(shedding)G.audio.sfx('guardUp',.69,1.21);
+    }
+    if(shedding) {
+      // Let the metal and its wake read against the dark panes. No
+      // full-screen flash, hitstop, shake or combat warning on the floor.
+      if(prev<1.13 && t>=1.13) G.audio.sfx('break',.44,1.08);
+      if(prev<1.63 && t>=1.63) G.audio.sfx('swing',.35,.81);
+      if(prev<1.78 && t>=1.78) hud.say(d.name,line,2.3);
+      if(prev<2.08 && t>=2.08) G.audio.sfx('charged',.33,1.03);
+    } else if (!hit && t >= (dragon ? .52 : 1.28)) {
+      hit = true;
+      pu.uFlash.value.set(S.pale[0]/2.6,S.pale[1]/2.6,S.pale[2]/2.6,dragon?.35:.18);
+      pu.uImpact.value = .6; G.impactT = .07; pu.uCA.value = .012; cam.shake(dragon?.52:.23);
+      G.audio.sfx('bigExplode',.58,phase===2?.62:.78); G.audio.sfx('break',.5,1.1);
+      if (!dragon) {
+        G.vfx.burst(c,42,{speed:6,color:S.col,grav:1,life:.82});
+        G.vfx.ring(V(bx,gy+.06,bz),.4,5.2,S.pale,.86);
+        G.vfx.ring(V(bx,gy+.08,bz),.2,3.5,S.col,.64);
+      }
+    }
+    if (!dragon) {
+      const q = recital ? b.anim.time : t;
+      const gaze = kind==='astral'?1.157:kind==='scarlet'?.868:1.04;
+      const face = q<.39||q>gaze ? FACE.battle : q<.51||q>gaze-.08 ? FACE.battleHalf : FACE.closed;
+      if(recital && q>gaze)b.h.blinkT=Math.max(.59,b.h.blinkT);
+      if (face!==b.h.expr) b.h.setExpression(face);
+    }
+    if (!shedding && Math.random()<dt*24) G.vfx.motes(V(b.pos.x,gy+.3+Math.random()*(dragon?4:1.8),b.pos.z),dragon?3:1.2,1,S.col);
   }
-  // the change: a flash in her colour, a pillar of light, rings over the floor, the new form revealed at the peak
-  if (!dragon) b.forms?.transitionTo(phase);
-  pu.uFlash.value.set(S.pale[0] / 2.6, S.pale[1] / 2.6, S.pale[2] / 2.6, .55); pu.uImpact.value = 1; G.impactT = .12; pu.uCA.value = .05; cam.shake(dragon ? .7 : .95);
-  G.audio.sfx('bigExplode', .7, phase === 2 ? .62 : .78); G.audio.sfx('break', .55, 1.1);
-  if (!dragon) {
-    G.vfx.burst(c, 90, { speed: 12, color: S.col, grav: 0, life: 1.0 }); G.vfx.flare(c, 5, S.pale, .32);
-    G.vfx.ring(V(bx, gy + .06, bz), .4, 7.5, S.pale, .8); G.vfx.ring(V(bx, gy + .08, bz), .2, 4.2, S.col, .6);
-    b.h.setExpression(FACE.shout); b.anim.play(b.art?.readyClip || 'ready', { blend: .12, force: true });
-  }
-  t = 0;
-  while (t < 1.35) {
-    const dt = yield null; t += dt; hold(); const k = 1 - t / 1.35;
-    if (!dragon) G.vfx.beam(V(bx, gy, bz), V(bx, gy + 34, bz), .5 + 1.9 * k * k, S.col, .85 * k);
-    if (Math.random() < dt * 30) G.vfx.motes(V(bx, gy + .3 + Math.random() * (dragon ? 4 : 1.8), bz), dragon ? 3 : 1.2, 1, S.col);
-  }
+  release?.();
+  if (!dragon) b.anim.play(b.art?.readyClip||'ready',{blend:.32});
   // two: close on her as she says what is coming (the dragon from below, its head over the camera)
-  const say2 = S.say[phase - 1], warn = S.warn[phase - 1];
-  if (!dragon) {
+  if(shedding) {
+    // Keep the release shot running. The line is already being spoken.
+    b.h.setExpression(FACE.battle);
+    yield* over(line);
+  } else if (!dragon) {
     b.h.setExpression(FACE.battle);
     const sx = Math.cos(dir), sz = -Math.sin(dir);
     cam.play((tt) => { const k = Math.min(1, tt / 2.4); return inArena({ pos: [bx - Math.sin(dir) * (2.15 - k * .25) + sx * .65, gy + 1.42, bz - Math.cos(dir) * (2.15 - k * .25) + sz * .65], tgt: [bx, gy + 1.36, bz], fov: 34, roll: -.04 }); });
@@ -112,11 +164,11 @@ export function* duelPhaseScene(b, phase) {
     cam.play((tt) => {
       const k = Math.min(1, tt / 2.6), a = dir + Math.PI - .5, dd = 7.8 - k * .8;
       if (b.dragon?.getMouthWorld) b.dragon.getMouthWorld(m); else m.set(bx, gy + 3.4, bz);
-      return inArena({ pos: [bx + Math.sin(a) * dd, gy + 2.5 + k * .15, bz + Math.cos(a) * dd], tgt: [m.x, m.y - .55, m.z], fov: 44, roll: .03 });
+      return inArena({ pos: [b.pos.x + Math.sin(a) * dd, gy + 3.21 + k * .4, b.pos.z + Math.cos(a) * dd], tgt: [m.x, m.y - .07, m.z], fov: 44, roll: .03 });
     });
   }
-  if (say2) { hud.say(d.name, say2, 2.3); yield* shown(say2); yield* over(say2); }
-  else yield* wait(.55);
+  if (!shedding && say2) { hud.say(d.name, say2, 2.3); yield* shown(say2); yield* over(say2); }
+  else if (!shedding) yield* wait(.55);
   // three: over カグヤ's shoulder, her opponent beyond her — イナバ says what the change means, where it has not been said
   if (warn) hud.say('イナバ', warn, Math.min(3.6, 1.6 + warn.length * .09));
   {

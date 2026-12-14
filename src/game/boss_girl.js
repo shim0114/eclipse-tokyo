@@ -17,7 +17,7 @@ export class GirlBoss extends Enemy {
   // model: HibanaModel | HozukiModel (see char/boss_models.js). short: the name her lines are spoken under.
   // forms (a14): the later forms she wears in her second and last phase (duel_forms.js) — set by the keeper herself after
   // super(), shown from the moment of her change (form(n)), put out when she is beaten.
-  form(n, name) { if (this.forms) this.forms.setPhase(n); if (name) this.G.hud.toast((n >= 2 ? '最終形態 · ' : '第二形態 · ') + name); }
+  form(n, name) { if (this.forms) this.forms.transitionTo(n); if (name) this.G.hud.toast((n >= 2 ? '最終形態 · ' : '第二形態 · ') + name); }
   constructor(G, x, z, model, short) {
     super(G, 'rival', x, z);   // 'rival': the heroine keeps her eyes on an anime-model opponent during cinematics
     this.isBoss = true; this.short = short;
@@ -98,7 +98,9 @@ export class GirlBoss extends Enemy {
     // the head turns to the opponent as far as a neck allows (look: 0..1)
     const want = this.look > 0 ? clamp(angDiff(this.yaw, this.dirP()) * 57.3, -58, 58) : 0;
     A.lookYaw += (want - A.lookYaw) * Math.min(1, dt * 7); A.lookW += (this.look - A.lookW) * Math.min(1, dt * 5);
+    A.footing=this.G.state==='play' && !this.G.cinematic && this.alive && this.state!=='wait';
     this.m.pose(dt); this.h.update(dt, this.pos.y); this.h.updateGhosts(dt);
+    this.G.vfx.cuts?.footfall?.(this,dt,'flame');
     if (this.forms) this.forms.update(dt);
     if (this.flash > 0) { this.flash = Math.max(0, this.flash - dt * 6); this.h.setFlash(1, 1, 1, this.flash * 0.7); }
   }

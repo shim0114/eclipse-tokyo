@@ -3,6 +3,7 @@
 import { RivalBoss } from './boss_rival.js';
 import { DUELISTS, duelistById, duelTime } from './duel_roster.js';
 import { buildDuelArena } from '../world/duel_arena.js';
+import { GU } from '../char/toon.js';
 import { FACE } from '../char/face_tex.js';
 import { hasEstablish, establishShot, establishSide } from './duel_establish.js';
 import css from './duels.css';
@@ -24,7 +25,10 @@ function readRecords() {
   } catch (_) { return {}; }
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
   const result = {};
-  for (const difficulty of ['easy', 'normal', 'hard']) for (const d of DUELISTS) {
+  // Keep retired records intact when saving another duel. They never
+  // participate in the visible roster, completion count or story progress.
+  const storedOpponents = [...DUELISTS, { id: 'emperor' }];
+  for (const difficulty of ['easy', 'normal', 'hard']) for (const d of storedOpponents) {
     // Revised duels start a fresh leaderboard. Mikage keeps the original rules
     // and results; all earlier stores are retained without modification.
     if (previousRules && !d.legacy) continue;
@@ -46,18 +50,19 @@ export class DuelMode {
   get on() { return this.G.mode === 'duel'; }
   get visible() { return this.screen === 'select' || this.screen === 'result'; }
   get isOpen() { return this.screen === 'select'; }
-  completedCount() { return DUELISTS.filter((d) => d.legacy ? (this.G.meta.d.st.clear || 0) > 0 : Object.keys(this.records).some((key) => key.endsWith(':' + d.id) && this.records[key].wins > 0)).length; }
+  get mikageWins() { return this.G.meta.d.st.mikage ?? this.G.meta.d.st.clear ?? 0; }
+  completedCount() { return DUELISTS.filter((d) => d.legacy ? this.mikageWins > 0 : Object.keys(this.records).some((key) => key.endsWith(':' + d.id) && this.records[key].wins > 0)).length; }
   diff(id = this.id) { return duelistById(id).difficulty || this.G.pendingDiff || this.G.diff.name || 'normal'; }
   record(id = this.id, diff = this.diff(id)) { return this.records[diff + ':' + id] || { wins: 0, attempts: 0, clean: 0, bestTime: null, last: null }; }
   save() { try { localStorage.setItem(STORE, JSON.stringify(this.records)); } catch (_) { /* the match still works without storage */ } }
   applyPending() { const G = this.G; if (this.savedDifficulty) { G.setDiff(this.savedDifficulty); this.savedDifficulty = null; } if (G.pendingDiff) { G.setDiff(G.pendingDiff); G.pendingDiff = null; } }
   makeUI() {
     const select = document.createElement('section'); select.id = 'duel-select'; select.className = 'duel-screen hidden'; select.setAttribute('role', 'dialog'); select.setAttribute('aria-modal', 'true'); select.setAttribute('aria-labelledby', 'duel-heading');
-    select.innerHTML = `<header class="duel-top"><button class="duel-back" data-back aria-label="ロビーへ戻る">← <span>LOBBY</span></button><div><span class="duel-eyebrow">THE DUEL ARCHIVE</span><h1 id="duel-heading">五華一閃</h1></div><span class="duel-fixed">一対一 / 基礎能力</span></header>
-      <aside class="duel-roster"><div class="duel-roster-top"><span>対戦相手を選ぶ</span><button data-records aria-pressed="false">戦績</button></div><div data-list></div><p class="duel-roster-foot">上から順に、強さが上がります。<br>超越者は修羅固定。</p></aside>
+    select.innerHTML = `<header class="duel-top"><button class="duel-back" data-back aria-label="ロビーへ戻る">← <span>LOBBY</span></button><div><span class="duel-eyebrow">DUEL</span><h1 id="duel-heading">一騎討ち</h1></div><span class="duel-fixed"></span></header>
+      <aside class="duel-roster"><div class="duel-roster-top"><span>対戦相手を選ぶ</span><button data-records aria-pressed="false">戦績</button></div><div data-list></div><p class="duel-roster-foot">下の相手ほど手ごわくなります。<br>アストレアの難易度は「修羅」です。</p></aside>
       <div class="duel-character-label" aria-hidden="true"><span data-big-en></span><i data-big-number></i></div>
       <article class="duel-detail"><div class="duel-detail-top"><span data-school></span><span data-age></span></div><div class="duel-name"><small data-title></small><h2 data-name></h2></div><p class="duel-style" data-style></p><p class="duel-description" data-description></p><div class="duel-location"><span>LOCATION</span><strong data-location></strong><small data-location-en></small></div><div class="duel-record-mini"><span>BEST CLEAR <b data-best>—</b></span><span>WIN <b data-wins>0</b></span><span>NO HIT <b data-clean>0</b></span></div><div class="duel-start-row"><button class="duel-start sortie" data-start>この相手に挑む <span>↗</span></button><span class="duel-difficulty" data-difficulty></span></div></article>
-      <section id="duel-records" class="duel-record-sheet hidden" data-record-sheet aria-label="決闘の戦績"><div class="duel-record-heading"><div><span class="duel-eyebrow">YOUR DUEL RECORDS</span><h2>剣の記録</h2></div><button data-record-close aria-label="戦績を閉じる">×</button></div><p data-record-diff></p><div data-record-table></div><p class="duel-record-note">現在の技構成の戦績を難易度別に記録。旧版の記録は端末に保持しています。ミカゲは原作決戦のクリア回数。一時停止中は計測しません。</p></section>`;
+      <section id="duel-records" class="duel-record-sheet hidden" data-record-sheet aria-label="決闘の戦績"><div class="duel-record-heading"><div><span class="duel-eyebrow">YOUR DUEL RECORDS</span><h2>剣の記録</h2></div><button data-record-close aria-label="戦績を閉じる">×</button></div><p data-record-diff></p><div data-record-table></div><p class="duel-record-note">ミカゲの勝利数は物語と一騎討ちの合計です。他の相手の戦績は難易度ごとに記録します。</p></section>`;
     document.body.appendChild(select); this.selectEl = select;
     const veil = document.createElement('div'); veil.className = 'duel-record-veil hidden'; veil.setAttribute('aria-hidden', 'true'); select.insertBefore(veil, select.querySelector('[data-record-sheet]')); this.recordVeil = veil; veil.addEventListener('click', () => this.showRecords(false));
     const list = select.querySelector('[data-list]');
@@ -122,7 +127,7 @@ export class DuelMode {
     table.innerHTML = '<div class="duel-record-row duel-record-columns"><span>剣士</span><span>勝利</span><span>最速</span><span>無傷</span></div>';
     for (const d of DUELISTS) {
       const r = this.record(d.id), row = document.createElement('div'); row.className = 'duel-record-row';
-      row.innerHTML = d.legacy ? `<strong>${d.name} · 原作</strong><span>${this.G.meta.d.st.clear || 0}</span><span>—</span><span>—</span>` : `<strong>${d.name}</strong><span>${r.wins}</span><span>${duelTime(r.bestTime)}</span><span>${r.clean}</span>`; table.appendChild(row);
+      row.innerHTML = d.legacy ? `<strong>${d.name}</strong><span>${this.mikageWins}</span><span>—</span><span>—</span>` : `<strong>${d.name}</strong><span>${r.wins}</span><span>${duelTime(r.bestTime)}</span><span>${r.clean}</span>`; table.appendChild(row);
     }
   }
   // clearWorld needs the old stage while opponents release their telegraphs.
@@ -149,6 +154,7 @@ export class DuelMode {
     for (const id of ['title', 'viewerui', 'splash']) conceal(id);
     this.hideUI(); this.screen = 'select'; this.recordView = false;
     this.select(this.id); conceal('duel-select', false); this.showRecords(view === 'records');
+    this.selectEl.querySelector('.duel-roster-card.selected')?.scrollIntoView?.({block:'nearest',inline:'nearest'});
     G.input.flush();
   }
   select(id) {
@@ -159,7 +165,7 @@ export class DuelMode {
     G.state = 'duel-select'; G.cinematic = true; G.hud.show(false); G.player.control = false; G.player.h.setVisible(false);
     if (G.companion) G.companion.setVisible(false); G.reticle.visible = false;
     const boss = new RivalBoss(G, 0, 0, d); this.boss = boss; this.previewId = d.id; G.enemies.push(boss); boss.place(0, 0, 0.12);
-    boss.h.setExpression(FACE.soft); boss.h.bladeTarget = 0; boss.h.bladeOn = 0;
+    if (boss.h) { boss.h.setExpression(FACE.soft); boss.h.bladeTarget = 0; boss.h.bladeOn = 0; }
     // A calm full figure against her own location. The menu never substitutes a portrait for the model.
     G.cam.play((t) => {
       const narrow = G.camera.aspect < 1.1, yaw = .23 + Math.sin(t * .12) * .045, distance = narrow ? 4.2 : 3.55;
@@ -172,12 +178,15 @@ export class DuelMode {
     const d = duelistById(this.id), e = this.selectEl, r = this.record(), set = (key, v) => { e.querySelector(`[data-${key}]`).textContent = v; };
     e.style.setProperty('--duelist-accent', d.accent);
     e.querySelector('.duel-record-mini').classList.toggle('hidden', !!d.legacy);
-    for (const b of e.querySelectorAll('[data-duelist]')) { const active = b.dataset.duelist === d.id; b.classList.toggle('selected', active); b.setAttribute('aria-pressed', String(active)); b.querySelector('.duel-card-check').textContent = this.record(b.dataset.duelist).wins ? '✓' : ''; }
-    set('big-en', d.en); set('big-number', d.mark); set('school', d.school); set('age', d.ageLabel || `${d.age}歳`); set('title', d.title); set('name', d.name); set('style', d.style); set('description', d.desc); set('location', d.arenaName); set('location-en', d.arenaEn); set('best', duelTime(r.bestTime)); set('wins', r.wins); set('clean', r.clean); set('difficulty', d.legacy ? '原作の決戦' : `難易度 ${DIFF_NAMES[this.diff()] || this.diff()}${d.difficulty ? ' 固定' : ''}`);
-    e.querySelector('[data-start]').innerHTML = d.legacy ? '最初のミカゲに挑む <span>↗</span>' : 'この相手に挑む <span>↗</span>';
+    for (const b of e.querySelectorAll('[data-duelist]')) { const active = b.dataset.duelist === d.id; b.classList.toggle('selected', active); b.setAttribute('aria-pressed', String(active)); b.querySelector('.duel-card-check').textContent = (b.dataset.duelist==='mikage' ? this.mikageWins : this.record(b.dataset.duelist).wins) ? '✓' : ''; }
+    set('big-en', d.en); set('big-number', d.mark); set('school', d.school); set('age', d.ageLabel || `${d.age}歳`); set('title', d.title); set('name', d.name); set('style', d.style); set('description', d.desc); set('location', d.arenaName); set('location-en', d.arenaEn); set('best', duelTime(r.bestTime)); set('wins', r.wins); set('clean', r.clean); set('difficulty', d.legacy ? '物語・第五幕' : `難易度 ${DIFF_NAMES[this.diff()] || this.diff()}${d.difficulty ? ' 固定' : ''}`);
+    e.querySelector('[data-start]').innerHTML = d.legacy ? 'ミカゲに挑む <span>↗</span>' : 'この相手に挑む <span>↗</span>';
   }
-  start(id = this.id, again = false) {
+  start(id = this.id, again = false, rehearsal = false) {
     const G = this.G, p = G.player, d = duelistById(id); this.id = d.id;
+    this.dragonOnly = rehearsal === true && d.id === 'nagi';
+    this.mirrors = rehearsal === 'mirrors' && d.id === 'shizuru';
+    this.practice = this.dragonOnly || this.mirrors;
     if (d.legacy) { this.applyPending(); G.flow.skipToMikage(); return; }
     if (G.mode === 'skirmish') G.skirmish.leave();
     G.flow.leaveEndless();
@@ -192,12 +201,22 @@ export class DuelMode {
     this.screen = 'intro'; this.elapsed = 0; this.hudClock = 0; this.intro = 1.35; this.matchDifficulty = G.diff.name; this.again = again;
     this.baseStats = Object.assign({}, p.stats);
     G.stats = { kills: 0, t0: G.rawTime, hits0: p.stats.hitsTaken, tech0: p.stats.perfect + p.stats.parry };
-    G.hud.maxCombo = 0; G.hud.breakCombo(); G.hud.show(true); G.hud.objective('DUEL ' + d.mark, d.name + ' / ' + d.arenaName, '白い閃きは弾く · 赤い予兆は回避');
-    const boss = new RivalBoss(G,0,4.7,d); this.boss = boss; G.enemies.push(boss); G.flow.boss = boss; boss.place(0,4.7,Math.PI);
+    G.hud.maxCombo = 0; G.hud.breakCombo(); G.hud.show(true); if(this.dragonOnly) G.hud.objective('黒龍戦', 'ナギ / 紫蝕', '降りてくる影を見たら、赤い円の外へ');
+    else if(this.mirrors) G.hud.objective('分身戦', 'シズル / 水鏡', '白い閃きに合わせて弾く');
+    else G.hud.objective('DUEL ' + d.mark, d.name + ' / ' + d.arenaName, '白い閃きは弾く · 赤い予兆は回避');
+    const boss = new RivalBoss(G, 0, 4.7, d); this.boss = boss; G.enemies.push(boss); G.flow.boss = boss; boss.place(0,4.7,Math.PI);
     G.cam.stopCine(); G.cam.snapBehind(0); G.cam.pitch=.25; G.cam.focus=boss.pos.clone(); G.cam.focusW=.8; G.cam.dist=G.cam.distT=5.2; G.cam.target.set(0,1.28,-5.4);
     // (when the duel opens on the place, her first line comes as the camera starts down and her name as it arrives)
-    if (again || G.noEstablish || !hasEstablish(d.arena) || !this.openOnThePlace(d, boss)) { G.hud.boss(boss.name,boss.en); G.hud.setBoss(1,1); G.hud.say(d.name,d.opening,3.5); }
+    if (this.practice) {
+      // Preserve the final phase share of the full duel, represented as one bar.
+      boss.hp=boss.maxHp=Math.ceil(boss.maxHp*d.phaseThresholds[1]);
+      this.intro=.81;
+      if(this.mirrors)G.hud.boss('シズル・水鏡','SHIZURU');
+      else G.hud.boss('黒龍・紫蝕','NAGI');
+      G.hud.setBoss(1,1);
+    } else if (again || G.noEstablish || !hasEstablish(d.arena) || !this.openOnThePlace(d, boss)) { G.hud.boss(boss.name,boss.en); G.hud.setBoss(1,1); G.hud.say(d.name,d.opening,3.5); }
     G.audio.music('boss'); G.input.wantLock = true; G.input.flush();
+    if(this.practice)return; // rehearsal has no effect on duel records
     const key = this.matchDifficulty + ':' + d.id, r = this.record(d.id,this.matchDifficulty);
     this.records[key] = Object.assign({},r,{attempts:r.attempts+1}); this.save();
   }
@@ -220,7 +239,13 @@ export class DuelMode {
       }
       if (this.intro <= 0) {
         if (this.shot) { this.closeOpening(); G.hud.boss(this.boss.name, this.boss.en); G.hud.setBoss(1, 1); }      // (her name and her bar come up as the bars lift)
-        this.screen='fight'; G.cinematic=false; p.control=true; p.invuln=.35; this.boss.begin(); G.hud.toast('開 戦');
+        this.screen='fight'; G.cinematic=false; p.control=true; p.invuln=.35; this.boss.begin();
+        if(this.practice){
+          this.boss.duelPhase(2);
+          if(this.mirrors)this.boss.art.firstMirror=true;
+          return;
+        }
+        G.hud.toast('開 戦');
         // What the player has to know about this opponent before the first exchange, in one line from イナバ (duel_roster.js
         // `brief`): it follows the knight's own opening line. Not on a retry: who fights again has heard it.
         { const d = duelistById(this.id); if (d.brief && !this.again) G.hud.say('イナバ', d.brief, 5.4); }
@@ -251,20 +276,30 @@ export class DuelMode {
     const G = this.G, p = G.player, d = duelistById(this.id), base = this.baseStats;
     const match = {won,time:this.elapsed,parries:Math.max(0,p.stats.parry-base.parry),hits:Math.max(0,p.stats.hitsTaken-base.hitsTaken),perfect:Math.max(0,p.stats.perfect-base.perfect)};
     const key=this.matchDifficulty+':'+this.id, old=this.record(this.id,this.matchDifficulty), best=won&&(!old.bestTime||match.time<old.bestTime);
-    this.records[key]={attempts:old.attempts,wins:old.wins+(won?1:0),clean:old.clean+(won&&match.hits===0?1:0),bestTime:best?match.time:old.bestTime,last:match};this.save();
-    if(won){G.meta.count('duelWin');if(match.hits===0)G.meta.count('duelClean');}
+    if(!this.practice){
+      this.records[key]={attempts:old.attempts,wins:old.wins+(won?1:0),clean:old.clean+(won&&match.hits===0?1:0),bestTime:best?match.time:old.bestTime,last:match};this.save();
+      if(won){G.meta.count('duelWin');if(match.hits===0)G.meta.count('duelClean');}
+    }
     const dragonWin = won && !!this.boss?.dragonActive;
+    const poseDelay = dragonWin ? 2.14 : 0;
     const portraitFovScale = G.cam.cam.aspect < 1 ? 1 + (1 - G.cam.cam.aspect) * .8 : 1;
     const lastCamera = dragonWin ? { pos:G.cam.cam.position.toArray(), tgt:G.cam.target.toArray(), fov:G.cam.cam.fov/portraitFovScale } : null;
     // (lost: she is given the time to sink to her knees before the card comes in)
-    this.screen='ending';this.resultDelay=dragonWin?2.85:won?1.9:1.6;this.winT=won?0:-1;G.state='duel-result';G.cinematic=true;G.input.wantLock=false;G.input.exitLock();G.flow.stopAll();G.worldFreeze=false;G.playerFrozen=false;G.slowT=0;G.timeScale=1;
+    this.screen='ending';this.resultDelay=won?poseDelay+1.9:1.6;this.winDelay=poseDelay;G.state='duel-result';G.cinematic=true;G.input.wantLock=false;G.input.exitLock();G.flow.stopAll();G.worldFreeze=false;G.playerFrozen=false;G.slowT=0;G.timeScale=1;
     p.control=false;p.invuln=99;p.target=null;G.curTarget=null;G.reticle.visible=false;G.hud.boss(null);G.hud.bars(false);G.hud.prompt(false);G.hud.show(false);G.hud.clearSay();G.projectiles.length=0;G.stage.clearTele();
     if ($('cutin')) $('cutin').classList.remove('show'); G.endCutin?.();
     G.post.u.uSpeed.value=0;G.post.u.uImpact.value=0;
-    if(this.boss){this.boss.hazards?.clear();this.boss.art?.onEnd?.(won);this.boss.clearAttack();this.boss.str=null;this.boss.sig=false;this.boss.hittable=false;this.boss.targetable=false;this.boss.vel.set(0,0,0);if(!won){this.boss.state='wait';this.boss.anim.play('stand',{blend:.3,force:true});this.boss.h.setExpression(FACE.neutral);}}
-    if(won){p.setState('idle');p.anim.play('triumph',{blend:.2,force:true});p.h.setExpression(FACE.soft);p.h.bladeTarget=1;}p.vel.set(0,0,0);
+    if(this.boss){this.boss.hazards?.clear();this.boss.art?.onEnd?.(won);this.boss.clearAttack();this.boss.str=null;this.boss.sig=false;this.boss.hittable=false;this.boss.targetable=false;this.boss.vel.set(0,0,0);if(!won){this.boss.state='wait';this.boss.anim?.play('stand',{blend:.3,force:true});this.boss.h?.setExpression(FACE.neutral);}}
+    p.vel.set(0,0,0);
+    if(won) {
+      p.setState('idle'); p.combat=false;
+      p.anim.lookW=0; p.h.gazeTarget=null;
+      p.trail.clear(); p.trail2.clear();
+      p.anim.play(dragonWin?'ready':'victory',{blend:.25,force:true});
+      p.h.setExpression(FACE.soft);
+    }
     const who=won?p:this.boss, pos=who.pos.clone(), yaw=who.yaw, cameraYaw=yaw+.25;
-    const dragonShot=!won&&!!this.boss.dragonActive;
+    const largeShot=!won&&this.boss.dragonActive;
     // The result card stands at the right of a wide screen and at the foot of a tall one. Whoever is in the picture
     // stands clear of it: the camera is trucked to the right (they sit left of centre) or lowered (they sit high).
     const aspect=G.cam.cam.aspect, clearOfCard=(shot)=>{
@@ -275,22 +310,20 @@ export class DuelMode {
       return shot;
     };
     let victoryShot;
-    if(!won&&!dragonShot){
+    if(!won&&!largeShot){
       // Lost to a knight: Kaguya is on her knees and the knight stands over her, blade lowered, looking down at her.
       // The two are set where there is room to film them (under the cut), and seen from behind Kaguya's shoulder.
       const t=this.defeatTableau(p,this.boss), gy=G.stage.groundY||0;
       victoryShot=clearOfCard({pos:[t.px-t.ux*1.9-t.uz*1.25,gy+1.35,t.pz-t.uz*1.9+t.ux*1.25],tgt:[t.px+t.ux*t.D*.55,gy+.85,t.pz+t.uz*t.D*.55],fov:40});
     } else if(!won) victoryShot=clearOfCard({pos:[pos.x+Math.sin(cameraYaw)*12,pos.y+5.5,pos.z+Math.cos(cameraYaw)*12],tgt:[pos.x,pos.y+2.5,pos.z],fov:48});
-    // Won: the blade is flicked clean and goes up onto her shoulder (clips_heroine.js 決め). The camera starts low at her
-    // sword side and comes round to her front as she settles, then keeps a slow drift — she is not left standing in a still.
+    // Keep the hilt and both hands clear of the card as the light recedes.
     const wonShot=(t)=>{
       let k=Math.max(0,Math.min(1,t/2.3));k=k*k*(3-2*k);
-      const a=yaw-.98+.58*k+Math.max(0,t-2.3)*.01,d=2.5+.7*k;
+      const a=yaw-.73+.39*k+.035*Math.sin(Math.max(0,t-2.3)*.36),d=2.81+.39*k;
       return clearOfCard({pos:[pos.x+Math.sin(a)*d,pos.y+.82+.18*k,pos.z+Math.cos(a)*d],tgt:[pos.x,pos.y+1.3-.14*k,pos.z],fov:31+6*k});
     };
-    if(won)victoryShot=wonShot(9);
     G.cam.play((t)=>{
-      if(won&&!lastCamera)return wonShot(t);
+      if(won)victoryShot=wonShot(Math.max(0,t-poseDelay));
       if(!lastCamera)return victoryShot;
       let k=Math.max(0,Math.min(1,(t-1.65)/.95));k=k*k*(3-2*k);
       return {pos:lastCamera.pos.map((v,i)=>v+(victoryShot.pos[i]-v)*k),tgt:lastCamera.tgt.map((v,i)=>v+(victoryShot.tgt[i]-v)*k),fov:lastCamera.fov+(victoryShot.fov-lastCamera.fov)*k};
@@ -298,26 +331,40 @@ export class DuelMode {
     G.audio.music('calm');
     const set=(key,v)=>{this.resultEl.querySelector(`[data-${key}]`).textContent=v;};this.resultEl.style.setProperty('--duelist-accent',d.accent);
     set('outcome-en',won?'DUEL COMPLETE':'TRY AGAIN');set('outcome',won?'勝 負 あ り':'もう一太刀。');set('result-opponent',`${d.name} / ${d.arenaName} / ${DIFF_NAMES[this.matchDifficulty]||this.matchDifficulty}`);set('result-time',duelTime(match.time));set('result-parries',match.parries);set('result-hits',match.hits);set('result-perfect',match.perfect);
-    set('result-message',won?(match.hits===0?'無傷の勝利。見事な剣です。':best?'自己最速を更新しました。':`これで ${this.records[key].wins} 勝。次の一太刀へ。`):d.advice);
+    if(this.dragonOnly){
+      set('result-opponent','黒龍・紫蝕 / '+d.arenaName);
+      set('result-message',won?'黒龍を鎮めた。':'飛び上がったら、着地点を見てから回避。');
+    }else if(this.mirrors){
+      set('result-opponent','シズル・水鏡 / '+d.arenaName);
+      set('result-message',won?'分身戦に勝利。':'次に動く分身の、剣先を見て。');
+    }else set('result-message',won?(match.hits===0?'無傷の勝利。見事な剣です。':best?'自己最速を更新しました。':`これで ${this.records[key].wins} 勝。次の一太刀へ。`):d.advice);
     this.resultEl.querySelector('[data-next]').classList.toggle('hidden',!won);
     G.input.flush();
   }
-  // A duel won: when the blade lands on her shoulder its light goes out over the floor, and she looks up with a wink.
+  // Match the story's victory motion and its 1.1 s blade-off cue. The
+  // dragon falls first, so the same gesture starts as the lens comes back.
   winPose(dt) {
-    if (!(this.winT >= 0)) return;
-    const G = this.G, p = G.player, t0 = this.winT, t = this.winT += dt, at = (s) => t0 < s && t >= s;
-    if (p.anim.done && p.anim.name === 'triumph') p.anim.play('triumphIdle', { blend: .45 });
-    const c = p.h.pal?.glow || [1.7, .95, 3.2], gy = G.stage?.groundY || 0;
-    if (at(.5)) { G.audio.sfx('swing', .5, 1.5); G.vfx.sparks(new THREE.Vector3(p.pos.x, gy + .5, p.pos.z), new THREE.Vector3(0, 1, 0), 10, { speed: 5, color: c }); }
-    if (at(1.22)) {
-      const s = new THREE.Vector3(p.pos.x, gy + 1.45, p.pos.z);
-      G.audio.sfx('glint', .7, 1.1); G.audio.sfx('koto', .5, 1.2);
-      G.vfx.flare(s, 1.5, c, .2); G.vfx.burst(s, 22, { speed: 3.2, color: c, grav: 0, life: .9 });
-      G.vfx.ring(new THREE.Vector3(p.pos.x, gy + .06, p.pos.z), .3, 3.4, c, .7); G.vfx.ring(new THREE.Vector3(p.pos.x, gy + .09, p.pos.z), .2, 2.1, [1.6, 1.6, 1.9], .5);
-      p.h.setExpression(FACE.wink);
+    const {player:p,audio}=this.G;
+    if (this.winDelay>0) {
+      this.winDelay=Math.max(0,this.winDelay-dt);
+      if (!this.winDelay) p.anim.play('victory',{blend:.25,force:true});
     }
-    if (at(2.3)) p.h.setExpression(FACE.smile);
-    if (t > 2.6 && Math.floor(t0 * .7) !== Math.floor(t * .7)) G.vfx.motes?.(new THREE.Vector3(p.pos.x, gy + 1.0, p.pos.z), 1.6, 5, c);
+    if (p.anim.name==='victory') {
+      if (p.anim.time>=1.1 && p.h.bladeTarget) {
+        p.h.bladeTarget=0;
+        p.h.setExpression(FACE.smile);
+      }
+      if (p.anim.done) p.anim.play('stand',{blend:.32});
+    }
+    // Result mode runs the skeleton directly, bypassing Player.update.
+    // Release the blade's light and hum along with its visible mesh.
+    if (p.anim.name==='victory'||this.winDelay>0) {
+      const k=p.h.bladeOn>.001?p.h.bladeOn:0;
+      p.h.bladeWorld(p.bladeBase,p.bladeTip);
+      GU.uBladePos.value.copy(p.bladeBase).lerp(p.bladeTip,.5);
+      GU.uBladeInt.value=k;
+      audio.setHum(.32*k);
+    }
   }
   // The picture of a lost duel: she kneels where she fell — drawn in from the rim of the arena if she fell there — and
   // the knight stands a little over two metres in front of her, facing her, her blade lowered and her eyes on her.
@@ -334,7 +381,7 @@ export class DuelMode {
     b.h.bladeTarget=1; b.h.gazeTarget=new THREE.Vector3(px,gy+.95,pz);
     return {px,pz,ux,uz,D};
   }
-  retry() { this.start(this.id, true); }
+  retry() { this.start(this.id, true, this.mirrors?'mirrors':this.dragonOnly); }
   back() {
     if (this.screen === 'select') { if(this.recordView)this.showRecords(false);else this.leave();return true; }
     if (this.screen === 'result' || this.screen === 'ending') { this.open();return true; }

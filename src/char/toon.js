@@ -1,6 +1,8 @@
+import { impacts,strikeGLSL } from '../fx/impact_light.js';
 // Toon rendering: shared uniforms, vertex/fragment chunks, material factories.
 
 export const GU = {
+  ...impacts,
   uLightDir: { value: new THREE.Vector3(0.45, 0.75, 0.5).normalize() },
   uLightCol: { value: new THREE.Color(1.0, 0.99, 1.03) },
   uShadeCol: { value: new THREE.Color(0.6, 0.57, 0.8) },
@@ -68,8 +70,9 @@ float vnoise3(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);
 float fbm(vec2 p){ float a=0.5, s=0.0; for(int i=0;i<4;i++){ s+=a*vnoise(p); p=p*2.03+7.1; a*=0.5; } return s; }
 `;
 
-// Vertex shader for toon meshes. Defines: OUTLINE, SHADOWPASS, (USE_SKINNING auto)
-export const TOON_VERT = /* glsl */`
+// Vertex shader for toon meshes. Optional local deformation is shared by the fill, ink and projected shadow.
+// Keep vBind anchored to the rest surface so the painted details travel with the moving locks.
+function toonVertex(deform = '') { return /* glsl */`
 #include <common>
 #include <skinning_pars_vertex>
 uniform float uOutlineW, uOutlineK;
@@ -84,6 +87,7 @@ varying vec3 vN;
 varying vec3 vW;
 varying vec4 vData;
 varying float vH;
+${deform}
 void main(){
   vBind = position;
   vData = aData;
@@ -92,6 +96,7 @@ void main(){
   #include <skinnormal_vertex>
   #include <begin_vertex>
   #include <skinning_vertex>
+  ${deform ? 'deform(transformed, objectNormal);' : ''}
   vec4 wp = modelMatrix * vec4(transformed, 1.0);
   vec3 wn = normalize(mat3(modelMatrix) * objectNormal);
   vH = wp.y - uGroundY;
@@ -114,7 +119,8 @@ void main(){
   #endif
   gl_Position = projectionMatrix * viewMatrix * wp;
 }
-`;
+`; }
+export const TOON_VERT = toonVertex();
 
 export const TOON_FRAG_HEAD = /* glsl */`
 precision highp float;
@@ -123,6 +129,7 @@ uniform float uTime, uFogDensity, uBladeInt, uShadowAlpha;
 uniform vec4 uFlash;
 uniform float uDissolve;
 uniform float uGhost;
+${strikeGLSL}
 ${ENV_GLSL}
 varying vec3 vBind;
 varying vec3 vN;
@@ -239,7 +246,19 @@ vec3 toonShadeCel(Surf s, vec3 N, vec3 V){
   vec3 col = mix(mix(s.base * shadeMul, gShadeCol * mix(vec3(1.0), shadeMul, 0.3), gShadeK), s.base * uLightCol, lit);
   // warm scatter band on skin terminator
   float band = lit * (1.0 - lit) * 4.0;
+  #ifdef HERO_LIGHT
+    // Gently turn the two painted tones over the form. Keep the face's authored light boundary,
+    // including the shadow of the fringe. The underside gets reflected colour from the pavement.
+    float sky = smoothstep(-0.65, 0.85, N.y);
+    float wrap = smoothstep(-0.35, 0.95, ndl);
+    float plane = 0.62 * sky + 0.38 * wrap;
+    col *= mix(mix(0.84, 1.07, plane), mix(0.929, 1.035, plane), s.skin);
+    col += vec3(0.018, 0.013, 0.035) * (1.0 - sky) * (1.0 - lit) * gSL;
+    col *= mix(vec3(1.0), vec3(1.02, 0.974, 0.972), s.skin * (1.0 - wrap));
+    col += s.skin * band * vec3(0.069, 0.009, 0.016);
+  #else
   col += s.skin * band * vec3(0.13, 0.022, 0.03);
+  #endif
   if (gMetal > 0.0) {
     // view-space normal -> painted metal bands (bright sky band, dark horizon, warm bounce)
     vec3 up = normalize(vec3(0.0, 1.0, 0.0) - V * V.y + 1e-4), rt = cross(up, V);
@@ -253,8 +272,17 @@ vec3 toonShadeCel(Surf s, vec3 N, vec3 V){
   vec3 H = normalize(uLightDir + V);
   float ndh = max(dot(N, H), 0.0);
   float spw = pow(ndh, s.gloss);
+  #ifdef HERO_LIGHT
+    // A broad, low lobe below the graphic highlight lets the light travel across dark leather as she turns.
+    // Widen the transition on tiny highlights so they do not wink on and off between frames.
+    float sw = clamp(fwidth(spw) * 0.55, 0.085, 0.42);
+    float flash = smoothstep(0.55 - sw, 0.55 + sw, spw);
+    float sp = mix(0.56 * flash + 0.40 * spw, 0.66 * spw, max(gSoftSpec, s.skin)) * s.spec;
+    col += sp * mix(vec3(0.94, 0.91, 1.0), s.base, 0.28) * (0.22 + 0.78 * lit);
+  #else
   float sp = mix(smoothstep(0.5, 0.56, spw), spw * spw * (3.0 - 2.0 * spw) * 0.7, gSoftSpec) * s.spec;
   col += sp * mix(vec3(1.0), s.base + 0.35, 0.35) * (0.35 + 0.65 * lit);
+  #endif
   // glossy parts catch the street: signs and lamps slide over patent leather, lacquer and metal (kept soft: this is cel shading)
   float glossy = smoothstep(0.22, 0.6, s.spec);
   if (glossy > 0.0) {
@@ -264,17 +292,36 @@ vec3 toonShadeCel(Surf s, vec3 N, vec3 V){
   }
   // neon rim lights
   float fr = 1.0 - max(dot(N, V), 0.0);
+  #ifdef HERO_LIGHT
+    // The lights on either side of the street have a soft skirt and a thin core. Pale surfaces
+    // reflect their colour without blowing out; dark hair keeps a longer feathered edge.
+    vec3 sides = uRimCol * smoothstep(0.0, 0.78, dot(N, uRimDir))
+               + uRimCol2 * smoothstep(0.0, 0.78, dot(N, uRimDir2));
+    float pale = smoothstep(0.22, 0.86, dot(s.base, vec3(0.30, 0.58, 0.12)));
+    float feather = smoothstep(0.23, 0.9, fr);
+    float edge = smoothstep(0.69, 0.91, fr);
+    col += sides * (0.145 * feather + 0.29 * edge) * s.rim * (1.0 - 0.69 * pale);
+    vec3 bl = uBladePos - vW;
+    float power = uBladeInt * max(dot(N, normalize(bl)), 0.0) / (1.0 + dot(bl, bl) * 3.0);
+    col += s.base * uBladeCol * power / (1.0 + power * (0.42 + 1.9 * pale)) * (1.0 - 0.54 * s.skin);
+  #else
   float rim = smoothstep(0.66, 0.86, fr) * s.rim;
   col += uRimCol * rim * smoothstep(0.0, 0.5, dot(N, uRimDir)) * 0.5;
   col += uRimCol2 * rim * smoothstep(0.0, 0.5, dot(N, uRimDir2)) * 0.5;
   // glow from the blade
   vec3 bl = uBladePos - vW; float bd = dot(bl, bl);
   col += s.base * uBladeCol * uBladeInt * max(dot(N, normalize(bl)), 0.0) / (1.0 + bd * 3.0) * (1.0 - 0.5 * s.skin);      // (bare skin beside the blade would burn out to white)
+  #endif
   col += s.emis;
   return col;
 }
 vec3 finish(vec3 col){
-  col = mix(col, uFlash.rgb, uFlash.a);
+  if(uStrikeLamp[0].w+uStrikeLamp[1].w>0.)
+    col+=(.21+.39*min(col,vec3(1.)))*impactReflection(vW,normalize(vN),normalize(cameraPosition-vW),.27);
+  if (uFlash.a>0. && min(min(uFlash.r,uFlash.g),uFlash.b)>.99) {
+    float silhouette=1.-abs(dot(normalize(vN),normalize(cameraPosition-vW)));
+    col+=uFlash.a*(.23*col+vec3(.87,.80,1.)*(.23+.49*silhouette*silhouette));
+  } else col = mix(col, uFlash.rgb, uFlash.a);
   float dist = length(cameraPosition - vW);
   float fog = 1.0 - exp(-uFogDensity * dist);
   col = mix(col, uFogCol, fog);
@@ -289,7 +336,7 @@ void dissolveClip(){
 vec3 dissolveEdge(vec3 col){
   if (uDissolve > 0.0) {
     float n = vnoise3(vBind * 38.0) * 0.75 + vnoise3(vBind * 90.0) * 0.25;
-    col += vec3(3.0, 1.2, 4.0) * smoothstep(uDissolve + 0.07, uDissolve, n);
+    col += vec3(3.0, 1.2, 4.0) * (1.0 - smoothstep(uDissolve, uDissolve + 0.07, n));
   }
   return col;
 }
@@ -315,6 +362,10 @@ const aux = (m) => { TOON_AUX.add(m); m.addEventListener('dispose', () => TOON_A
 export function makeToonSet(surfGLSL, opt = {}) {
   const uniforms = baseUniforms(opt.uniforms);
   const defines = Object.assign({}, opt.defines || {});
+  const vertexShader = opt.vertexDeform ? toonVertex(opt.vertexDeform) : TOON_VERT;
+  // New faces, hair, hands and fitted outfits identify themselves through their controls.
+  // Accessories can opt in. Legacy materials keep their original light response.
+  if (opt.hero || uniforms.uFaceManual || uniforms.uHairSilk || uniforms.uBare || uniforms.C_DENIM) defines.HERO_LIGHT = 1;
   if (opt.aData) defines.USE_ADATA = 1;
   if (opt.post) defines.HAS_POST = 1;
   if (opt.sNormal) defines.USE_SNORMAL = 1;
@@ -323,7 +374,7 @@ export function makeToonSet(surfGLSL, opt = {}) {
   const common = { skinning: !!opt.skinning, extensions: { derivatives: true } };
   const main = new THREE.ShaderMaterial(Object.assign({
     uniforms, defines: mainDefines, side,
-    vertexShader: TOON_VERT,
+    vertexShader,
     fragmentShader: TOON_FRAG_HEAD + surfGLSL + /* glsl */`
 void main(){
   dissolveClip();
@@ -354,7 +405,7 @@ void main(){
   if (opt.outline !== false) {
     outline = new THREE.ShaderMaterial(Object.assign({
       uniforms, defines: Object.assign({ OUTLINE: 1 }, defines), side: THREE.BackSide,
-      vertexShader: TOON_VERT,
+      vertexShader,
       fragmentShader: TOON_FRAG_HEAD + surfGLSL + /* glsl */`
 void main(){
   dissolveClip();
@@ -372,7 +423,7 @@ void main(){
   if (opt.shadow !== false) {
     shadow = new THREE.ShaderMaterial(Object.assign({
       uniforms, defines: Object.assign({ SHADOWPASS: 1 }, defines),
-      vertexShader: TOON_VERT,
+      vertexShader,
       fragmentShader: /* glsl */`
 precision highp float;
 uniform float uShadowAlpha; uniform float uDissolve; uniform float uGhost;

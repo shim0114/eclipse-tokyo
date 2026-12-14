@@ -1,4 +1,4 @@
-// HDR render pipeline: scene (MSAA) -> bloom chain of six radii (the bright pass has a shoulder, so no pixel feeds the glow more than a
+// HDR render pipeline: scene (MSAA) -> bloom chain of four to six radii (the bright pass has a shoulder, so no pixel feeds the glow more than a
 // sign does; the narrow radii are weighted down and the wide ones up and saturated: the long coloured tail of a neon glow comes from AREA —
 // signs, screens — while point sources such as a parry glint or a spark keep a small halo), + a horizontal streak off the brightest lights,
 // + halation (the warm fringe film gives a very bright light) -> composite (tone, grade,
@@ -30,12 +30,14 @@ export class Post {
       tScene: { value: null }, tBloom: { value: null },
       uBloom: { value: 0.95 }, uVignette: { value: 0.42 }, uCA: { value: 0.0 }, uRadial: { value: 0.0 },
       uFade: { value: new THREE.Vector4(0, 0, 0, 0) }, uImpact: { value: 0 }, uSat: { value: 1.08 }, uTime: { value: 0 },
-      uSpeed: { value: 0 }, uGrain: { value: 0.035 }, uTint: { value: new THREE.Vector3(1, 1, 1) }, uAspect: { value: 1 },
+      uDash: { value: new THREE.Vector2() }, uSpeed: { value: 0 }, uGrain: { value: 0.035 }, uTint: { value: new THREE.Vector3(1, 1, 1) }, uAspect: { value: 1 },
+      // Transverse travel, receding travel, contact energy (negative for a parry), contact age.
+      uFlow: { value: new THREE.Vector4(0,0,0,0) },
       uCenter: { value: new THREE.Vector2(0.5, 0.5) }, uExposure: { value: 1.0 }, uFlash: { value: new THREE.Vector4(1, 1, 1, 0) },
       uMono: { value: 0 }, uGrainK: { value: 1 },
       // look: tStreak/uStreak anamorphic streak, uGrade filmic grade (teal shadows, warm highlights), uEdgeCA colour fringe towards the corners
       tStreak: { value: null }, uStreak: { value: 0 }, uGrade: { value: 0.6 }, uEdgeCA: { value: 0.0022 },
-      // neon: the six bloom radii are weighted from uBloomTight (the narrowest: the halo of small things) to uBloomWide (the widest: the haze
+      // neon: the bloom radii are weighted from uBloomTight (the narrowest: the halo of small things) to uBloomWide (the widest: the haze
       // only large bright areas can fill); 1 and 1 = a plain sum. uBloomSat saturates the tail, uBloomTint colours the whole glow,
       // tHalo/uHalation is the tight warm fringe round the very brightest lights
       uBloomTight: { value: 1.0 }, uBloomWide: { value: 1.0 }, uBloomSat: { value: 1.0 }, uBloomTint: { value: new THREE.Vector3(1, 1, 1) }, tHalo: { value: null }, uHalation: { value: 0 },
@@ -72,18 +74,44 @@ export class Post {
     this.mComp = fsMat(/* glsl */`
       precision highp float; varying vec2 vUv;
       uniform sampler2D tScene, tBloom, tStreak, tHalo; uniform float uBloom, uVignette, uCA, uRadial, uImpact, uSat, uTime, uSpeed, uGrain, uGrainK, uAspect, uExposure, uMono, uStreak, uGrade, uEdgeCA, uHalation;
-      uniform vec4 uFade, uFlash; uniform vec3 uTint, uBloomTint; uniform vec2 uCenter;
+      uniform vec4 uFade, uFlash, uFlow; uniform vec3 uTint, uBloomTint; uniform vec2 uCenter, uDash;
       float hash(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
       vec3 sampleScene(vec2 uv){
         vec2 d = uv - uCenter;
-        if (uRadial > 0.001) {
-          vec3 acc = vec3(0.0);
-          for (int i = 0; i < 8; i++) { float t = float(i) / 7.0; acc += texture2D(tScene, uv - d * uRadial * t * 0.22).rgb; }
-          return acc / 8.0;
+        float radius=length(d*vec2(min(1.5,uAspect),1.));
+        float beat=abs(uFlow.z);
+        // A pressure wave crosses the *scenery* at the instant of a hit.
+        // The rise is much faster than the trailing falloff.
+        float crest=radius-.065-.87*uFlow.w;
+        float refractK=beat*smoothstep(-.19,-.025,crest)*(1.-smoothstep(-.025,.04,crest));
+        uv-=d*refractK*.062;
+        float travel=dot(uFlow.xy,uFlow.xy);
+        #ifdef EDGE_CA
+          bool sweep=travel>.008 || beat>.135;
+        #else
+          bool sweep=travel>.18;
+        #endif
+        if (uRadial > 0.001 || sweep) {
+          // Direction comes from motion along and across the street, so a
+          // lateral dodge carries neon signs sideways instead of zooming in.
+          float stretch = smoothstep(.15,.55,radius);
+          vec2 track=vec2(uFlow.x*.070/max(.85,uAspect),0.) + d*uFlow.y*.078;
+          vec2 delta=(track+d*(uRadial*.18+beat*.047))*stretch;
+          vec3 lead=texture2D(tScene,uv).rgb;
+          if (stretch<.003) return lead;
+          // A crisp leading edge and a longer, dimmer tail, with the light
+          // sources themselves pulling colour along the direction of travel.
+          vec3 acc=lead*3.;
+          for(int i=1;i<=5;i++){
+            float t=float(i)*.2;
+            acc+=texture2D(tScene,uv-delta*t).rgb*(1.6-t);
+          }
+          return acc*.125;
         }
         if (uCA > 0.0005) {
           float r2 = dot(d, d);
-          vec2 o = d * uCA * (0.3 + r2 * 2.0);
+          // Reserve the central third for blade silhouettes and cue lights.
+          vec2 o = d * min(.019,uCA) * (.07 + r2*.88);
           return vec3(texture2D(tScene, uv + o).r, texture2D(tScene, uv).g, texture2D(tScene, uv - o).b);
         }
         #ifdef EDGE_CA
@@ -96,33 +124,67 @@ export class Post {
       }
       void main(){
         vec3 col = sampleScene(vUv);
-        col += texture2D(tBloom, vUv).rgb * (uBloom * uBloomTint);
-        col += texture2D(tStreak, vUv).rgb * (uStreak * vec3(0.5, 0.72, 1.0));
+        vec3 glow = texture2D(tBloom, vUv).rgb * (uBloom * uBloomTint);
         #ifdef EDGE_CA
-          vec3 hl = texture2D(tHalo, vUv).rgb; col += (hl * 0.3 + dot(hl, vec3(0.34)) * vec3(1.0, 0.3, 0.12)) * uHalation;
+          glow += texture2D(tStreak, vUv).rgb * (uStreak * vec3(0.5, 0.72, 1.0));
+          vec3 hl = texture2D(tHalo, vUv).rgb; glow += (hl * 0.3 + dot(hl, vec3(0.34)) * vec3(1.0, 0.3, 0.12)) * uHalation;
         #endif
+        // Many overlapping sparks can exhaust the entire range even when the bright pass is capped.
+        // Compress the sum by its peak so coloured glows keep their hue and the underlying action stays visible.
+        col += glow / (1.0 + 0.82 * max(glow.r, max(glow.g, glow.b)));
         col *= uExposure * uTint;
-        // soft shoulder keeps authored colours, lets glows roll off to white
-        vec3 x = max(col - 0.82, 0.0);
-        col = min(col, 0.82) + x / (1.0 + x * 2.2) * 0.62;
+        // Match the slope of the mid-tones at the start of the shoulder. Even a bright sign
+        // remains below display white until the final colour grade.
+        vec3 x = max(col - 0.815, 0.0);
+        col = min(col, 0.815) + x / (1.0 + x * 5.41);
         float l = dot(col, vec3(0.299, 0.587, 0.114));
-        col = mix(vec3(l), col, uSat);
-        // grade: a little teal in the shadows, warmth in the highlights, a gentle S through the mid-tones
-        vec3 gr = mix(vec3(0.9, 1.0, 1.09), vec3(1.05, 1.0, 0.93), smoothstep(0.06, 0.72, l));
+        col = mix(vec3(l), col, mix(uSat, 1.0, smoothstep(0.78, 0.98, l)));
+        // Cool shadows, a warm key, then return to neutral for the white parry signal.
+        vec3 gr = mix(vec3(0.93, 0.99, 1.13), vec3(1.05, 1.0, 0.955), smoothstep(0.07, 0.72, l));
+        gr = mix(gr, vec3(1.0), smoothstep(0.82, 1.0, l));
         vec3 gc = col * gr, cs = clamp(gc, 0.0, 1.0);
         col = mix(col, mix(gc, cs * cs * (3.0 - 2.0 * cs) + (gc - cs), 0.3), uGrade);
         col = mix(col, vec3(l) * vec3(0.92, 0.9, 1.08), uMono);
         vec2 q = vUv - 0.5; q.x *= uAspect;
         float r = length(q);
         col *= 1.0 - uVignette * smoothstep(0.32, 1.08, r) * (0.8 + 0.2 * smoothstep(0.5, 1.0, r));
-        if (uSpeed > 0.001) {
-          float a = atan(q.y, q.x);
-          float n = hash(vec2(floor(a * 38.0), floor(uTime * 24.0)));
-          float n2 = hash(vec2(floor(a * 38.0) + 7.0, floor(uTime * 24.0)));
-          float line = step(0.6, n) * smoothstep(0.32 + n2 * 0.35, 0.95, r) * (1.0 - abs(fract(a * 38.0) - 0.5) * 1.8);
-          col = mix(col, vec3(1.0, 0.96, 1.0), clamp(line, 0.0, 1.0) * uSpeed);
+        // Each filament stays in its own angular lane and travels to
+        // the frame edge. A lateral dash moves the vanishing point.
+        float speed=max(uSpeed,uDash.x);
+        vec2 film=2.*vUv-1.;
+        float edge=max(abs(film.x),abs(film.y));
+        if (speed>.035 && edge>.43) {
+          float hit=abs(uFlow.z);
+          vec2 origin=mix(vec2(.5,.487),uCenter,min(1.,hit*2.));
+          vec2 ray=(vUv-origin)*vec2(uAspect,1.)+vec2(uFlow.x*.53*uAspect,0.);
+          float lane=(atan(ray.y,ray.x)+3.14159265)*66.20846;
+          float id=floor(lane);
+          float n=hash(vec2(id,7.15)), seed=hash(vec2(id,26.7));
+          float phase=fract(seed+uTime*(1.85+n*1.9));
+          float run=(edge-.43)/.57;
+          if (uFlow.y<-.08) run=1.-run;
+          float head=phase*1.62-.06;
+          float len=.19+n*.58;
+          float feather=smoothstep(head-len,head,run)*(1.-smoothstep(head,head+.058,run));
+          float width=abs(fract(lane)-.5)/(.031+.16*seed);
+          float thread=1./(1.+width*width);
+          vec3 ink=mix(vec3(.31,.73,1.),vec3(.93,.66,1.),seed);
+          ink=mix(ink,vec3(1.,.74,.36),clamp(-2.5*uFlow.z,0.,1.));
+          float amount=speed*smoothstep(.43,.91,edge)*smoothstep(.17,.47,length(ray));
+          // The outer accent sweeps with each contact instead of flashing
+          // the whole image. Keep streaks out of the lock-on region.
+          float fan=hit*smoothstep(.43,.92,n)*(1.-smoothstep(.05,.41,abs(run-uFlow.w*1.8)));
+          col*=1.-.19*amount;
+          col+=ink*amount*thread*(feather*(.37+.80*n)+fan);
         }
-        if (uImpact > 0.001) {
+        // Negative values are a short cel exposure for Kaguya's blade.
+        // Deepen shadow, hold local hue and pick out the bright edge.
+        if (uImpact < -.001) {
+          float light=smoothstep(.25,.49,l),fire=smoothstep(.68,.98,l);
+          vec3 ink=mix(vec3(.017,.013,.079),vec3(.294,.304,.619),light);
+          ink=mix(ink,vec3(.96,.884,.791),fire);
+          col=mix(col,ink*.51+col*(.36+.17*light),-uImpact);
+        } else if (uImpact > 0.001) {
           float bw = smoothstep(0.3, 0.36, l);
           vec3 inv = mix(vec3(0.96, 0.94, 1.0), vec3(0.03, 0.0, 0.08), bw);
           col = mix(col, inv, uImpact);
@@ -154,6 +216,9 @@ export class Post {
         vec3 B = A * 0.5 + 0.25 * (texture2D(tSrc, vUv - dir * 0.5).rgb + texture2D(tSrc, vUv + dir * 0.5).rgb);
         float lB = dot(B, LW);
         vec3 col = (lB < lMin || lB > lMax) ? A : B;
+        // Diagonal hairs and iris lines are thinner than the FXAA footprint. Hold on to the
+        // centre sample and skip smoothing in low-contrast areas where it only smears the texture.
+        col = mix(M, col, 0.82 * smoothstep(0.025, 0.15, lMax - lMin));
         vec3 detail = M - 0.25 * (NW + NE + SW + SE);
         col += detail * uSharp * (1.0 - smoothstep(0.05, 0.2, lMax - lMin));
         col += (hash(vUv * vec2(1920.0, 1080.0) + fract(uTime) * 91.0) - 0.5) * uGrain * 0.88 * (1.0 - uFade.a) * (1.0 - uFlash.a);
@@ -165,21 +230,34 @@ export class Post {
     // portrait = { blur: radius in pixels of a 1080-line picture (0 = off), split(k): 0 hide her, 1 hide all but her, 2 as it was }
     this.portrait = null;
     this.mBokeh = fsMat(/* glsl */`
-      precision highp float; varying vec2 vUv; uniform sampler2D tSrc; uniform vec2 uTexel; uniform float uR, uRot, uGain;
+      precision highp float; varying vec2 vUv; uniform sampler2D tSrc; uniform vec2 uTexel, uStart; uniform float uR, uGain;
+      #ifndef BOKEH_TAPS
+        #define BOKEH_TAPS 22
+      #endif
       void main(){
         vec3 acc = vec3(0.0); float ws = 0.0;
-        // a golden-angle spiral over the disc; bright samples weigh more, which is what turns a lamp into a disc of light
-        for (int i = 0; i < 28; i++) {
-          float fi = float(i) + 0.5, r = sqrt(fi / 28.0), a = fi * 2.39996323 + uRot;
-          vec3 c = texture2D(tSrc, vUv + vec2(cos(a), sin(a)) * r * uR * uTexel).rgb;
-          float w = 1.0 + uGain * dot(c, vec3(0.299, 0.587, 0.114));
+        // Rotate by the golden angle after each tap. A tiny spark behind the figure should
+        // open to a disc of light without becoming an overexposed patch of the street.
+        vec2 dir = uStart * uR;
+        for (int i = 0; i < BOKEH_TAPS; i++) {
+          float r = sqrt((float(i) + 0.5) / float(BOKEH_TAPS));
+          vec3 c = texture2D(tSrc, vUv + dir * r * uTexel).rgb;
+          float w = 1.0 + uGain * min(2.5, dot(c, vec3(0.299, 0.587, 0.114)));
           acc += c * w; ws += w;
+          dir = mat2(-0.737369, 0.675490, -0.675490, -0.737369) * dir;
         }
         gl_FragColor = vec4(acc / ws, 1.0);
-      }`, { tSrc: { value: null }, uTexel: { value: new THREE.Vector2() }, uR: { value: 6 }, uRot: { value: 0 }, uGain: { value: 1.5 } });
+      }`, { tSrc: { value: null }, uTexel: { value: new THREE.Vector2() }, uR: { value: 6 }, uStart: { value: new THREE.Vector2() }, uGain: { value: 1.5 } });
     this.mBlit = fsMat(/* glsl */`
-      precision highp float; varying vec2 vUv; uniform sampler2D tSrc; uniform float uDim;
-      void main(){ gl_FragColor = vec4(texture2D(tSrc, vUv).rgb * uDim, 1.0); }`, { tSrc: { value: null }, uDim: { value: 1 } });
+      precision highp float; varying vec2 vUv; uniform sampler2D tSrc; uniform float uDim, uFocus;
+      void main(){
+        vec3 street = texture2D(tSrc, vUv).rgb;
+        // Separate the warm skin from the cool, soft background in the same pass that lays
+        // down the street. Fade with the lens so leaving the lobby never produces a brightness cut.
+        float peak = max(street.r, max(street.g, street.b));
+        vec3 defocused = street * vec3(0.79, 0.83, 0.91) / (1.0 + 0.38 * max(peak - 1.3, 0.0));
+        gl_FragColor = vec4(mix(street, defocused, uFocus) * uDim, 1.0);
+      }`, { tSrc: { value: null }, uDim: { value: 1 }, uFocus: { value: 0 } });
     this.mBlit.depthTest = false; this.mBlit.depthWrite = false;
     this.w = 0; this.h = 0;
     this.blooms = [];
@@ -200,15 +278,24 @@ export class Post {
     const msaa = q.msaa !== undefined ? q.msaa : 4;
     const samples = this.gl2 ? Math.min(msaa, this.r.capabilities.maxSamples || 4) : 0;
     const fxaa = q.fxaa === true || (q.fxaa === 'gl1' && !this.gl2);
-    if (samples !== this.samples || fxaa !== this.fxaa) { this.samples = samples; this.fxaa = fxaa; this.w = 0; if (this.cssW) this.setSize(this.cssW, this.cssH, this.pr); }
+    const look = q.fxaa === true ? 1 : (q.refl > 0 ? 0.6 : 0);
+    const levels = look === 1 ? 6 : look > 0 ? 5 : 4;
+    if (samples !== this.samples || fxaa !== this.fxaa || levels !== this.levels) {
+      this.samples = samples; this.fxaa = fxaa; this.levels = levels;
+      this.w = 0; if (this.cssW) this.setSize(this.cssW, this.cssH, this.pr);
+    }
     this.sharp = fxaa ? (q.sharp || 0) : 0;
     // the look passes follow the preset: everything on high and ultra, a lighter streak on medium, none on low
-    const look = q.fxaa === true ? 1 : (q.refl > 0 ? 0.6 : 0);
-    if (look !== this.look || !this.lookSet) { this.look = look; this.lookSet = true; if (look > 0) this.mComp.defines = { EDGE_CA: 1 }; else this.mComp.defines = {}; this.mComp.needsUpdate = true; }
-    this.u.uStreak.value = look > 0 ? 0.5 * look : 0; this.u.uGrade.value = look > 0 ? 0.6 : 0.35;
-    // the neon look: a longer, more saturated glow, halation, a touch more fringe and grain (all of it off on low)
-    this.bloomBase = look > 0 ? 1.45 : 1.3; this.u.uBloom.value = this.bloomBase; this.u.uBloomCap.value = 0.75; this.u.uBloomTight.value = look > 0 ? 0.5 : 0.8; this.u.uBloomWide.value = look > 0 ? 1.0 + 1.4 * look : 0.8; this.u.uBloomSat.value = look > 0 ? 1.0 + 0.22 * look : 1.0;
-    this.u.uHalation.value = 0.2 * look; this.u.uEdgeCA.value = 0.003; this.u.uGrain.value = look > 0 ? 0.04 : 0.035;
+    if (look !== this.look || !this.lookSet) {
+      this.look = look; this.lookSet = true;
+      this.mComp.defines = look > 0 ? { EDGE_CA: 1 } : {}; this.mComp.needsUpdate = true;
+      this.mBokeh.defines = { BOKEH_TAPS: look === 1 ? 22 : 15 }; this.mBokeh.needsUpdate = true;
+    }
+    this.u.uStreak.value = 0.34 * look; this.u.uGrade.value = look > 0 ? 0.58 : 0.46;
+    this.bloomBase = look > 0 ? 1.19 : 1.10; this.u.uBloom.value = this.bloomBase;
+    this.u.uBloomCap.value = 0.64; this.u.uBloomTight.value = look > 0 ? 0.44 : 0.68;
+    this.u.uBloomWide.value = 0.88 + 1.10 * look; this.u.uBloomSat.value = 1.0 + 0.17 * look;
+    this.u.uHalation.value = 0.12 * look; this.u.uEdgeCA.value = 0.00115; this.u.uGrain.value = look > 0 ? 0.014 : 0.009;
   }
   setSize(w, h, pixelRatio) {
     this.cssW = w; this.cssH = h; this.pr = pixelRatio;
@@ -251,10 +338,11 @@ export class Post {
       P.split(0);
       r.setRenderTarget(this.bgRT); r.clear(true, true, true); r.render(scene, camera);
       const k = this.mBokeh.uniforms; k.uTexel.value.set(1 / bw, 1 / bh); k.uGain.value = P.gain !== undefined ? P.gain : 1.5;
-      k.tSrc.value = this.bgRT.texture; k.uR.value = R; k.uRot.value = 0.0; this._pass(this.mBokeh, this.bgA);
-      k.tSrc.value = this.bgA.texture; k.uR.value = R * 0.42; k.uRot.value = 1.1; this._pass(this.mBokeh, this.bgB);
+      k.tSrc.value = this.bgRT.texture; k.uR.value = R; k.uStart.value.set(1, 0); this._pass(this.mBokeh, this.bgA);
+      k.tSrc.value = this.bgA.texture; k.uR.value = R * 0.42; k.uStart.value.set(0.454, 0.891); this._pass(this.mBokeh, this.bgB);
       P.split(1);
       this.mBlit.uniforms.tSrc.value = this.bgB.texture; this.mBlit.uniforms.uDim.value = P.dim !== undefined ? P.dim : 1;
+      this.mBlit.uniforms.uFocus.value = Math.min(1, P.blur / 9);
       r.setRenderTarget(this.sceneRT); r.clear(true, true, true);
       this._pass(this.mBlit, this.sceneRT);
       r.setRenderTarget(this.sceneRT); r.clearDepth();

@@ -48,7 +48,7 @@ function add(make, n, gap, y) {
 const N = +(opt.n || 4);
 if (what === 'drone') { add(makeDroneModel, N, 1.25, 1.2); D.cam = { pos: [0, 1.5, 4.6], tgt: [0, 1.15, 0], fov: 30 }; }
 const ANDROIDS = { trooper: ['idle', 'wind', 'walk', 'idle'], gunner: ['aimIdle', 'aim', 'walk', 'aimIdle'], elite: ['guard', 'heavyWind', 'slash1', 'guard'], squad: ['idle', 'aim', 'guard', 'wind'],
-  shield: ['shIdle', 'shWind', 'shBash', 'stun'], sniper: ['aimIdle', 'snAim', 'walk', 'snAim'], ninja: ['njIdle', 'njHigh', 'slash1', 'njRun'], heavy: ['hvIdle', 'heavyWind', 'hvStuck', 'hvSweepWind'],
+  shield: ['shIdle', 'shWind', 'shBash', 'stun'], sniper: ['aimIdle', 'snAim', 'walk', 'snAim'], ninja: ['njIdle', 'njHigh', 'njSweep', 'njRun'], heavy: ['hvIdle', 'heavyWind', 'hvStuck', 'hvSweepWind'],
   line2: ['shIdle', 'snAim', 'njIdle', 'hvIdle'] };
 if (ANDROIDS[what]) {
   const types = what === 'squad' ? ['trooper', 'gunner', 'elite', 'trooper'] : what === 'line2' ? ['shield', 'sniper', 'ninja', 'heavy'] : [what, what, what, what];

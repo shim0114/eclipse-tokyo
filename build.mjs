@@ -1,5 +1,6 @@
 // Bundles src/<entry>.js and inlines it into an HTML template.
 // usage: node build.mjs [game] [preview] [--minify] [--pages]
+import { jpFonts } from './tools/font-pack.mjs';
 import esbuild from 'esbuild';
 import fs from 'fs';
 
@@ -38,7 +39,11 @@ for (const name of (targets.length ? targets : Object.keys(all))) {
   const template = fs.readFileSync(t.template, 'utf8');
   for (const m of template.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)) cssBraces(m[1], t.template, template.slice(0, m.index + m[0].indexOf('>') + 1).split('\n').length);
   for (const f of fs.readdirSync('src/game').filter((n) => n.endsWith('.css'))) cssBraces(fs.readFileSync('src/game/' + f, 'utf8'), 'src/game/' + f);
-  let html = template.replace('/*__BUNDLE__*/', () => js).replace('/*__FONTS__*/', () => fonts);
+  let html = template.replace('/*__BUNDLE__*/', () => js).replace('/*__FONTS__*/', () => fonts + jpFonts());
+  if (name === 'game') {
+    html = html.replace('/*__BATTLE__*/', () => fs.readFileSync('src/game/battle.css', 'utf8'));
+    html = html.replace('/*__NIGHT__*/', () => fs.readFileSync('src/game/night.css', 'utf8'));
+  }
   // Keep the distributed game genuinely portable: r128 ships with the source.
   // Fonts can fall back locally; rendering must never depend on a CDN request.
   const three = fs.readFileSync('vendor/three.min.js', 'utf8').replace(/<\/script/gi, '<\\/script');

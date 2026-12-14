@@ -1,0 +1,97 @@
+source	ja	en	zh-Hans	ko
+Options	オプション	Options	选项	옵션
+Language	言語	Language	语言	언어
+ON	オン	ON	开	켜기
+OFF	オフ	OFF	关	끄기
+BGM	BGM	Music	背景音乐	배경 음악
+ACHIEVEMENTS —	達成記録 —	ACHIEVEMENTS —	成就 —	업적 —
+AGAIN	もう一度	AGAIN	再来一次	다시
+BACK	戻る	BACK	返回	뒤로
+BACK TO TITLE	タイトルへ	BACK TO TITLE	返回标题画面	타이틀로
+CHARACTER	キャラクター	CHARACTER	角色	캐릭터
+CLOSE	閉じる	CLOSE	关闭	닫기
+CONTINUE	続きから	CONTINUE	继续	이어서 하기
+CONTROLS	操作説明	CONTROLS	操作指南	조작법
+CUSTOMIZE	カスタマイズ	CUSTOMIZE	自定义	꾸미기
+DAILY SUPPLY	本日の補給	DAILY SUPPLY	每日补给	오늘의 보급
+DEFEATED	敗北	DEFEATED	战败	패배
+DRILL	訓練	DRILL	训练	훈련
+ENDLESS NIGHT	無限モード	ENDLESS NIGHT	无尽模式	무한 모드
+FEATS	勲	FEATS	功勋	공훈
+GUIDE	操作ガイド	GUIDE	操作指南	조작 가이드
+HIT	連撃	HIT	连击	연격
+LANGUAGE	言語	LANGUAGE	语言	언어
+LATER	あとで	LATER	稍后	나중에
+NEXT OBJECTIVE	次の目標	NEXT OBJECTIVE	下一个目标	다음 목표
+OPTIONS	オプション	OPTIONS	选项	옵션
+PAUSED	一時停止	PAUSED	暂停	일시 정지
+QUIT	終了	QUIT	退出	종료
+RECEIVE	受け取る	RECEIVE	领取	받기
+RECORDS	記録	RECORDS	记录	기록
+RESUME	再開	RESUME	继续	계속
+RETRY FROM CHECKPOINT	直前の地点から再挑戦	RETRY FROM CHECKPOINT	从检查点重试	체크포인트부터 재도전
+SKIP TRAINING	訓練をスキップ	SKIP TRAINING	跳过训练	훈련 건너뛰기
+STORY	ストーリー	STORY	故事	스토리
+STUDIO	スタジオ	STUDIO	工作室	스튜디오
+STYLE	スタイル	STYLE	风格	스타일
+SUPPLY	補給	SUPPLY	补给	보급
+THE ROAD TO THE PILLAR	天ノ柱への道	THE ROAD TO THE PILLAR	通往天柱之路	하늘기둥으로 가는 길
+VIEW	鑑賞	VIEW	欣赏	감상
+BEST CLEAR	最速	BEST CLEAR	最快通关	최단 시간
+DUEL	一騎討ち	DUEL	决斗	결투
+LOBBY	ロビー	LOBBY	大厅	로비
+LOCATION	戦場	LOCATION	战场	전장
+NO HIT	無傷	NO HIT	无伤	무피격
+TIME	時間	TIME	用时	시간
+WIN	勝利	WIN	胜利	승리
+YOUR DUEL RECORDS	決闘の戦績	YOUR DUEL RECORDS	决斗战绩	결투 전적
+DUEL COMPLETE	決着	DUEL COMPLETE	决斗结束	결투 종료
+TRY AGAIN	再挑戦	TRY AGAIN	再试一次	재도전
+OPERATION COMPLETE	作戦完了	OPERATION COMPLETE	行动完成	작전 완료
+CITY OPERATIONS	市街戦	CITY OPERATIONS	市街战	시가전
+CLEAR	クリア	CLEAR	通关	클리어
+ENEMIES	敵数	ENEMIES	敌人数	적 수
+MAX COMBO	最大連撃	MAX COMBO	最大连击	최대 콤보
+WAVES	波数	WAVES	波次	웨이브
+AGENT / KAGUYA	カグヤ	AGENT / KAGUYA	辉夜	카구야
+APPEARANCE	外見	APPEARANCE	外观	외모
+BODY	体型	BODY	体型	체형
+EXPRESSION	表情	EXPRESSION	表情	표정
+HEAD	頭部	HEAD	头部	머리
+LIGHTING	照明	LIGHTING	灯光	조명
+LIVE PARAMETERS	パラメータ	LIVE PARAMETERS	实时参数	실시간 설정값
+LIVE PREVIEW	プレビュー	LIVE PREVIEW	实时预览	실시간 미리 보기
+MOTION	動き	MOTION	动作	동작
+PALETTE	配色	PALETTE	配色	색상
+PROPORTION	体の比率	PROPORTION	身体比例	신체 비율
+WAVE CLEAR	撃破完了	WAVE CLEAR	本波已清除	웨이브 클리어
+THE ROAD TO THE PILLAR	天ノ柱への道	THE ROAD TO THE PILLAR	通往天柱之路	하늘기둥으로 가는 길
+ACT 1 — SHIBUYA LOCKDOWN	第一幕　渋谷封鎖	ACT 1 — SHIBUYA LOCKDOWN	第一幕　封锁涩谷	제1막 시부야 봉쇄
+ACT 2 — AKIHABARA, THE ELECTRIC WARD	第二幕　秋葉原	ACT 2 — AKIHABARA, THE ELECTRIC WARD	第二幕　秋叶原	제2막 아키하바라
+ACT 3 — ASAKUSA, THE LANTERN WARD	第三幕　浅草	ACT 3 — ASAKUSA, THE LANTERN WARD	第三幕　浅草	제3막 아사쿠사
+ACT 4 — TOKYO TOWER, THE CRIMSON KEEP-GATE	第四幕　東京タワー	ACT 4 — TOKYO TOWER, THE CRIMSON KEEP-GATE	第四幕　东京塔	제4막 도쿄 타워
+ACT 5 — ORBITAL ELEVATOR	第五幕　軌道エレベーター	ACT 5 — ORBITAL ELEVATOR	第五幕　轨道电梯	제5막 궤도 엘리베이터
+IMPERIAL BLADE SAINT — MIKAGE	近衛剣聖	IMPERIAL BLADE SAINT — MIKAGE	近卫剑圣	근위 검성
+IMPERIAL GUNNER — HIBANA	近衛銃姫	IMPERIAL GUNNER — HIBANA	近卫枪姬	근위 총희
+IMPERIAL ONI PRINCESS — HOZUKI	近衛鬼姫	IMPERIAL ONI PRINCESS — HOZUKI	近卫鬼姬	근위 귀희
+TOWER GUARDIAN — YATAGARASU	紅塔守護機	TOWER GUARDIAN — YATAGARASU	红塔守护机	홍탑 수호기
+ASSAULT PLATFORM — TSUCHIGUMO	多脚戦機	ASSAULT PLATFORM — TSUCHIGUMO	多足战机	다각 전투기
+LUNAR TIDE	月下演武	LUNAR TIDE	月下演武	월하 연무
+SCRAMBLE SWEEP	交差点突破	SCRAMBLE SWEEP	突破十字路口	교차로 돌파
+NEON FRONTLINE	ネオン防衛線	NEON FRONTLINE	霓虹防线	네온 방어선
+LANTERN PATROL	灯籠通り	LANTERN PATROL	灯笼街	등롱 거리
+TRAINING	訓練	TRAINING	训练	훈련
+ENDLESS	無限モード	ENDLESS	无尽模式	무한 모드
+TOKYO BAY	東京湾	TOKYO BAY	东京湾	도쿄만
+ALL CLEAR — THANK YOU FOR PLAYING	全幕クリア　最後まで遊んでくれてありがとう	ALL CLEAR — THANK YOU FOR PLAYING	全幕通关　感谢游玩	전 막 클리어　플레이해 주셔서 감사합니다
+ACT {n}	第{n}幕	ACT {n}	第{n}幕	제{n}막
+ACT {n} CLEAR	第{n}幕クリア	ACT {n} CLEAR	第{n}幕通关	제{n}막 클리어
+CITY {n}	区画 {n}	CITY {n}	区域 {n}	구역 {n}
+DUEL {n}	一騎討ち {n}	DUEL {n}	决斗 {n}	결투 {n}
+WAVE {n} / {n}	第{n}波 / 全{n}波	WAVE {n} / {n}	第{n}波 / 共{n}波	웨이브 {n} / {n}
+WAVE {n}/{n}	{n}/{n}波	WAVE {n}/{n}	第{n}/{n}波	웨이브 {n}/{n}
+WAVE CLEAR · HP +{n}	撃破完了 · 体力 +{n}	WAVE CLEAR · HP +{n}	本波已清除 · 生命 +{n}	웨이브 클리어 · 체력 +{n}
+ENDLESS NIGHT — LAP {n}	無限月蝕　第{n}周	ENDLESS NIGHT — LAP {n}	无限月蚀　第{n}轮	무한 월식　{n}회차
+LUNAR SOVEREIGN	月の帝	LUNAR SOVEREIGN	月帝	달의 황제
+SEA OF TRANQUILITY	静かの海	SEA OF TRANQUILITY	静海	고요의 바다
+EARTH TO MOON	地上から月へ	EARTH TO MOON	从地球到月球	지상에서 달까지

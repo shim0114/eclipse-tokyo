@@ -10,17 +10,23 @@ const FRAG = `uniform vec3 uColor;uniform float uOpacity;void main(){gl_FragColo
 const BOLT_FRAG = `uniform vec3 uColor;uniform float uOpacity;varying float vEdge;void main(){float soft=pow(max(0.0,1.0-abs(vEdge)),1.45);gl_FragColor=vec4(uColor,uOpacity*soft);}`;
 
 export class DuelPhaseFX {
-  constructor(boss, kind, phase, onReveal) {
-    this.b = boss; this.kind = kind; this.phase = phase; this.onReveal = onReveal;
-    this.age = 0; this.revealed = false; this.disposed = false;
-    this.duration = kind === 'power' ? (phase === 2 ? 2.3 : .98) : .76;
-    this.revealAt = kind === 'power' ? (phase === 2 ? .55 : .30) : .22;
-    this.root = new THREE.Group(); this.root.name = kind === 'power' ? 'nagi-violet-transfiguration' : 'shizuru-clear-armor-release';
+  constructor(boss, kind, phase) {
+    this.b = boss; this.kind = kind; this.phase = phase;
+    this.age = 0; this.disposed = false;
+    this.dragon=kind==='power'&&phase===2;
+    this.duration=this.dragon?2.3:1.34;
+    // A knight carries her own bonded streams. Keep the old free-standing
+    // effects on the gatekeepers and the larger dragon silhouette.
+    this.bonded=!!boss.aura && !this.dragon;
+    if(this.bonded)return;
+    this.tint=({neon:[.27,1.4,2.01],oni:[2.04,.66,.18],water:[.34,1.44,1.52],astral:[1.45,.92,2.05],power:[1.51,.22,2.22],scarlet:[2.14,.36,.72]})[kind];
+    this.root = new THREE.Group(); this.root.name = kind+'-transfiguration';
     this.root.userData.visualOnly = true;
     this.geometry = new Set(); this.materials = new Set(); this.shards = [];
     boss.G.scene.add(this.root);
     this.tangent = V(); this.side = V(); this.view = V(); this.a = V(); this.z = V();
     if (kind === 'power') this.buildLightning(); else this.buildWater();
+    this.buildStreams();
     this.update(0);
   }
   ownGeometry(g) { this.geometry.add(g); return g; }
@@ -29,6 +35,43 @@ export class DuelPhaseFX {
     uniforms: { uColor: { value: V(...color) }, uOpacity: { value: 0 } }, transparent: true, depthWrite: false,
     side: THREE.DoubleSide, blending: THREE.AdditiveBlending })); }
   mesh(g, m) { const o = new THREE.Mesh(g, m); o.frustumCulled = false; this.root.add(o); return o; }
+  // The narrow luminous edge marks the front of the costume change. Each
+  // taper is a continuous curved strip, orbiting behind the body in depth.
+  buildStreams(){
+    const count=this.kind==='astral'?5:this.kind==='neon'?4:3;
+    const mat=this.lightMaterial(this.tint);
+    mat.fragmentShader=`uniform vec3 uColor;uniform float uOpacity;varying vec2 vUv;
+      void main(){
+        float k=max(0.0,1.0-abs(vUv.y*2.0-1.0)), edge=pow(k,7.);
+        float u=sin(vUv.x*3.14159);
+        gl_FragColor=vec4(mix(uColor,uColor+.85,edge),uOpacity*u*(.28*k+edge));
+      }`;
+    mat.vertexShader='varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}';
+    this.streams=[];
+    for(let i=0;i<count;i++){
+      const g=this.ownGeometry(new THREE.PlaneGeometry(1,1,48,1));
+      for(let j=0;j<=48;j++){
+        const u=j/48, a=(u-.5)*3.2, r=.51+.23*u;
+        const y=(u-.5)*(this.kind==='water'?.36:.80);
+        const width=Math.sin(Math.PI*u)*(.026+.042*u);
+        for(let side=0;side<2;side++)
+          g.attributes.position.setXYZ(j+49*side,r*Math.sin(a),y+(side?-width:width),r*Math.cos(a));
+      }
+      const m=this.mesh(g,mat);m.renderOrder=3;this.streams.push(m);
+    }
+  }
+  stepStreams(){
+    const t=this.age, k=smooth((t-.04)/.88), tail=smooth((t-.62)/.72);
+    const spread=this.dragon?1+3.1*k:1+1.7*tail;
+    this.streams[0].material.uniforms.uOpacity.value=smooth(t/.17)*(1-tail)*.91;
+    this.streams.forEach((m,i)=>{
+      m.rotation.y=i*Math.PI*2/this.streams.length+3.7*k+t*.76;
+      m.rotation.z=(this.kind==='neon'?.53:.18)*Math.sin(i*1.8+t*2);
+      if(this.kind==='oni')m.rotation.y*=-1;
+      m.position.y=.035+k*(this.dragon?3.76:1.92)-.13*i;
+      m.scale.set(spread,1+tail,spread);
+    });
+  }
   buildLightning() {
     const geometry = this.ownGeometry(new THREE.BufferGeometry());
     // One shared ribbon buffer, rendered as a violet corona and a pale core.
@@ -52,11 +95,11 @@ export class DuelPhaseFX {
   }
   buildWater() {
     const shard = this.ownGeometry(new THREE.OctahedronGeometry(1, 0));
-    this.shardMat = this.lightMaterial([.77, .93, .95]);
+    this.shardMat = this.lightMaterial(this.tint.map(c=>c*.52+.30));
     for (let i = 0; i < 24; i++) {
       const m = this.mesh(shard, this.shardMat); m.scale.set(.014 + noise(i) * .012, .045 + noise(i + 2) * .06, .007); this.shards.push(m);
     }
-    this.ringMat = this.lightMaterial([.55, .91, .93]);
+    this.ringMat = this.lightMaterial(this.tint);
     const ring = this.ownGeometry(new THREE.TorusGeometry(1, .004, 4, 80));
     this.rings = [this.mesh(ring, this.ringMat), this.mesh(ring, this.ringMat)];
     for (const m of this.rings) m.rotation.x = Math.PI / 2;
@@ -111,9 +154,9 @@ export class DuelPhaseFX {
     });
   }
   updateWater() {
-    const t = this.age, open = smooth((t - .08) / .52);
+    const t = this.age*.60, open = smooth((t - .08) / .52);
     this.shardMat.uniforms.uOpacity.value = smooth(t / .10) * (1 - smooth((t - .30) / .46)) * .82;
-    this.ringMat.uniforms.uOpacity.value = Math.sin(clamp(t / this.duration) * Math.PI) * .50;
+    this.ringMat.uniforms.uOpacity.value = Math.sin(clamp(this.age / this.duration) * Math.PI) * .50;
     this.shards.forEach((m, i) => {
       const a = i * 2.399 + open * .35, r = .21 + (i % 3) * .05 + open * (.5 + noise(i) * .3);
       m.position.set(Math.sin(a) * r, .52 + noise(i + 5) * .96 + open * .40, Math.cos(a) * r);
@@ -124,16 +167,20 @@ export class DuelPhaseFX {
   }
   update(dt) {
     if (this.disposed) return false;
-    this.age += Math.max(0, Number.isFinite(dt) ? dt : 0); this.root.position.copy(this.b.pos);
-    if (!this.revealed && this.age >= this.revealAt) { this.revealed = true; this.onReveal?.(); }
+    this.age += Math.max(0, Number.isFinite(dt) ? dt : 0);
+    if(this.bonded){if(this.age>=this.duration){this.dispose();return false;}return true;}
+    this.root.position.copy(this.b.pos);
+    this.stepStreams();
     if (this.kind === 'power') this.updateLightning(); else this.updateWater();
     if (this.age >= this.duration) { this.dispose(); return false; }
     return true;
   }
   dispose() {
     if (this.disposed) return;
-    this.disposed = true; this.root.parent?.remove(this.root);
+    this.disposed = true;
+    if(this.bonded)return;
+    this.root.parent?.remove(this.root);
     for (const g of this.geometry) g.dispose(); for (const m of this.materials) m.dispose();
-    this.onReveal = null;
+    this.streams.length=0;
   }
 }

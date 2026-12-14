@@ -1,12 +1,15 @@
+import {tailor, fireflyHeadset, fireflyPod} from './hibana_couture.js';
+import {buildOniAttire} from './hozuki_attire.js';
 // The two retainers as characters: the shared anime model in their own colours, with their own weapons, headgear and
 // animation sets, plus the small pose corrections their weapons need (pistols that really point at what she shoots,
 // a second hand that really closes round the club) and whole-body rotation for flips and cartwheels.
 import { Heroine } from './heroine.js';
-import { Animator, CH } from './anim.js';
+import { CH } from './anim.js';
+import { FootedAnimator } from './footed_anim.js';
 import { buildHand_, GRIP } from './hands.js';
 import { hibanaClips, hozukiClips } from './clips_bosses.js';
-import { buildPistol, buildHeadset, buildKanabo, buildHorns, KANABO, disposeSet, bindGroup, buildGunBit, buildHibanaJacket, buildHibanaShoulder, buildCoatTails,
-  buildDrumRing, buildSode, SODE_HOZUKI, SODE_MIKAGE, buildRopeBelt, buildHalo, buildWingBlade, buildCrest } from './boss_gear.js';
+import { buildPistol, KANABO, disposeSet, bindGroup,
+  buildSode, SODE_MIKAGE, buildHalo, buildWingBlade, buildCrest } from './boss_gear.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const _a = V(), _b = V(), _c = V(), _d = V(), _e = V();
@@ -23,7 +26,7 @@ const HAND_R_T = new THREE.Matrix4().makeBasis(V(-S2, -S2, 0), V(S2, -S2, 0), V(
 // (On the new figure she wears its レザー — the jacket, the ribbed top, the shorts and the strap at her thigh: what she always
 // wore, cut for this body.)
 export const PAL_HIBANA = {
-  suitStyle: 5, bareHands: true, denim: [0.055, 0.06, 0.085],
+  firefly: true, hairSilk: true, suitStyle: 5, bareHands: true, denim: [0.055, 0.06, 0.085],
   // Slimmer thighs than Kaguya's. Her clips were drawn for slim legs — feet close together, one stepping across the other —
   // and at Kaguya's girth the two thighs met from the fork down and read as one mass. (a9 moved the feet apart instead,
   // which left her bow-legged; the stance is as it was drawn again.)
@@ -31,35 +34,32 @@ export const PAL_HIBANA = {
   //  thighIn: 1.32 }; with the bow-legged poses of her entrance gone (a13), the fuller thigh of a11 was the better one.)
   frameShape: { thigh: 0.86 },
   skin: [1.0, 0.912, 0.862], suit: [0.075, 0.08, 0.115], white: [1.0, 0.8, 0.1], gold: [0.82, 0.97, 1.0], accent: [0.2, 0.9, 1.0], glow: [0.45, 2.3, 2.9],
-  hair: [0.98, 0.79, 0.26], hairHi: [1.0, 0.98, 0.78], hairIn: [0.22, 0.88, 1.0], hairIn2: [0.72, 1.0, 0.95],
+  hair: [1., .843, .591], hairHi: [1., .984, .879], hairIn: [.365, .867, .965], hairIn2: [.72, 1., .95],
   blade: [0.3, 0.95, 1.0], trail: [0.35, 0.95, 1.0],
   capeOut: [0.09, 0.095, 0.13], capeOut2: [1.0, 0.8, 0.1], capeIn: [0.03, 0.2, 0.26], capeIn2: [0.3, 0.95, 1.0],
   ribbon: [1.0, 0.8, 0.1], ribbon2: [0.3, 0.95, 1.0], gem: [0.35, 0.95, 1.0], gemE: [0.6, 2.4, 3.0],
   face: {
-    irisTop: '#05283a', irisUpper: '#0a6c90', irisMid: '#17b6d8', irisLow: '#74ecf4', irisBottom: '#f8ffb4', irisRim: '#052030', pupil: '#041620',
+    irisTop: '#05283a', irisUpper: '#0a6c90', irisMid: '#21c6cf', irisLow: '#74ecf4', irisBottom: '#f8ffb4', irisRim: '#052030', pupil: '#041620',
     corona: 'rgba(150,240,255,0.55)', irisGlow: 'rgba(240,255,225,0.98)', irisGlow2: 'rgba(255,238,140,0.6)', moon: '#fff8c8',
-    lash: '#33261a', lashTip: '#8a5a22', brow: 'rgba(168,124,52,0.92)', scleraTop: '#b9cfe2', mole: 'rgba(0,0,0,0)',
-    eyeTilt: 0.6,     // upturned, cat-like
-    blushK: 1.5, highlightScale: 1.12,
+    lash: '#35212c', lashTip: '#8a5a22', brow: 'rgba(168,124,52,0.92)', scleraTop: '#b9cfe2', mole: 'rgba(0,0,0,0)',
+    eyeTilt: .24,     // upturned, cat-like
+    blushK: 1.12, lip: "rgba(222,79,94,0.67)", highlightScale: 1.12,
   },
 };
 // ホオズキ: crimson and black with a lot of gold; flame-red hair with ember tips; amber eyes; sun-warmed skin.
 // (On the new figure she wears its 波紋 — the wrapped front and the sash: festival dress for the keeper of the lantern ward.)
 export const PAL_HOZUKI = {
-  suitStyle: 8,
-  frameShape: { thigh: 0.88 },      // (as ヒバナ's: a little slimmer than Kaguya's, hers the stronger of the two; a14: a11's build again)
-  skin: [0.99, 0.855, 0.775], suit: [0.42, 0.045, 0.07], white: [0.97, 0.9, 0.8], gold: [0.96, 0.76, 0.38], accent: [1.0, 0.45, 0.16], glow: [3.0, 0.95, 0.3],
-  hair: [0.6, 0.085, 0.1], hairHi: [1.0, 0.62, 0.45], hairIn: [1.0, 0.45, 0.12], hairIn2: [1.0, 0.82, 0.36],
-  blade: [1.0, 0.4, 0.15], trail: [1.0, 0.42, 0.16],
-  capeOut: [0.09, 0.07, 0.085], capeOut2: [0.6, 0.07, 0.1], capeIn: [0.5, 0.07, 0.08], capeIn2: [1.0, 0.6, 0.2],
-  ribbon: [0.74, 0.09, 0.12], ribbon2: [1.0, 0.7, 0.3], gem: [1.0, 0.55, 0.2], gemE: [3.0, 1.1, 0.35],
-  face: {
-    irisTop: '#3a1204', irisUpper: '#8c3806', irisMid: '#e28c16', irisLow: '#ffca4a', irisBottom: '#fff2b0', irisRim: '#2a0c04', pupil: '#1c0804',
-    corona: 'rgba(255,200,120,0.55)', irisGlow: 'rgba(255,246,205,0.98)', irisGlow2: 'rgba(255,150,90,0.55)', moon: '#fff0c8',
-    lash: '#2a1410', lashTip: '#7a2a1a', brow: 'rgba(112,30,30,0.92)', scleraTop: '#d8c2b8', mole: 'rgba(0,0,0,0)',
-    lip: 'rgba(226,84,96,0.78)',
-    eyeTilt: -0.75,   // gentle, drooping at the outer corners
-    blushK: 1.35, highlightScale: 1.1,
+  suitStyle:8,frameShape:{thigh:.91},
+  skin:[1,.893,.831],suit:[.084,.034,.086],white:[1,.85,.688],gold:[1,.683,.32],accent:[.935,.111,.12],glow:[2.42,.482,.145],
+  hair:[.263,.017,.043],hairHi:[.925,.256,.202],hairIn:[.951,.065,.045],hairIn2:[1,.419,.132],
+  blade:[1,.3,.077],trail:[1,.194,.06],
+  capeOut:[.039,.013,.055],capeOut2:[.6,.07,.1],capeIn:[.43,.035,.041],capeIn2:[1,.488,.119],
+  ribbon:[.633,.035,.078],ribbon2:[1,.61,.256],gem:[1,.234,.114],gemE:[2.412,.635,.187],
+  face:{
+    irisTop:'#281128',irisUpper:'#72213b',irisMid:'#c5511e',irisLow:'#ffac35',irisBottom:'#fff2b0',irisRim:'#2a0c23',pupil:'#240c1d',
+    corona:'rgba(255,192,86,0.55)',irisGlow:'rgba(255,248,215,.99)',irisGlow2:'rgba(255,127,65,.64)',moon:'#fff0c8',
+    lash:'#250d1c',lashTip:'#881b33',brow:'rgba(104,30,37,.93)',scleraTop:'#ddbcc8',mole:'rgba(105,23,48,.71)',
+    lip:'rgba(220,59,80,.72)',eyeTilt:.26,blushK:1.29,highlightScale:1.17,
   },
 };
 
@@ -126,27 +126,23 @@ class GirlModel {
 // ---------------------------------------------------------------- ヒバナ
 export class HibanaModel extends GirlModel {
   constructor(scene, opt = {}) {
-    super(scene, PAL_HIBANA, { hair: 'twin', outfit: 'frame', bust: 0.36, hip: 0.46, waist: 0.5, ears: false }, 0.965, opt);
+    super(scene, PAL_HIBANA, { hair: 'silk', outfit: 'frame', bust: 0.36, hip: 0.46, waist: 0.5, ears: false }, .983, {...opt,faceRes:Math.max(1024,opt.faceRes||0)});
     const h = this.h;
+    tailor(h);h.setEyeSize(.97,.94);h.blush=.14;
     this.gunR = this.addGear(buildPistol(h.rig, 'R'));
     this.gunL = this.addGear(buildPistol(h.rig, 'L'));
-    this.headset = this.addGear(buildHeadset());
+    this.headset = this.addGear(fireflyHeadset());
     h._headLocalGroup().add(this.headset.mesh);
-    // round 2: oversized pistols, stage jacket (collar, hood, puffed shoulders), swallow tails, four gun-bits
-    for (const g of [this.gunR, this.gunL]) g.pivot.scale.setScalar(1.32);
-    // (the stage jacket and its puffed shoulders were cut for the old body: the new figure's own leather jacket takes their place)
-    this.tails = this.addGear(buildCoatTails());
-    this.tailG = new THREE.Group(); this.tailG.position.set(0, 0.05, -0.105); h.rig.b('hips').add(this.tailG); this.tailG.add(this.tails.mesh);
-    this.tailA = 0.15; this.tailV = 0; this.hipPrev = V(); this.hipOn = false;
-    this.tails.mesh.visible = false;      // (the swallow tails were stiff planks behind the new figure: she is cleaner without them)
+    for (const g of [this.gunR, this.gunL]) g.pivot.scale.setScalar(1.12);
     this.bits = [];
     for (let i = 0; i < 4; i++) {
-      const km = this.addGear(buildGunBit(i ? this.bits[0].km : null));
+      const km = this.addGear(fireflyPod(i ? this.bits[0].km : null));
       this.addLoose(km.mesh);
       this.bits.push({ km, mesh: km.mesh, pos: V(), tgt: V(), aim: V(), free: false, on: false, i });
     }
+    h._ownGeo.push(this.headset.mesh.geometry,this.bits[0].mesh.geometry);
     this.bitT = 0; this.bitSpin = 0;
-    this.anim = new Animator(h, hibanaClips());
+    this.anim = new FootedAnimator(h, hibanaClips());
     this.anim.sway = 0.8;
     // aiming: weight per hand (0 = the clip decides), a world point to aim at, and a roll of the gun about its barrel
     this.aimR = 0; this.aimL = 0; this.aimAt = V(0, 1.2, 10); this.rollR = 0; this.rollL = 0;
@@ -173,18 +169,7 @@ export class HibanaModel extends GirlModel {
     this.heatR = Math.max(0, this.heatR - dt * 7); this.heatL = Math.max(0, this.heatL - dt * 7);
     this.gunR.set.uniforms.uHeat.value = this.heatR; this.gunL.set.uniforms.uHeat.value = this.heatL;
     this.gunR.setSpin(this.spinR); this.gunL.setSpin(this.spinL);
-    this.fixTails(dt); this.fixBits(dt);
-  }
-  // swallow tails: a damped pendulum driven by how fast her hips move forward (they stream out behind a slide)
-  fixTails(dt) {
-    const hg = this.h.group, y = hg.rotation.y;
-    _a.setFromMatrixPosition(this.rig.b('hips').matrixWorld);
-    let vf = 0, vy = 0;
-    if (this.hipOn && dt > 1e-4) { vf = ((_a.x - this.hipPrev.x) * Math.sin(y) + (_a.z - this.hipPrev.z) * Math.cos(y)) / dt; vy = (_a.y - this.hipPrev.y) / dt; }
-    this.hipPrev.copy(_a); this.hipOn = true;
-    const want = Math.max(-0.25, Math.min(1.45, 0.16 + vf * 0.11 - vy * 0.08));
-    if (dt > 0) { this.tailV += ((want - this.tailA) * 60 - this.tailV * 9) * Math.min(dt, 0.05); this.tailA += this.tailV * Math.min(dt, 0.05); }
-    this.tailG.rotation.x = this.tailA;
+    this.fixBits(dt);
   }
   // gun-bits: at home they hang in two pairs behind her shoulders; a bit that has been sent out (free) flies to its target
   fixBits(dt) {
@@ -194,13 +179,14 @@ export class HibanaModel extends GirlModel {
     for (const b of this.bits) {
       if (!b.free) {
         const sx = b.i < 2 ? -1 : 1, j = b.i % 2, a = this.bitSpin + b.i * Math.PI / 2;
-        let ox = sx * (0.52 + 0.36 * j), oy = 0.42 + 0.3 * j + Math.sin(this.bitT * 2.1 + b.i * 1.7) * 0.05, oz = -0.42 - 0.12 * j;
+        let ox = sx * (.52 + .23 * j + .053*Math.sin(this.bitT*1.67+b.i*1.7)), oy = .47 - .59*j + Math.sin(this.bitT * 2.1 + b.i * 1.7) * 0.05, oz = -0.42 - 0.12 * j;
         if (this.bitSpin) { ox = Math.sin(a) * 1.25; oz = Math.cos(a) * 1.25; oy = 0.55 + 0.25 * Math.sin(a * 2); }   // signature: they wheel round her
         b.tgt.set(_a.x + (c * ox + sn * oz) * s, _a.y + oy * s, _a.z + (-sn * ox + c * oz) * s);
         b.aim.set(b.tgt.x + sn * 6, b.tgt.y - 0.3, b.tgt.z + c * 6);
       }
       if (!b.on || dt <= 0) { b.pos.copy(b.tgt); b.on = true; } else b.pos.lerp(b.tgt, Math.min(1, dt * (b.free ? 6 : 11)));
       b.mesh.position.copy(b.pos); b.mesh.scale.setScalar(s); b.mesh.lookAt(b.aim);
+      b.mesh.rotateZ((b.i<2?-1:1)*(.38+.08*Math.sin(this.bitT*2+b.i)));
     }
     this.bits[0].km.set.uniforms.uHeat.value = Math.max(0, (this.bitHeat || 0)); this.bitHeat = Math.max(0, (this.bitHeat || 0) - dt * 5);
   }
@@ -212,24 +198,11 @@ export class HibanaModel extends GirlModel {
 // ---------------------------------------------------------------- ホオズキ
 export class HozukiModel extends GirlModel {
   constructor(scene, opt = {}) {
-    super(scene, PAL_HOZUKI, { hair: 'pony', outfit: 'frame', bust: 0.66, hip: 0.6, waist: 0.5, ears: false }, 1.05, opt);
-    const h = this.h;
-    if (h.hairCap && h.hairCap.ahoge) h.hairCap.ahoge.visible = false;
-    this.club = this.addGear(buildKanabo());
-    this.club.mesh.position.copy(h.sword.group.position); this.club.mesh.quaternion.copy(h.sword.group.quaternion);
-    h.rig.b('handR').add(this.club.mesh);
-    this.horns = this.addGear(buildHorns());
-    h._headLocalGroup().add(this.horns.mesh);
-    // round 2: taller horns, a club nobody else could lift, great shoulder guards, the rope belt, the thunder god's drums
-    this.horns.mesh.scale.set(1.3, 1.6, 1.3); this.horns.mesh.position.set(0, 1.69 * (1 - 1.6), 0.05 * (1 - 1.3));
-    this.club.mesh.scale.setScalar(1.22);
-    const sL = this.addGear(buildSode(1, SODE_HOZUKI)), sR = this.addGear(buildSode(-1, SODE_HOZUKI));
-    bindGroup(h.rig, 'uarmL').add(sL.mesh); bindGroup(h.rig, 'uarmR').add(sR.mesh);
-    this.rope = this.addGear(buildRopeBelt()); bindGroup(h.rig, 'spine').add(this.rope.mesh);
-    this.drums = this.addGear(buildDrumRing());
-    this.drumG = this.addLoose(new THREE.Group()); this.drumG.add(this.drums.mesh); this.drumT = 0;
+    super(scene, PAL_HOZUKI, { hair:'silk',outfit:'frame',bust:.62,hip:.56,waist:.48,ears:false },1.05,opt);
+    const h=this.h;
+    buildOniAttire(this);
     h.gripLocal = [0, KANABO.grip2, 0];
-    this.anim = new Animator(h, hozukiClips());
+    this.anim = new FootedAnimator(h, hozukiClips());
     this.anim.sway = 0.5;
     this.heat = 0;
   }

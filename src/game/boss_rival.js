@@ -1,3 +1,7 @@
+import { MikageMask } from '../char/mikage_mask.js';
+import { lockSequence } from './mikage_clash.js';
+import { mikageRay, mikageDash } from '../fx/knight_lane.js';
+import { StrokeWake } from '../fx/stroke_wake.js';
 // ACT 5 boss — 近衛剣聖 ミカゲ (Imperial Blade Saint Mikage), the masked elder sister: the heroine's own school, done better.
 // (boss contract: see boss_hibana.js)
 //
@@ -19,25 +23,24 @@
 // and her poise broken gives 3.4 s. Reds show a ground disc from the previous cut on (0.6 s or more).
 import { Enemy, PARRY_LEAD } from './enemies.js';
 import { Heroine } from '../char/heroine.js';
-import { Heroine as OriginalMikage } from '../char/mikage_original/heroine.js';
 import { heroineClips as originalMikageClips } from '../char/mikage_original/clips_heroine.js';
-import { PAL_MIKAGE as ORIGINAL_MIKAGE_PALETTE } from '../char/mikage_original/palettes.js';
 import { DuelHazards } from './duel_hazards.js';
 import { ScarletDuel, WaterDuel } from './duel_blade.js';
 import { PowerDuel, TranscendentDuel } from './duel_power.js';
 import { DragonDuel } from './duel_dragon.js';
 import { duelPhaseScene, hasPhaseScene } from './duel_phase_scene.js';
 import { BlackDragon } from '../char/black_dragon.js';
+import { KnightAura } from '../fx/knight_aura.js';
 import { DuelForms } from './duel_forms.js';
 import { PAL_MIKAGE, lookPalette } from '../char/palettes.js';
-import { Animator } from '../char/anim.js';
+import { RivalAnimator } from '../char/footed_anim.js';
 import { heroineClips } from '../char/clips_heroine.js';
 import { duelClips } from '../char/clips_duel.js';
 import { aimCombatGaze } from '../char/combat_gaze.js';
 import { DuelPresence } from './duel_presence.js';
 import { FACE } from '../char/face_tex.js';
 import { BladeTrail } from '../fx/vfx.js';
-import { MikageRegalia } from '../char/boss_models.js';
+import { createMikage, MikageRegalia } from '../char/mikage_court.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const _a = V(), _b = V(), _c = V(), _d = V();
@@ -45,7 +48,7 @@ const UP = V(0, 1, 0);
 const angDiff = (a, b) => ((b - a + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const COL = [1.0, 0.35, 0.25], PALE = [1.7, 1.6, 2.4];
+const COL = [1.0, 0.35, 0.25];
 const RED_R = 2.5, RED_FWD = 1.7, BROKEN_T = 3.4;
 const KANJI = ['壱', '弐', '参', '肆', '伍', '陸', '漆'];
 
@@ -83,15 +86,20 @@ export class RivalBoss extends Enemy {
     this.isBoss = true; this.name = '近衛剣聖 ミカゲ'; this.en = 'IMPERIAL BLADE SAINT — MIKAGE'; this.cueTag = 'keen';
     this.hp = this.maxHp = 11000 * G.diff.hp; this.poise = this.maxPoise = 220; this.radius = 0.5; this.hitHeight = 1.15; this.poiseMul = 0.4;
     if (profile) { this.name = `${profile.title} ${profile.name}`; this.en = `${profile.en} / ${profile.school}`; this.hp = this.maxHp = profile.hp * G.diff.hp; this.poise = this.maxPoise = profile.poise; }
-    const pal = profile ? lookPalette(profile.look, PAL_MIKAGE) : ORIGINAL_MIKAGE_PALETTE;
+    const pal = profile ? lookPalette(profile.look, PAL_MIKAGE) : PAL_MIKAGE;
     this.glow = profile ? pal.trail : COL;
-    const Character = this.originalMikage ? OriginalMikage : Heroine;
-    this.h = new Character(G.scene, pal, { mask: !profile, faceRes: 512, look: profile ? profile.look : { outfit: 'dress' }, costume: profile?.costume, portrait: profile?.portrait, weapon: 'katana', lite: true });   // the lord of the castle town wears the full skirt
+    this.h = profile ? new Heroine(G.scene, pal, { faceRes: G.qname === 'low' ? 512 : 768, look: profile.look, costume: profile.costume, portrait: profile.portrait, weapon: 'katana', lite: true })
+      : createMikage(G.scene, {
+        lite: G.qname === 'low' || G.qname === 'mid',
+        faceRes: G.qname === 'low' ? 512 : G.qname === 'mid' ? 768 : 1024,
+        faceEdge: Math.min(G.renderer.capabilities.maxTextureSize || 2048, G.qname === 'low' || G.qname === 'mid' ? 2048 : 4096)
+      });
     if (profile?.scale) { this.h.group.scale.setScalar(profile.scale); this.h.rig.worldScale = profile.scale; }      // (how tall she stands: duel_roster.js)
     this.h.jiggleGain = G.jiggle !== undefined ? G.jiggle : 1;
     this.h.initGhosts(3);
-    this.reg = profile ? null : new MikageRegalia(this.h, G.scene);   // halo, blade wings, shoulder guards, crest, odachi
-    this.anim = new Animator(this.h, this.originalMikage ? originalMikageClips() : Object.assign(heroineClips(),duelClips()));
+    this.mask = this.originalMikage ? new MikageMask(this.h) : null;
+    this.reg = profile ? null : new MikageRegalia(this.h, G.scene);   // the six leaves of the imperial fan
+    this.anim = new RivalAnimator(this.h, this.originalMikage ? originalMikageClips() : Object.assign(heroineClips(),duelClips()));
     this.anim.sway = 0.6;
     this.anim.play('stand', { blend: 0 });
     this.h.setExpression(FACE.battle);
@@ -105,13 +113,15 @@ export class RivalBoss extends Enemy {
     const Art = profile && { scarlet: ScarletDuel, water: WaterDuel, flame: ScarletDuel, ranged: WaterDuel, power: PowerDuel, transcendent: TranscendentDuel }[profile.combatStyle];
     this.art = Art ? new Art(this, this.hazards) : null;
     this.forms = profile ? new DuelForms(this) : null;
+    this.motionFx = new StrokeWake(this);
+    this.aura = new KnightAura(this);
     // (how she carries herself between strokes: breath, weight, footwork. The four schools only — Mikage is as she was)
     this.presence = Art ? new DuelPresence(this, { flame: 'scarlet', ranged: 'water' }[profile.combatStyle] || profile.combatStyle) : null;
     if(profile?.id==='nagi'){this.dragon=null;this.dragonActive=false;}
     this.sync(0);
   }
   place(x, z, yaw) { this.pos.set(x, this.G.stage.groundY, z); this.yaw = yaw; this.sync(0); this.h.resetSoft(); }
-  begin() { this.state = 'idle'; this.t = 0; this.hittable = true; this.targetable = true; this.cool = 1.0; this.immortal = !this.duel; this.hits0 = this.G.player.stats.hitsTaken; this.anim.play(this.art?.readyClip || 'ready', { blend: 0.3 }); }
+  begin() { if (this.originalMikage) this.anim.add.fill(0); this.state = 'idle'; this.t = 0; this.hittable = true; this.targetable = true; this.cool = 1.0; this.immortal = !this.duel; this.hits0 = this.G.player.stats.hitsTaken; this.anim.play(this.art?.readyClip || 'ready', { blend: 0.3 }); }
   fast() { return this.duel ? this.duel.pace * (1 + 0.055 * this.phase) : 1 + 0.1 * this.phase; }
   toRecover(t, open) { this.set('recover'); this.recT = t; this.recOpen = !!open; }
   sync(dt) {
@@ -141,8 +151,22 @@ export class RivalBoss extends Enemy {
       }
     }
     const pp = G.player.pos; this.h.gazeTarget = (this._gz || (this._gz = V())).set(pp.x, pp.y + 1.6, pp.z);
+    if (this.originalMikage && this.state === 'wait') {
+      // The idle clip looks past camera left. Counter-turn just the neck toward her sister.
+      const a = this.anim.add, preview = G.state === 'duel-select';
+      this.introTime = (this.introTime || 0) + dt;
+      const easeIn = Math.min(1, this.introTime / .82);
+      const tilt = this.h.expr === FACE.soft ? 1 : 0;
+      a[15] = 4.5 + tilt * 1.8 + Math.sin(this.anim.t * 1.7) * .62;
+      a[16] = preview ? -4 : -5.5 - 6.6 * easeIn;
+      a[17] = tilt * 1.5;
+      if (preview) this.h.gazeTarget.copy(G.camera.position);
+    }
+    this.anim.footing = G.state === 'play' && !G.cinematic && this.alive && !this.dragonActive && this.state!=='wait';
+    this.anim.circle = this.originalMikage && this.state==='idle';
     this.presence?.update(dt);
     this.anim.update(dt);
+    this.forms?.grip?.sync(this.anim, dt);
     this.presence?.floor();
     if (this.duel && !this.dragonActive && this.alive && !G.cinematic &&
         !['wait', 'dead', 'hit', 'broken', 'phase', 'clash'].includes(this.state) && this.anim.name !== 'hit') {
@@ -151,10 +175,14 @@ export class RivalBoss extends Enemy {
     this.h.update(dt, this.pos.y); this.h.updateGhosts(dt);
     this.forms?.update(dt);
     g.updateMatrixWorld(true); if (this.reg) this.reg.update(dt, this.yaw);
+    this.mask?.update(dt);
+    this.aura.update(dt);
+    G.vfx.cuts?.footfall?.(this,dt,this.forms?.kind||'moon');
     if (this.flash > 0) { this.flash = Math.max(0, this.flash - dt * 6); this.h.setFlash(1, 1, 1, this.flash * 0.7); }
-    if(this.dragonActive){this.art.syncVisual(dt);return;}
+    if(this.dragonActive){this.motionFx.clear();this.art.syncVisual(dt);return;}
     this.h.bladeWorld(this.bb, this.bt);
     const sw = this.state === 'combo' || this.state === 'dash' || this.state === 'wave' || !!this.art?.swinging;
+    this.motionFx.update(dt,sw);
     this.trail.u.uAlpha.value += ((sw ? 1 : 0) - this.trail.u.uAlpha.value) * Math.min(1, dt * 14);
     if (dt > 0 && this.h.bladeOn > 0.5) this.trail.push(this.bb, this.bt, G.time);
     // the eclipse burns in her eyes
@@ -324,8 +352,10 @@ export class RivalBoss extends Enemy {
       case 'dashWind': {
         const W = this.dashW;
         if (this.t < W - 0.2) this.turn(dirP, 8, dt);
-        _a.set(this.pos.x, this.pos.y + 0.08, this.pos.z); _b.set(this.pos.x + Math.sin(this.yaw) * 13, this.pos.y + 0.08, this.pos.z + Math.cos(this.yaw) * 13);
-        G.vfx.beam(_a, _b, 0.2 + this.t * 1.2, PALE, 0.4 + 0.3 * Math.sin(this.t * 44));
+        const d = this.dashReach();
+        _a.set(this.pos.x, this.pos.y + 0.08, this.pos.z);
+        _b.set(this.pos.x + Math.sin(this.yaw) * d, this.pos.y + 0.08, this.pos.z + Math.cos(this.yaw) * d);
+        mikageDash(G, _a, _b, Math.min(1, this.t / W), true);
         if (this.t >= W) this.doDash();
         break;
       }
@@ -568,12 +598,17 @@ export class RivalBoss extends Enemy {
     this.anim.play('skillStart', { blend: 0.1, force: true, speed: 0.3 }); G.audio.sfx('warn', 0.6, 1.2);
     this.cueParry(wind - PARRY_LEAD);
   }
+  dashReach() {
+    const st = this.G.stage, sx = Math.sin(this.yaw), sz = Math.cos(this.yaw);
+    for (let s = 12; s > 0; s -= .25) {
+      if (Math.hypot(this.pos.x + sx * s - st.cx, this.pos.z + sz * s - st.cz) <= st.arena - 1) return s;
+    }
+    return 0;
+  }
   doDash() {
-    const G = this.G, p = G.player, st = G.stage;
+    const G = this.G, p = G.player;
     this.set('dash');
-    const sx = Math.sin(this.yaw), sz = Math.cos(this.yaw);
-    let dist = 12;
-    for (let s = dist; s > 0; s -= 0.25) { const x = this.pos.x + sx * s, z = this.pos.z + sz * s; if (Math.hypot(x - st.cx, z - st.cz) <= st.arena - 1) { dist = s; break; } if (s <= 0.25) dist = 0; }
+    const sx = Math.sin(this.yaw), sz = Math.cos(this.yaw), dist = this.dashReach();
     const sx0 = this.pos.x, sz0 = this.pos.z;
     for (let i = 0; i < 3; i++) { this.h.group.position.set(sx0 + sx * dist * i / 3, this.pos.y, sz0 + sz * dist * i / 3); this.h.spawnGhost(0.4 + i * 0.07, [1.6, 0.5, 0.4], 1.0); }
     const px = p.hitPos.x - sx0, pz = p.hitPos.z - sz0, along = px * sx + pz * sz, perp = Math.abs(px * sz - pz * sx);
@@ -588,7 +623,7 @@ export class RivalBoss extends Enemy {
     }
   }
   drawFx(dt) {
-    if (this.dashLineT > 0) { this.dashLineT -= dt; const k = Math.max(0, this.dashLineT / 0.35); this.G.vfx.beam(this.dashLine[0], this.dashLine[1], 0.5 * k + 0.05, [1.8, 0.5, 0.35], k); }
+    if (this.dashLineT > 0) { this.dashLineT -= dt; const k = Math.max(0, this.dashLineT / 0.35); mikageDash(this.G, this.dashLine[0], this.dashLine[1], k); }
   }
   // ------------------------------------------------------------ wing blades: thrown from her halo, they hang round the
   // player, take aim (the line follows until it locks with a glint, PARRY_LEAD before the blade arrives) and fall in turn
@@ -610,7 +645,13 @@ export class RivalBoss extends Enemy {
   startSummon() {
     const G = this.G, st = G.stage;
     this.set('summon'); this.summonCD = 30 / (G.diff.aggro || 1); this.n = 0; this.shotT = 0.9;
-    this.blinkTo(st.cx, st.cz);
+    // Keep the centre unless the sisters would overlap in the follow shot.
+    // At the centre itself use the view direction, never an unstable zero vector.
+    const p = G.player.pos, dx = st.cx - p.x, dz = st.cz - p.z, d = Math.hypot(dx, dz);
+    if (d < 4.5) {
+      const a = d < .6 ? G.cam.yaw + Math.PI + .36 : Math.atan2(dx, dz);
+      this.blinkTo(p.x + 4.5 * Math.sin(a), p.z + 4.5 * Math.cos(a));
+    } else this.blinkTo(st.cx, st.cz);
     this.anim.play('ultA', { blend: 0.1, force: true });
     G.audio.sfx('ultStart', 0.7); G.hud.toast('月輪・十六夜');
     this.teleBig = null;
@@ -618,6 +659,9 @@ export class RivalBoss extends Enemy {
   upSummon(dt) {
     const G = this.G, p = G.player, st = G.stage;
     this.yaw += dt * 0.6;
+    // The follow rig eases in and out; release the extra headroom as soon
+    // as the last shot lands so the ground warning is fully in frame.
+    if (!this.teleBig) G.cam.loftT = Math.max(G.cam.loftT, .16);
     this.shotT -= dt;
     const total = 10;
     if (this.n < total && this.shotT <= 0) {
@@ -649,25 +693,40 @@ export class RivalBoss extends Enemy {
       if (!b.fired) {
         // it flies out from her halo to its station, then hangs there taking aim
         const k = Math.min(1, b.t / 0.35), hp = _d.lerpVectors(b.start || b.from, b.from, k * (2 - k));
+        // A rising sweep off the fan, with zero velocity on reaching the
+        // station. This only bends the visual launch, never the fired ray.
+        if (k < 1) {
+          const bend = 6.75 * k * (1 - k) * (1 - k);
+          _c.set(b.from.z - b.to.z, 0, b.to.x - b.from.x).normalize();
+          hp.addScaledVector(_c, 1.48 * bend);
+          hp.y += .91 * bend;
+        }
         if (!b.lock) b.to.set(p.pos.x + p.vel.x * 0.3, G.stage.groundY + 0.9, p.pos.z + p.vel.z * 0.3);
         _a.subVectors(b.to, b.from).normalize();
         const ft = b.from.distanceTo(b.to) / sp;
         // the glint shows on the aim line close to her (the blade itself may hang outside the frame)
         if (!b.lock && b.t >= b.wind - Math.max(0, PARRY_LEAD - ft)) { b.lock = true; G.vfx.glint(_c.copy(b.to).addScaledVector(_a, -2.6), PARRY_LEAD); G.audio.sfx('glint', 0.8); }
-        _b.copy(hp).addScaledVector(_a, 1.4);
-        G.vfx.beam(hp, _b, 0.16, [2.6, 0.7, 0.5], 1); G.vfx.glow(hp, 0.45, [2.6, 0.8, 0.5], 0.06);
-        if (k >= 1) { _c.copy(b.from).addScaledVector(_a, 22); G.vfx.beam(b.from, _c, b.lock ? 0.07 : 0.025, b.lock ? [2.2, 1.6, 1.4] : [1.6, 0.25, 0.2], b.lock ? 0.7 : 0.35); }
+        mikageRay(G, b, hp, _a, k);
         if (b.t >= b.wind) { b.fired = true; b.t = 0; b.pos = b.from.clone(); b.dir = _a.clone(); G.audio.sfx('ultSlash', 0.6, 1.3); }
       } else {
         const dir = b.dir;
         _b.copy(b.pos); b.pos.addScaledVector(dir, sp * dt);
-        _c.copy(b.pos).addScaledVector(dir, -2.2);
-        G.vfx.beam(_c, b.pos, 0.2, [2.8, 0.8, 0.5], 1);
+        mikageRay(G, b, b.pos, dir, 1);
         const px = p.hitPos.x - _b.x, py = p.pos.y + 1.0 - _b.y, pz = p.hitPos.z - _b.z;
         const al = Math.max(0, Math.min(sp * dt, px * dir.x + py * dir.y + pz * dir.z));
         const dd = Math.hypot(px - dir.x * al, py - dir.y * al, pz - dir.z * al);
         if (!b.hit && dd < 0.8) { b.hit = true; p.tryHit({ dmg: 55 * G.diff.dmg, from: _d.copy(b.pos).addScaledVector(dir, -1), owner: this, knock: 4, noStagger: true, projectile: b }); }
-        if (b.pos.y < G.stage.groundY + 0.1 || b.t > 1.2) { _d.copy(b.pos); _d.y = G.stage.groundY + 0.05; G.vfx.sparks(_d, UP, 10, { speed: 6, color: [2.8, 1.0, 0.6] }); G.vfx.ring(_d, 0.2, 1.4, [2.6, 0.7, 0.5], 0.25); this.blades.splice(i, 1); }
+        if (b.pos.y < G.stage.groundY + 0.1 || b.t > 1.2) {
+          if (b.pos.y < G.stage.groundY + 0.1) {
+            const y = G.stage.groundY + .05;
+            _d.copy(b.pos).addScaledVector(dir, Math.max(-sp * dt, Math.min(0, (y - b.pos.y) / Math.min(-.001, dir.y))));
+            _d.y = y;
+            G.vfx.glow(_d, 1.45, [2.36, .79, .59], .19);
+            G.vfx.sparks(_d, UP, 13, { speed: 6, color: [2.8, 1.0, 0.6] });
+            G.vfx.ring(_d, .12, 1.44, [2.6, .7, .5], .25);
+          }
+          this.blades.splice(i, 1);
+        }
       }
     }
   }
@@ -688,7 +747,11 @@ export class RivalBoss extends Enemy {
   upEclipse(dt) {
     const G = this.G, p = G.player, st = G.stage;
     this.turn(this.dirP(), 4, dt);
-    if (st.setEclipse) st.setEclipse(Math.min(1, 0.78 + this.t / 2.4 * 0.22));
+    if (st.setEclipse) {
+      // The last thread of daylight slips off the rim on the radial burst.
+      const q = Math.min(1, this.t / 1.34);
+      st.setEclipse(q * q * (3 - 2 * q));
+    }
     if (Math.random() < dt * 30) { _a.set(this.pos.x, this.pos.y + 0.7, this.pos.z); G.vfx.motes(_a, 2.2, 2, [2.8, 0.3, 0.25]); }
     if (!this.ecl && this.t >= 1.3) {
       this.ecl = 1; this.h.setExpression(FACE.shout);
@@ -726,73 +789,7 @@ export class RivalBoss extends Enemy {
     this.clearAttack(); this.broken = 0; this.str = null; this.sig = false; this.dmgMul = 1; this.set('clash'); this.vel.set(0, 0, 0);
     G.flow.run(this.clashSeq());
   }
-  *clashSeq() {
-    const G = this.G, p = G.player, hud = G.hud, cam = G.cam, st = G.stage;
-    G.cinematic = true; p.control = false; p.invuln = 99; hud.bars(true); G.projectiles.length = 0; this.blades.length = 0;
-    // bring both to the centre line, face to face
-    const ax = (p.pos.x + this.pos.x) / 2, az = (p.pos.z + this.pos.z) / 2;
-    let dir = Math.atan2(this.pos.x - p.pos.x, this.pos.z - p.pos.z);
-    const d0 = Math.hypot(ax - st.cx, az - st.cz); const cxx = d0 > st.arena - 4 ? st.cx + (ax - st.cx) / d0 * (st.arena - 4) : ax, czz = d0 > st.arena - 4 ? st.cz + (az - st.cz) / d0 * (st.arena - 4) : az;
-    p.setState('ult'); p.h.spawnGhost(0.4); this.h.spawnGhost(0.4, [1.6, 0.5, 0.4]);
-    p.place(cxx - Math.sin(dir) * 0.78, czz - Math.cos(dir) * 0.78, dir);
-    this.pos.set(cxx + Math.sin(dir) * 0.78, st.groundY, czz + Math.cos(dir) * 0.78); this.yaw = dir + Math.PI; this.sync(0); this.h.resetSoft(); this.trail.clear(); p.trail.clear();
-    p.anim.play('guard', { blend: 0.0, force: true }); this.anim.play('guard', { blend: 0.0, force: true });
-    p.h.setExpression(FACE.shout); p.exprLock = 99;
-    G.audio.sfx('parry'); G.audio.duck(0.2); cam.shake(0.6); G.post.u.uImpact.value = 1; G.impactT = 0.07;
-    const sideX = Math.cos(dir), sideZ = -Math.sin(dir);
-    cam.play((t) => { const k = Math.min(1, t / 3.5); const a = 0.25 * Math.sin(t * 0.7); return { pos: [cxx + sideX * (2.5 - k * 0.5) + Math.sin(dir) * a, st.groundY + 1.25, czz + sideZ * (2.5 - k * 0.5) + Math.cos(dir) * a], tgt: [cxx, st.groundY + 1.3, czz], fov: 38, roll: 0.04 * Math.sin(t * 9) * (1 - k) }; });
-    hud.say('ミカゲ', '……その剣、誰のために振るうの。', 2.4);
-    yield 0.9;
-    let gauge = 0.35, t = 0, won = false;
-    while (true) {
-      const dt = yield null; t += dt;
-      if (G.input.b.attack.pressed) { gauge += 0.085; G.audio.sfx('clash', 0.35, 1 + gauge * 0.6); cam.shake(0.12); }
-      gauge -= dt * (0.16 + t * 0.012);
-      gauge = Math.max(0, Math.min(1, gauge));
-      hud.prompt(true, gauge, G.input.touch ? '鍔迫り合い —「斬」連打！' : '鍔迫り合い — 連打！');
-      // sparks where the blades cross
-      p.h.bladeWorld(_a, _b); _c.copy(_a).lerp(_b, 0.45); this.h.bladeWorld(_a, _b); _c.lerp(_d.copy(_a).lerp(_b, 0.45), 0.5);
-      if (Math.random() < dt * 50) G.vfx.sparks(_c, UP, 2, { speed: 6, spread: 1.2, color: [2.8, 2.2, 1.4], size: 0.06 });
-      if (Math.random() < dt * 8) G.vfx.flare(_c, 0.9 + gauge, [2.6, 2.0, 2.4], 0.08);
-      const lean = (gauge - 0.5) * 0.3;
-      p.anim.add.fill(0); this.anim.add.fill(0);
-      p.anim.add[0 + 2] = lean; this.anim.add[0 + 2] = -lean;
-      if (gauge >= 1) { won = true; break; }
-      if (t > 7 && gauge <= 0.02) break;
-      if (t > 14) { won = gauge > 0.4; break; }
-    }
-    hud.prompt(false); p.anim.add.fill(0); this.anim.add.fill(0);
-    G.post.u.uImpact.value = 1; G.impactT = 0.1; G.post.u.uFlash.value.set(1, 1, 1, 0.8); cam.shake(1); G.audio.sfx('parry'); G.audio.sfx('break');
-    G.vfx.burst(_c, 50, { speed: 12, color: [2.8, 2.2, 1.6] }); G.vfx.ring(_c, 0.3, 4, [2.8, 2.2, 2.0], 0.4, false, _a.set(sideX, 0, sideZ));
-    if (!won) { p.hp = Math.max(1, p.hp - 140); p.syncHud(); hud.say('イナバ', '押し負けた……！ でも、仮面に亀裂が！', 2.6); }
-    // she is thrown back; the mask breaks
-    const bx = this.pos.x + Math.sin(dir) * 4.5, bz = this.pos.z + Math.cos(dir) * 4.5;
-    this.h.spawnGhost(0.4, [1.6, 0.5, 0.4]);
-    const ddx = bx - this.pos.x, ddz = bz - this.pos.z; this.pos.x = bx; this.pos.z = bz; this.h.shiftSoft(ddx, 0, ddz);
-    this.anim.play('hit', { blend: 0.05, force: true }); p.anim.play(won ? 'parry' : 'hit', { blend: 0.05, force: true });
-    yield 0.5;
-    this.anim.play('death', { blend: 0.2, force: true, speed: 2.2 });
-    cam.play((tt) => { const k = Math.min(1, tt / 2.4); return { pos: [bx - Math.sin(dir) * (2.4 - k * 0.5) + sideX * 0.7, st.groundY + 1.0 + k * 0.2, bz - Math.cos(dir) * (2.4 - k * 0.5) + sideZ * 0.7], tgt: [bx, st.groundY + 1.05, bz], fov: 32 }; });
-    yield 0.8;
-    if (this.h.mask) { this.h.mask.visible = false; this.h.hairCap.set.uniforms.uBrowThru.value = 0.6; this.h.rig.b('head').getWorldPosition(_a); _a.y += 0.1; G.vfx.burst(_a, 26, { speed: 5, color: [2.6, 2.4, 2.8], size: 0.06 }); G.vfx.flare(_a, 1.6, [2.8, 2.6, 3.0], 0.14); G.audio.sfx('clash', 0.9, 1.5); }
-    this.h.setExpression(FACE.hurt);
-    yield 0.9;
-    hud.say('ミカゲ', '……仮面を。ふふ、やるじゃない。', 2.6);
-    this.anim.play('ready', { blend: 0.6, force: true }); this.h.setExpression(FACE.battle);
-    yield 2.4;
-    // eclipse deepens
-    this.phase = 1; this.speed = 5.1; this.hitN = 0;
-    hud.say('ミカゲ', 'なら見せてあげる。月読流・奥伝——蝕の剣。', 3.0);
-    G.audio.sfx('ultStart', 0.8);
-    _a.set(bx, st.groundY + 0.1, bz); G.vfx.ring(_a, 0.5, 9, [3, 0.6, 0.5], 0.9); G.vfx.burst(_a.setY(st.groundY + 1), 60, { speed: 9, color: [2.8, 0.7, 0.5], grav: 0, life: 0.9 });
-    let e = 0.5; let tt2 = 0;
-    while (tt2 < 2.2) { const dt = yield null; tt2 += dt; e = Math.min(1, 0.5 + tt2 / 2.2 * 0.28); if (st.setEclipse) st.setEclipse(e); }
-    hud.toast('第二幕 — 蝕');
-    hud.bars(false); cam.stopCine(); cam.snapBehind(p.dirTo(this.pos)); G.cinematic = false; p.control = true; p.invuln = 1.0; p.exprLock = 0; p.setState('idle'); p.anim.play('ready', { blend: 0.2 });
-    G.audio.duck(0.42);
-    this.poise = this.maxPoise; this.set('idle'); this.cool = 1.0; this.blockCD = 1.0; this.summonCD = 12;
-    hud.say('イナバ', '剣速が上がってます！ 赤い予兆は受けられません、避けて！', 3.6);
-  }
+  *clashSeq() { yield* lockSequence(this); }
   // (the endless night) no scene: a shade of her that the eclipse threw — it falls, and is gone in light
   *phantomOut() {
     const G = this.G;
@@ -819,22 +816,29 @@ export class RivalBoss extends Enemy {
     yield 4.0;
     hud.say('ミカゲ', '強くなったわね、カグヤ。', 2.8);
     yield 3.0;
-    hud.say('ミカゲ', '行きなさい。帝の玉座は、この柱のてっぺん。——月は、まだ斬れる。', 4.2);
+    hud.say('ミカゲ', '全機、東京の封鎖を解け。近衛は私とここを守れ。', 4.2);
     let e = 1, t = 0;
     while (t < 4.2) { const dt = yield null; t += dt; e = Math.max(0, 1 - t / 4); if (st.setEclipse) st.setEclipse(e); }
     p.anim.play('victory', { blend: 0.3, force: true }); p.h.setExpression(FACE.soft); p.exprLock = 99;
     const yy = p.yaw;
     cam.play((tt) => { const k = Math.min(1, tt / 4.5); const a = yy + 0.7 - k * 0.5; return { pos: [p.pos.x + Math.sin(a) * (3.3 - k * 0.8), st.groundY + 1.2 + k * 0.15, p.pos.z + Math.cos(a) * (3.3 - k * 0.8)], tgt: [p.pos.x, st.groundY + 1.32, p.pos.z], fov: 35 }; });
     G.audio.music('calm');
-    hud.say('カグヤ', '……ええ。見ていて、姉さま。', 3.0);
+    hud.say('カグヤ', '……二人で、でしょう？ 姉さま。', 3.0);
     yield 1.1; p.h.bladeTarget = 0;
     yield 2.6;
-    hud.say('イナバ', '天頂まであと少しです、カグヤ様。——夜明けまでに、月を取り返しましょう！', 4.0);
-    yield 4.2;
-    p.h.setExpression(FACE.smile);
-    yield 1.2;
+    if(G.checkpoint?.from==='single'){
+      hud.say('イナバ', '関所、三つとも開きました！ これで皆さん、家に帰れます！', 4.0);
+      yield 4.2;
+      p.h.setExpression(FACE.smile);
+      yield 1.2;
+    }else{
+      hud.say('イナバ', '関所、開きました！　でも、帝の艦隊が東京に向かってます！', 3.42);
+      yield .76;
+      p.h.setExpression(FACE.battle);
+      yield 2.94;
+    }
     p.exprLock = 0; p.invuln = 0;
     this.remove = true;
   }
-  dispose() { this.art?.dispose?.();if(this.dragon){this.dragon.dispose();this.dragon=null;this.dragonActive=false;} this.forms?.dispose(); this.hazards?.dispose(); this.h.dispose(); if (this.reg) this.reg.dispose(); this.G.scene.remove(this.trail.mesh); const i = this.G.vfx.trails.indexOf(this.trail); if (i >= 0) this.G.vfx.trails.splice(i, 1); this.clearAttack(); }
+  dispose() { this.lockCleanup?.(); this.mask?.dispose(); this.aura?.dispose(); this.motionFx?.dispose(); this.art?.dispose?.();if(this.dragon){this.dragon.dispose();this.dragon=null;this.dragonActive=false;} this.forms?.dispose(); this.hazards?.dispose(); this.h.dispose(); if (this.reg) this.reg.dispose(); this.G.scene.remove(this.trail.mesh); const i = this.G.vfx.trails.indexOf(this.trail); if (i >= 0) this.G.vfx.trails.splice(i, 1); this.clearAttack(); }
 }

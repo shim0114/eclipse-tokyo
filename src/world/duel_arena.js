@@ -1,3 +1,7 @@
+import { impacts,strikeGLSL } from '../fx/impact_light.js';
+import { lightArchitecture, floorLight } from './duel_radiance.js';
+import { STELLAR_SLAB } from './star_floor.js';
+import { rebuildHorizon } from './astral_city.js';
 // Clear combat floors, with layered architecture outside movement reach.
 // All duel locations share the same readable attack-telegraph contract.
 import { GU, makeEnvTexture } from '../char/toon.js';
@@ -13,7 +17,7 @@ const THEMES = {
   purgatory: {seed: 7103, radius: 15.5, floor: 0x40343e, line: 0x9c8067, zen: 0x120f1e, hor: 0x55372e, glow: 0x371f1b, accent: 0xf3bb85, sky: [.25,.20,.29], ground: [.10,.07,.085], type: 5, wet: .28, fog: .0038},
   glass: {seed: 3817, radius: 15.5, floor: 0x536d72, line: 0xb5cbc4, zen: 0x0e1d31, hor: 0x3b606b, glow: 0x142e37, accent: 0xaeddd3, sky: [.31,.43,.47], ground: [.10,.16,.18], type: 6, wet: .86, fog: .0036},
   ruins: {seed: 2496, radius: 15.5, floor: 0x596264, line: 0xb6ac8f, zen: 0x10192c, hor: 0x354a59, glow: 0x1c2934, accent: 0xd7c4a7, sky: [.32,.39,.46], ground: [.10,.14,.17], type: 7, wet: .58, fog: .0034},
-  astral: {seed: 9907, radius: 16.0, floor: 0x9193ab, line: 0xcbb477, zen: 0x080c25, hor: 0x34324e, glow: 0x181932, accent: 0xe8d5aa, sky: [.35,.37,.51], ground: [.13,.14,.24], type: 8, wet: .5, fog: .0023},
+  astral: {seed: 9907, radius: 16.0, floor: 0x263f66, line: 0xcbb477, zen: 0x080c25, hor: 0x293c68, glow: 0x141f39, accent: 0xe8d5aa, sky: [.35,.37,.51], ground: [.13,.14,.24], type: 8, wet: .5, fog: .0023},
   court: { seed: 119, radius: 14.5, floor: 0x56616d, line: 0xb7bac0, zen: 0x101927, hor: 0x253949, glow: 0x1a2730, accent: 0xc7d5f2, sky: [0.27, 0.32, 0.40], ground: [0.11, 0.12, 0.15], type: 0, wet: 0.65, fog: 0.0055 },
   roof: { seed: 213, radius: 15, floor: 0x2f3844, line: 0xc0b7a4, zen: 0x080d17, hor: 0x1d3345, glow: 0x12383b, accent: 0x8bc7c6, sky: [0.22, 0.27, 0.36], ground: [0.08, 0.11, 0.15], type: 1, wet: 0.9, fog: 0.006 },
   maple: { seed: 817, radius: 14.5, floor: 0x695e58, line: 0xd3b391, zen: 0x302a3b, hor: 0x74605d, glow: 0x594333, accent: 0xf1be83, sky: [0.42, 0.34, 0.32], ground: [0.15, 0.12, 0.10], type: 2, wet: 0.25, fog: 0.0045 },
@@ -23,7 +27,7 @@ const THEMES = {
 
 function floorMesh(theme, size = 160) {
   const tele = Array.from({ length: 8 }, () => new THREE.Vector4(0, 0, 0, -1));
-  const u = Object.assign({}, KU, {
+  const u = Object.assign({}, KU, impacts, {
     uTele: { value: tele }, uFloor: { value: new THREE.Color(theme.floor) }, uLine: { value: new THREE.Color(theme.line) },
     uRadius: { value: theme.radius }, uKind: { value: theme.type }, uMirror: { value: 0 }, uDuelPhase: {value:0},
     tRefl: { value: null }, uTexMat: { value: new THREE.Matrix4() },
@@ -41,10 +45,13 @@ function floorMesh(theme, size = 160) {
       uniform vec4 uTele[8]; uniform vec3 uFloor,uLine; uniform float uRadius,uKind,uMirror,uDuelPhase; uniform sampler2D tRefl;
       uniform float uGloss,uDark,uGlowK,uF0,uRough,uRip,uPuddle,uPoolKind,uVein; uniform vec3 uGlowCol,uVeinCol; uniform vec4 uPool[3]; uniform vec3 uPoolCol[3];
       ${KIT_GLSL}
+      ${strikeGLSL}
       float line(float x,float w){return 1.0-smoothstep(w,w+fwidth(x)*1.5,abs(x));}
       float seg(vec2 p,vec2 a,vec2 b,float w){vec2 pa=p-a,ba=b-a;float h=clamp(dot(pa,ba)/dot(ba,ba),0.0,1.0);return line(length(pa-ba*h),w);}
       float stoneHash(vec2 p){return fract(sin(dot(p,vec2(123.47,289.13)))*43758.1459);}
       float stoneNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(stoneHash(i),stoneHash(i+vec2(1,0)),f.x),mix(stoneHash(i+vec2(0,1)),stoneHash(i+1.0),f.x),f.y);}
+      ${floorLight(theme.type)}
+      ${theme.type===8?STELLAR_SLAB:''}
       // Distance to an irregular slab edge, plus a stable per-slab tint. Only
       // the new ruined-castle floor uses this tessellation.
       vec3 wornSlab(vec2 p){
@@ -59,29 +66,31 @@ function floorMesh(theme, size = 160) {
       void main(){
         vec2 p=vW.xz; float r=length(p); if(uKind>7.5&&r>17.24)discard; if(uKind>4.5&&uKind<5.5&&r>18.70)discard; vec2 size=vec2(2.0,1.2);
         if(uKind>2.5&&uKind<3.5)size=vec2(1.0); if(uKind>0.5&&uKind<1.5)size=vec2(4.0);
+        float footPx=max(fwidth(p.x),fwidth(p.y));
         vec2 cell=p/size; cell.x+=mod(floor(cell.y),2.0)*0.5;
         vec2 f=abs(fract(cell)-0.5)*size; float edge=min(size.x*0.5-f.x,size.y*0.5-f.y);
         float tile=fract(sin(dot(floor(cell),vec2(127.1,311.7)))*43758.5453);
         float grain=fract(sin(dot(p,vec2(188.72,71.75)))*43758.5453);
-        vec3 base=uFloor*(0.89+0.14*tile+0.025*grain);base*=mix(0.70,1.0,smoothstep(0.015,0.036,edge));
+        vec3 base=uFloor*(0.89+0.14*tile+0.025*grain);float aa=min(footPx,.45)*.39;
+        base*=1.-.29*(1.-smoothstep(.008,.045+aa,edge))*.042/(.042+aa);
         float border=line(r-uRadius,0.035)+line(r-uRadius+0.24,0.012)*0.35;
         float emblem=line(r-2.8,0.018)*0.16+line(p.x,0.009)*line(p.y,3.2)*0.13+line(p.y,0.009)*line(p.x,3.2)*0.13;
         if(uKind>0.5&&uKind<1.5){emblem+=line(r-6.2,0.035)*0.23;emblem+=line(abs(p.x)-1.2,0.045)*step(abs(p.y),2.0)*0.18;}
         if(uKind>3.5&&uKind<4.5){emblem+=line(r-7.0,0.026)*0.24+line(r-7.3,0.012)*0.17;}
         if(uKind>5.5&&uKind<6.5){emblem+=line(abs(p.x)-6.0,.018)*.22+line(p.y,0.018)*step(abs(p.x),5.5)*.18;}
-        if(uKind>7.5){emblem+=line(r-7.5,.014)*.15+line(r-12.0,.018)*.2;float rays=line(sin(atan(p.y,p.x)*8.0)*r,.012)*smoothstep(7.5,8.0,r);emblem+=rays*.15;}
         base=mix(base,uLine,clamp(border*0.45+emblem,0.0,0.75));
         if(r>uRadius+0.55)base*=0.69;
-        float glowM=0.0;
-        // Types 0-4 above retain their original arithmetic and appearance.
+        float glowM=0.0,lip=edge,chip=0.,plate=tile;
+        // The first five venues keep the rectangular floor plan.
         // New locations each get an authored surface; none adds red emission.
         if(uKind>4.5&&uKind<5.5){
           vec2 q=p/vec2(4.6,3.5);q.x+=stoneHash(vec2(floor(q.y),7.0))*.87;
           vec2 id=floor(q),local=(fract(q)-.5)*vec2(4.6,3.5);
           float seed=stoneHash(id),edge2=min(2.3-abs(local.x),1.75-abs(local.y));
+          lip=edge2;plate=seed;
           float seam=1.0-smoothstep(.012,.048,edge2);
           float fissure=local.x*.57+local.y*.81+.13*sin(local.y*2.9+seed*17.0)+.045*sin(local.y*8.3+seed*4.0);
-          float crack=line(fissure,.009)*step(.39,seed);
+          float crack=line(fissure,.009)*step(.39,seed);chip=crack;
           float grain2=stoneNoise(p*.65)*.7+stoneNoise(p*3.2)*.3;
           base=uFloor*(.80+.20*seed+.065*grain2);
           base*=1.0-seam*.29-crack*.21;
@@ -103,6 +112,7 @@ function floorMesh(theme, size = 160) {
           base+=vec3(.32,.15,.035)*heat*(1.0+.12*uDuelPhase);
         }else if(uKind>5.5&&uKind<6.5){
           vec2 q=p/5.6,local=(fract(q)-.5)*5.6;float seed=stoneHash(floor(q));
+          lip=min(2.8-abs(local.x),2.8-abs(local.y));plate=seed;
           float joint=line(2.8-abs(local.x),.009)+line(2.8-abs(local.y),.009);
           float inset=max(line(2.65-abs(local.x),.006),line(2.65-abs(local.y),.006));
           float depth=.5+.5*sin(local.x*.24+local.y*.18+seed*1.4);
@@ -121,9 +131,10 @@ function floorMesh(theme, size = 160) {
           base+=vec3(.010,.014,.013)*brushed;
         }else if(uKind>6.5&&uKind<7.5){
           vec3 slab=wornSlab(p/vec2(3.8,3.1));float edge2=slab.x*2.5;
+          lip=edge2;plate=slab.y;
           float joint=1.0-smoothstep(.016,.069,edge2),wear=stoneNoise(p*.52);
           float fissure=p.x*.43+p.y*.76+stoneNoise(p*.43)*.41;
-          float crack=line(sin(fissure*.69)*1.5,.012)*step(.66,slab.y);
+          float crack=line(sin(fissure*.69)*1.5,.012)*step(.66,slab.y);chip=crack;
           base=uFloor*(.92+.15*slab.y+.07*wear)+vec3(.022,.025,.019);
           base*=1.0-joint*.22-crack*.13;
           float moss=(1.0-smoothstep(.04,.19,edge2))*smoothstep(.48,.82,stoneNoise(p*.28+11.0));
@@ -142,13 +153,6 @@ function floorMesh(theme, size = 160) {
           base*=1.0-damp;
           base*=.91+.13*stoneNoise(p*11.0);
         }else if(uKind>7.5){
-          float flow=stoneNoise(p*.19)+stoneNoise(p*.46+5.0)*.38;
-          float vein=1.0-smoothstep(.018,.16,abs(sin(p.x*.39+p.y*.23+flow*3.1)));
-          float hairline=1.0-smoothstep(.008,.028,abs(sin(p.x*.39+p.y*.23+flow*3.1+.055)));
-          base=mix(uFloor,vec3(.81,.81,.84),.62)*(1.0-vein*.07-hairline*.035);
-          base*=.986+.024*stoneNoise(p*.88);
-          vec2 marbleCell=abs(fract(p/8.0)-.5)*8.0;
-          float joint=line(4.0-marbleCell.x,.008)+line(4.0-marbleCell.y,.008);base*=1.0-min(joint,1.0)*.045;
           // 星座: a square and a diamond nested about the centre, a lattice of diamonds between them, and constellations of
           // stars joined by straight lines towards the edge (no rings, no petals)
           vec2 diamond=mat2(.7071068,-.7071068,.7071068,.7071068)*p;
@@ -159,15 +163,34 @@ function floorMesh(theme, size = 160) {
             vec2 s0=d*12.1+e*.9,s1=d*13.6-e*.7,s2=d*12.6-e*2.3,s3=d*14.4+e*1.8;
             links+=seg(p,s0,s1,.011)+seg(p,s1,s2,.011)+seg(p,s0,s3,.011);
             for(int q=0;q<4;q++){vec2 sp=q==0?s0:q==1?s1:q==2?s2:s3;vec2 dd=abs(p-sp);stars+=1.0-smoothstep(.0,.05,dd.x+dd.y*2.4-.2)+1.0-smoothstep(.0,.05,dd.y+dd.x*2.4-.2);}}
-          base=mix(base,vec3(.57,.49,.33),clamp(geometry*.36+lattice*.22+links*.42+stars*.55+line(r-uRadius,.012)*.17,0.0,.6));
-          glowM=clamp(geometry*.7+lattice*.3+links*.8+stars,0.0,1.0);
+          glowM=clamp(geometry*.72+lattice*.21+links*.83+stars,0.0,1.0);
         }
-        vec3 N=vec3(0.0,1.0,0.0); vec3 V=normalize(cameraPosition-vW);
+        vec3 V=normalize(cameraPosition-vW);
+        ${theme.type===8?'vec3 col=starGlass(p,r,V,glowM);':`
+
         // metres of floor under one pixel: what is finer than that is left out (far water would only glitter with noise)
-        float fwp=max(fwidth(p.x),fwidth(p.y)),nearK=1.0-smoothstep(.10,.42,fwp);
-        if(uKind>4.5){float relief=stoneNoise(p*(uKind>7.5?.75:2.8));vec2 grad=vec2(dFdx(relief),dFdy(relief))*nearK;N=normalize(vec3(-grad.x*.7,1.,-grad.y*.7));}
+        float fwp=footPx,nearK=1.0-smoothstep(.10,.42,fwp);
+        float stone=stoneNoise(p*.57+3.17);
+        float pore=stoneNoise(p*7.15+stone*.55);
+        float coarse=stoneNoise(p*2.63+pore*.17);
+        float damp=smoothstep(.333,.66,.50*stoneNoise(p*.21+3.7)+.29*stone+.21*coarse);
+        float glossy=clamp(glaze*(.56+.41*damp+.14*(plate-.5)),.18,1.);
+        float bevel=1.-(1.-smoothstep(.002,.064+aa,lip))*.064/(.064+aa);
+        float relief=.009*coarse+.0018*pore+.018*stone;
+        if(uRip>0.){
+          relief=.006*stoneNoise(p*1.57+vec2(.28*uTime,.0))+.009*stoneNoise(p*.63-vec2(0.,.23*uTime));
+          damp=.86+.14*damp;
+        }
+        float height=(.006*bevel-.003*chip)*nearK+relief*(1.25-.71*glossy);
+        vec3 N=reliefNormal(p,height);
+        float penumbra=.48*stone+.52*stoneNoise(p*.149+vec2(.005*uTime,2.3));
+        float shafts=smoothstep(.26,.72,penumbra);
+        base*=mix(.8,1.04,shafts)*(.921+.095*plate+.12*pore)*(.74+.26*bevel);
+        base*=1.-damp*.121;
+        if(uKind<4.5)base*=.8;
         if(uGloss>0.0)base*=uDark;
         vec3 lit=toLin(base)*(kitAmbient(N)+kitLights(vW,N,0.35)+vec3(uGloss>0.0&&uDark<.99?0.06:0.19));
+        lit+=toLin(base)*moonKey*(.09+.33*shafts);
         vec3 col=kitTone(lit);
         if(uGloss>0.0){
           float pulse=.74+.26*sin(uTime*1.15-r*.42);
@@ -184,16 +207,17 @@ function floorMesh(theme, size = 160) {
             float v=(1.0-smoothstep(0.0,.03,abs(n1-.5)))*smoothstep(.32,.62,n2);
             col+=uVeinCol*uVein*v*(.55+.45*sin(uTime*1.7-r*.55+n2*6.0));
           }
-          if(uRip>0.0){float cz=pow(abs(sin((stoneNoise(p*.8+vec2(uTime*.18,0.))+stoneNoise(p*1.9-vec2(0.,uTime*.13)))*7.0)),22.0);col+=vec3(.025,.1,.11)*cz*uRip*(1.0-smoothstep(uRadius-1.0,uRadius+3.0,r));}
+          if(uRip>0.0){float cz=pow(abs(sin((stoneNoise(p*.8+vec2(uTime*.18,0.))+stoneNoise(p*1.9-vec2(0.,uTime*.13)))*7.0)),22.0);col+=vec3(.018,.048,.054)*cz*uRip*(1.0-smoothstep(uRadius-1.0,uRadius+3.0,r));}
         }
         if(uKind>5.5&&uKind<6.5){
-          float warmPool=exp(-pow((abs(p.x)-13.2)/4.1,2.0)-pow((p.y-27.2)/8.0,2.0));
+          vec2 poolDist=vec2((abs(p.x)-13.2)/4.1,(p.y-27.2)/8.0);
+          float warmPool=exp(-dot(poolDist,poolDist));
           col+=vec3(.12,.069,.025)*warmPool;
         }
         if(uKind>5.5&&uKind<6.5){float sheen=.018+.05*pow(1.0-max(dot(N,V),0.0),3.0);col=mix(col,kitSky(reflect(-V,N)),sheen);}
         if(uMirror>0.5&&vRefl.w>0.0){
           if(uGloss>0.0){
-            vec2 ruv=vRefl.xy/vRefl.w;float wetM=1.0;
+            vec2 ruv=vRefl.xy/vRefl.w+N.xz*.024;float wetM=.73+.27*glossy;
             if(uPuddle>0.0)wetM=mix(.38,1.0,smoothstep(.40,.62,stoneNoise(p*.23+3.7)));
             vec2 rip=vec2(0.0);
             if(uRip>0.0){
@@ -209,8 +233,11 @@ function floorMesh(theme, size = 160) {
             float fres=pow(1.0-max(dot(N,V),0.0),5.0);
             float F=clamp((uF0+(1.0-uF0)*fres)*uGloss*wetM,0.0,.95);
             col=col*(1.0-F*.85)+refl*F;
-          }else{vec3 refl=texture2DProj(tRefl,vRefl).rgb;float F=0.035+0.26*pow(1.0-max(dot(N,V),0.0),3.0);col=mix(col,refl,F*uWet);}
+          }else{vec3 refl=texture2D(tRefl,vRefl.xy/vRefl.w+N.xz*.039).rgb;float F=.058+.37*pow(1.0-max(dot(N,V),0.0),2.7);col=mix(col,refl,F*glossy);}
         }
+        col+=lustre(p,N,V,damp,glossy)*(.55+.45*bevel);
+        `}
+        col+=impactReflection(vW,${theme.type===8?'vec3(0.,1.,0.)':'N'},V,.86);
         for(int i=0;i<8;i++)if(uTele[i].w>=0.0){
           float d=length(p-uTele[i].xy)/max(uTele[i].z,0.1);float outline=1.0-smoothstep(0.012,0.035,abs(d-1.0));
           float fill=(1.0-smoothstep(0.97,1.0,d))*(0.12+0.16*(1.0-smoothstep(uTele[i].w,uTele[i].w+0.03,d)));
@@ -240,10 +267,24 @@ function sign(root, text, sub, x, y, z, w, h, owned, color = '#d8e2dd', yaw = 0)
 
 function lamp(kit, x, z, col = 0xf1d2a2, tall = 2.6) {
   const b = kit.batch('architecture');
-  b.box(x, 0.2, z, 0.7, 0.4, 0.7, { col: 0x353941 });
-  b.box(x, tall * 0.5, z, 0.12, tall, 0.12, { col: 0x242a33, metal: 0.65 });
-  b.box(x, tall, z, 0.55, 0.65, 0.55, { col, emis: 1.2 });
-  b.box(x, tall + 0.4, z, 0.78, 0.11, 0.78, { col: 0x272e38, metal: 0.5 });
+  const bronze={col:0x705943,rough:.35,metal:.62}, dark={col:0x31313c,metal:.51,rough:.34};
+  b.cyl(x,.005,z,.431,.382,.095,12,dark);
+  b.cyl(x,.1,z,.331,.202,.26,12,{col:0x514e54});
+  b.cyl(x,.36,z,.172,.076,.086,12,bronze);
+  b.cyl(x,.446,z,.081,.055,tall-.88,12,dark);
+  for(const h of [-.414,-.348,.35])b.cyl(x,tall+h,z,.21,.21,.043,12,bronze);
+  for(let j=0;j<5;j++){
+    const w=i=>.176+.104*Math.sin(i*Math.PI/5);
+    b.cyl(x,tall-.32+.133*j,z,w(j),w(j+1),.133,16,{col,emis:.58+.34*Math.sin((j+.5)*Math.PI/5)});
+    if(j)b.cyl(x,tall-.324+.133*j,z,w(j)+.005,w(j)+.005,.009,16,bronze);
+  }
+  for(let j=0;j<6;j++){
+    const a=j*Math.PI/3;
+    b.cyl(x+.288*Math.sin(a),tall-.36,z+.288*Math.cos(a),.012,.012,.75,6,dark);
+  }
+  b.cyl(x,tall+.383,z,.421,.392,.049,12,bronze);
+  b.cyl(x,tall+.432,z,.401,.09,.213,12,dark);
+  b.cyl(x,tall+.645,z,.089,.014,.095,12,bronze);
   kit.light(x, tall, z, col, 18, 19, { key: 1 }); kit.glow([x, tall, z], col, 1.7);
 }
 
@@ -279,6 +320,8 @@ function court(kit, owned) {
   const b=kit.batch('architecture');
   for(const x of [-22,22]) {
     b.box(x,2.3,0,1.0,4.6,48,{col:0xabb0af}); b.box(x,4.7,0,1.8,0.38,49,{col:0x303945,metal:0.35});
+    for(const h of [.15,.33,4.09,4.32,4.48])b.box(x,h,0,1.47,.068,47.82,{col:0x4e4a49,metal:.46,rough:.32});
+    for(let z=-22;z<=22;z+=.6)b.box(x,4.53,z,1.74,.27,.093,{col:0x343143});
     for(let z=-20;z<=20;z+=4){b.box(x*0.98,2.3,z,1.18,4.8,0.2,{col:0x363f4a});}
   }
   // Broad shoji pavilion, with layered eaves and fine vertical battens.
@@ -301,6 +344,11 @@ function roof(kit, owned) {
   }
   for(const x of [-20,20])for(const z of [-12,12]){b.box(x,1.2,z,3,2.4,4,{col:0x48525b,metal:0.4});for(let j=0;j<8;j++)b.box(x-1.51,.35+j*.22,z,.04,.08,3.7,{col:0x202e38});}
   b.box(0,2.3,22,11,4.6,.5,{col:0x26313c});sign(kit.root,'雨宿りは、まだ先。','TOKYO / AFTERHOURS 03:17',0,2.75,21.7,9,2.25,owned,'#91c8c3');
+  // The service wall has recessed vents, a wet sill and a pair of edge strips.
+  for(const h of [.21,4.47])b.box(0,h,21.64,11.02,.068,.13,{col:0x9cf1ff,emis:1.1});
+  for(let j=0;j<22;j++){
+    b.box(-5.26+.5*j,2.28,21.72,.035,4.16,.09,{col:0x516472,rough:.23,metal:.67});
+  }
   for(const x of [-16,16])for(const z of [-10,10])lamp(kit,x,z,0xa6d9df,3.3);
   kit.light(0,8,14,0x80bfc7,95,32,{key:2});
 }
@@ -339,17 +387,10 @@ function station(kit, owned) {
   sign(kit.root,'月台 04','LAST TRAIN / NAGI',0,4.7,23.7,8,2,owned,'#a4d4c7');
 }
 
-function moon(kit, owned) {
-  const b=kit.batch('architecture'); rail(kit,20,0x9694a0);
-  for(const x of [-10,10]) {
-    b.box(x,3.35,25,.55,6.7,.65,{col:0x343142,metal:.3});
-    b.box(x,.22,25,1.5,.44,1.5,{col:0x8c8995});
-  }
-  b.box(0,6.9,25,25,.46,1.1,{col:0x292638});b.box(0,5.8,25,23,.22,.5,{col:0x999099,metal:.4});
-  for(let i=0;i<4;i++)b.box(0,.06-i*.06,22.1+i*.8,16+i*2,.1,.8,{col:0x7b7889});
-  for(const side of [-1,1])for(const z of [-20,3,23])tree(kit,side*25,z,1.1,false);
+function moon(kit) {
+  // The live Mikage selection shares the keep built by worldLayers().
+  rail(kit,20,0x9694a0);
   for(const a of [.7,2.5,3.8,5.6])lamp(kit,Math.sin(a)*18.4,Math.cos(a)*18.4,0xd4c5d6,1.8);
-  sign(kit.root,'月 読','MIKAGE / THE FINAL GATE',0,4.7,24.65,5.5,1.35,owned,'#e0ccd7');
 }
 
 // opt (for the worlds made larger than their duel): extend(kit, owned, theme) adds to the same kit before it is built;
@@ -365,6 +406,7 @@ export function buildDuelArena(G, id = 'court', opt = {}) {
   buildCombatLandmarks(kit, id);
   const look = {}, beauty = beautifyDuelArena(kit, id, look);
   if (opt.extend) opt.extend(kit, owned, theme, look);
+  lightArchitecture(kit,theme.type);
   kit.finish();
   const newSky={
     purgatory:{cloud:.9,cloudGain:1.3,cloudDark:0x484456,moonDir:new THREE.Vector3(-.48,.34,.82),moonSize:.067,moonCol:0xebbc8e,eclipse:.76,hot:[[.2,1,.57,8,0xb15b2d],[-1,-.2,.25,6,0x77464c]]},
@@ -463,5 +505,5 @@ export function buildDuelArena(G, id = 'court', opt = {}) {
     }
     st.applyMood();
   }
-  return st;
+  return rebuildHorizon(st,G);
 }

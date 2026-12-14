@@ -12,6 +12,7 @@
 //   Kit           per-stage context: light list, quality, batches, update hooks, env capture, stage skeleton
 import { GU } from '../char/toon.js';
 import { rng } from './common.js';
+import { districtGLSL,emptyDistrict } from './district_probe.js';
 import { TQ, texGrime } from './realtex.js';
 
 export const KMAX = 16;
@@ -126,11 +127,12 @@ void main(){
   #endif
   gl_Position = projectionMatrix * viewMatrix * w;
 }`;
-const STD_FRAG = /* glsl */`
+const STD_FRAG = (finishLight='') => /* glsl */`
 precision highp float;
 varying vec3 vW; varying vec3 vN; varying vec3 vCol; varying vec4 vMat; varying vec2 vUv; varying vec3 vO;
 uniform sampler2D tAtlas, tDet; uniform vec4 uDet; uniform float uEmis, uBladeInt; uniform vec3 uBladePos, uBladeCol, uBake;
 ${KIT_GLSL}
+${finishLight?districtGLSL:''}
 void main(){
   vec3 V = normalize(cameraPosition - vW);
   vec3 dpx = dFdx(vW), dpy = dFdy(vW);
@@ -182,6 +184,7 @@ void main(){
   }
   // vMat.z doubles as baked floodlight on landmarks, so it lights the detailed albedo; atlas glow stays clean
   vec3 lin = dif + env * F + emCol * (emA * uEmis) + alb * (vMat.z * (0.72 + 0.5 * dot(N, uBake)) * (1.0 + 0.5 * wetK * rough));
+  ${finishLight}
   gl_FragColor = vec4(kitFog(kitTone(lin), vW), 1.0);
 }`;
 // o: { atlas, cutout, det (DET texture), detN (normal strength), detA (albedo strength), uvDetail, doubleSide, emis }
@@ -192,10 +195,10 @@ export function stdMaterial(o = {}) {
   if (o.cutout) defines.ATLAS_CUTOUT = 1;
   if (o.uvDetail) defines.DET_FROM_UV = 1;
   const m = new THREE.ShaderMaterial({
-    uniforms: Object.assign({}, KU, { tAtlas: { value: o.atlas || null }, tDet: { value: det },
+    uniforms: Object.assign({}, KU, o.finishLight ? { tDistrict:emptyDistrict() } : {}, { tAtlas: { value: o.atlas || null }, tDet: { value: det },
       uDet: { value: new THREE.Vector4(1 / ((det.userData && det.userData.size) || 2) * (o.detScale || 1), o.detN !== undefined ? o.detN : 0.6, o.detA !== undefined ? o.detA : 0.8, 0) }, uEmis: { value: o.emis || 4 },
       uBake: { value: new THREE.Vector3(...(o.bake || [0.3, -0.72, 0.62])).normalize() } }),   // where the baked floodlight (vertex emissive) comes from
-    defines, vertexShader: STD_VERT, fragmentShader: STD_FRAG, extensions: { derivatives: true }, side: o.doubleSide ? THREE.DoubleSide : THREE.FrontSide,
+    defines, vertexShader: STD_VERT, fragmentShader: STD_FRAG(o.finishLight), extensions: { derivatives: true }, side: o.doubleSide ? THREE.DoubleSide : THREE.FrontSide,
   });
   return registerMat(m);
 }

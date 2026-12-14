@@ -6,7 +6,7 @@
 // the others attack more often while it stands and are thrown into disorder when it falls.
 import { Android, makeBlob, attachBanner } from '../char/android.js';
 import { androidClips } from '../char/clips_android.js';
-import { Animator } from '../char/anim.js';
+import { MachineAnimator } from '../char/machine_motion.js';
 import { makeDroneModel } from '../char/mech_drone.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -214,7 +214,7 @@ export class AndroidEnemy extends Enemy {
     this.hp = this.maxHp = S.hp * G.diff.hp; this.poise = this.maxPoise = S.poise; this.speed = S.speed; this.radius = S.radius;
     this.model = new Android(G.scene, kind);
     if (kind === 'gunner') this.model.gripLocal = [0, 0.4, 0.03];
-    this.anim = new Animator(this.model, androidClips());
+    this.anim = new MachineAnimator(this, androidClips());
     this.anim.breath = 0.6;
     this.glow = this.model.glowColor;
     this.idleClip = S.idle || 'idle'; this.brokenT = S.brokenT || 1.8;
@@ -234,6 +234,21 @@ export class AndroidEnemy extends Enemy {
     g.position.copy(this.pos); g.rotation.y = this.yaw;
     this.anim.update(dt);
     if (this.model.post) this.model.post(dt);
+    if(dt>0&&this.alive&&this.state==='strike'){
+      const dart=this.atk==='thrust';
+      if(this.t<(dart?.30:.175)){
+        this.model.weaponWorld(this.wb,this.wt);
+        if(!this._lastEdge)this._lastEdge=V();
+        if(this._edgeOn&&this._lastEdge.distanceToSquared(this.wt)<3.6)
+          this.G.vfx.beam(this._lastEdge,this.wt,dart?.089:.051,this.glow,.71);
+        this._lastEdge.copy(this.wt);this._edgeOn=true;
+        if(dart&&this.t>=(this._jetT||0)){
+          this._jetT=this.t+.037;
+          this.model.rig.b('footR').getWorldPosition(_c);
+          this.G.vfx.sparks(_c,_d.set(-Math.sin(this.yaw),.12,-Math.cos(this.yaw)),4,{speed:4.4,life:.22,color:[2.6,.63,.18],size:.065});
+        }
+      }else this._edgeOn=false;
+    }else if(dt>0){this._edgeOn=false;this._jetT=0;}
     // under a lantern's barrier the machine glows cyan
     const wd = !!(this.ward && this.ward.alive && this.alive && this.ward.links.indexOf(this) >= 0);
     if (this.flash > 0) { this.flash = Math.max(0, this.flash - dt * 6); this.model.setFlash(1, 1, 1, this.flash * 0.85); }
@@ -482,6 +497,7 @@ export class Drone extends Enemy {
     this.glow = [0.3, 0.9, 1.0];
     // model: one shared realistic-material mesh (see char/mech_drone.js); `sets` keeps the uniforms shape the update code writes to
     const M = makeDroneModel(), g = M.group;
+    this.airframe = M;
     this.inst = M.inst; this.sets = [M.inst]; this.mesh = M.mesh;
     this.group = g; G.scene.add(g);
     this.blob = makeBlob(0.55); G.scene.add(this.blob);
@@ -489,7 +505,32 @@ export class Drone extends Enemy {
     for (const s of this.sets) s.uniforms.uDissolve.value = 1;
     this.spawnFx(); this.sync();
   }
-  sync() { this.group.position.set(this.pos.x, this.pos.y + this.hitHeight + Math.sin(this.hover) * 0.15, this.pos.z); this.group.rotation.y = this.yaw; this.blob.position.set(this.pos.x, this.pos.y + 0.02, this.pos.z); this.blob.visible = this.alive; }
+  sync(dt=0) {
+    const g=this.group, sn=Math.sin(this.yaw), cs=Math.cos(this.yaw);
+    const dx=this.pos.x-(this.px??this.pos.x),dz=this.pos.z-(this.pz??this.pos.z);
+    this.px=this.pos.x;this.pz=this.pos.z;
+    const level=1-Math.exp(-dt*8.7),d=Math.max(dt*4,.01);
+    const wx=Math.min(1,Math.max(-1,(dx*cs-dz*sn)/d)),wz=Math.min(1,Math.max(-1,(dz*cs+dx*sn)/d));
+    this.pitch=(this.pitch||0)+(.194*wz-(this.pitch||0))*level;
+    this.bank=(this.bank||0)+(-.29*wx-(this.bank||0))*level;
+    const loading=this.state==='charge'?Math.min(1,this.t/.8):0;
+    this.recoil=Math.max(0,(this.recoil||0)-dt);
+    const kick=Math.sin(Math.PI*this.recoil/.26)**2;
+    const height=this.hitHeight+.119*Math.sin(this.hover)+.034*Math.cos(this.hover*2.31)+loading*.086;
+    g.position.set(this.pos.x-.115*kick*sn,this.pos.y+height,this.pos.z-.115*kick*cs);
+    g.rotation.set(this.pitch-kick*.21+.022*Math.sin(this.hover*.8),this.yaw,
+      this.bank+.041*Math.cos(this.hover*.82)+(this.stun>0?.31*Math.sin(this.t*30):0),'YXZ');
+    this.inst.setCharge(loading*loading*.84+.55*kick);
+    this.airframe.articulate(dt, loading * loading);
+    this.blob.position.set(this.pos.x,this.pos.y+.02,this.pos.z);this.blob.visible=this.alive;
+    if(dt>0&&this.alive&&this.state==='fly'&&this.G.time>=(this.nextGlimmer||0)){
+      this.nextGlimmer=this.G.time+.061;
+      for(const fan of this.airframe.fans){
+        fan.getWorldPosition(_c);
+        this.G.vfx.glow(_c,.142,this.glow,.15,-.71);
+      }
+    }
+  }
   onHit(o) { super.onHit(o); this.vel.multiplyScalar(1.6); this.stun = 0.35; }
   breakPoise() { this.poise = this.maxPoise; this.stun = 0.9; }
   update(dt) {
@@ -499,26 +540,27 @@ export class Drone extends Enemy {
     if (this.flash > 0) { this.flash = Math.max(0, this.flash - dt * 6); for (const s of this.sets) s.uniforms.uFlash.value.set(1, 1, 1, this.flash * 0.85); }
     if (this.state === 'spawn') { for (const s of this.sets) s.uniforms.uDissolve.value = Math.max(0, 1 - this.t / 0.7); if (this.t > 0.8) { this.hittable = this.targetable = true; this.set('fly'); } }
     else if (this.state === 'dead') { for (const s of this.sets) s.uniforms.uDissolve.value = Math.min(1, this.t / 0.5); this.group.position.y -= dt * 2; if (this.t > 0.55) this.remove = true; this.physics(dt); return; }
-    else if ((this.stun || 0) > 0) { this.stun -= dt; this.group.rotation.z = Math.sin(this.t * 30) * 0.3; }
+    else if ((this.stun || 0) > 0) { this.stun -= dt; }
     else if (this.state === 'fly') {
-      this.group.rotation.z *= 0.9;
       this.turn(dirP, 5, dt);
       if (d < 5.5) this.move(dirP + Math.PI, 3, dt); else if (d > 10) this.move(dirP, 3.4, dt);
       this.move(dirP + Math.PI / 2 * this.orbit, 2.2, dt);
       if (this.cool <= 0 && d < 13 && this.takeToken('ranged')) { this.set('charge'); G.audio.sfx('warn', 0.3, 1.6); }
     } else if (this.state === 'charge') {
       this.turn(dirP, 6, dt);
-      _a.copy(this.group.position); _a.x += Math.sin(this.yaw) * 0.4; _a.z += Math.cos(this.yaw) * 0.4;
+      this.airframe.optic.getWorldPosition(_a);
       G.vfx.glow(_a, 0.25 + this.t * 0.9, this.glow.map((v) => v * 2), 0.08);
       if (this.t > 0.8) {
         _b.set(p.pos.x, p.pos.y + 1.1, p.pos.z).sub(_a).normalize();
         G.spawnBolt(_a, _b, 8.5, 55 * G.diff.dmg, this, [0.4, 1.2, 1.5], { homing: 1.6, life: 4.5, size: 0.42 });
+        this.recoil=.26;
+        G.vfx.ring(_a,.05,.43,[.33,1.41,2.12],.23,false,_b);
         G.audio.sfx('shot', 0.6, 0.6);
         this.dropToken(); this.cool = rand(2.6, 4.2) / this.rate(); this.set('fly');
       }
     }
     this.physics(dt);
-    this.sync();
+    this.sync(dt);
     if (this.beamT > 0) { this.beamT -= dt; _a.set(this.pos.x, this.pos.y, this.pos.z); _b.set(this.pos.x, this.pos.y + 16, this.pos.z); G.vfx.beam(_a, _b, 0.9 * (this.beamT / 0.5), this.glow.map((v) => v * 1.5), this.beamT / 0.5); }
   }
   dispose() { this.G.scene.remove(this.group); this.G.scene.remove(this.blob); this.mesh.skeleton.dispose(); }   // geometry and materials are shared by all drones

@@ -82,7 +82,7 @@ export const WAVES = {
       say: ['イナバ', '忍機が二機……！ 落ち着いて、一太刀ずつ弾いてください！', 3.6] },
     { hp: 1.4, tokens: [3, 3], groups: [{ k: 'elite', n: 2, at: 0, r: 9, gap: 5, cap: true }, { k: 'toro', n: 1, at: 0, r: 14 }, { k: 'gunner', n: 3, at: 0, r: 12.5, gap: 4 }, { k: 'sniper', n: 1, far: true }],
       then: [{ at: 0.5, groups: [{ k: 'bit', n: 5, form: 'ring', r: 11 }, { k: 'trooper', n: 2, at: 180, r: 8.5, gap: 3 }] }],
-      say: ['イナバ', '……変です。この結界、外ではなく〈天ノ柱〉の内側を向いています。まるで、誰かを閉じ込める檻みたいに……', 5.4], heal: 0 },
+      say: ['イナバ', '……変です。塔の結界、〈天ノ柱〉の内側を向いています。何を閉じ込めてるんでしょう？', 5.4], heal: 0 },
   ],
   // 5 — the lift up the pillar (the deck climbs while these are fought; the arena is small): everything the keep has.
   5: [
@@ -90,9 +90,9 @@ export const WAVES = {
       then: [{ at: 0.5, groups: [{ k: 'bit', n: 5, form: 'ring', r: 10 }, { k: 'shield', n: 2, at: 0, r: 7.5, gap: 1.6 }] }] },
     { heal: 200, hp: 1.5, tokens: [3, 3], groups: [{ k: 'toro', n: 1, at: 0, r: 12 }, { k: 'elite', n: 1, at: 0, r: 8.5 }, { k: 'shield', n: 2, at: 0, r: 6.5, gap: 5 }, { k: 'gunner', n: 3, at: 0, r: 11.5, gap: 3.5 }],
       then: [{ at: 0.5, groups: [{ k: 'ninja', n: 1, at: 180, r: 8 }, { k: 'trooper', n: 3, at: 180, r: 7.5, gap: 2.4 }] }],
-      say: ['カグヤ', '……雲を抜けた。星が近いわね。', 3.0] },
+      say: ['カグヤ', '盾兵の奥ね。灯籠からいくわ。', 3.0] },
     { heal: 200, hp: 1.5, tokens: [3, 2], hold: 45, refill: { k: 'bit', n: 5, min: 3 }, groups: [{ k: 'bit', n: 5, form: 'ring', r: 10 }, { k: 'ninja', n: 1, at: 180, r: 8 }, { k: 'drone', n: 2, at: 0, r: 11, gap: 8 }],
-      say: ['イナバ', '迎撃の群れです！ リフトが雲の上に出るまで、持ちこたえて！', 3.6] },
+      say: ['イナバ', '自爆蜂です！　あと四十五秒、持ちこたえて！', 3.6] },
     { hp: 1.5, tokens: [3, 3], groups: [{ k: 'elite', n: 1, at: -75, r: 8.5 }, { k: 'elite', n: 1, at: 75, r: 8.5 }, { k: 'heavy', n: 1, at: 0, r: 10, cap: true }, { k: 'toro', n: 1, at: 0, r: 13 }],
       then: [{ at: 0.5, groups: [{ k: 'gunner', n: 2, at: 180, r: 11, gap: 5 }, { k: 'sniper', n: 1, far: true }] }],
       say: ['イナバ', '近衛機が二機！ 挟まれないで！', 3.0], heal: 0 },

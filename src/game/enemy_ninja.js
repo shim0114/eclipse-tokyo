@@ -1,5 +1,5 @@
 // 忍機 — infiltration android: it circles at a distance, vanishes, and comes back at her flank with two blows on an uneven beat.
-//   vanish 0.3 s -> unseen 0.5-0.8 s (a violet ring marks where it will stand for the last 0.4 s) -> appears
+//   vanish 0.3 s -> unseen 0.5-0.8 s (a jade ring marks where it will stand for the last 0.4 s) -> appears
 //   一ノ太刀  white glint 0.3 s after it appears, the cut 0.35 s later: 70.
 //   二ノ太刀  the blade hangs high for 0.55-0.95 s, glints, and drops 0.35 s later: 95, knock 9. That is 0.9-1.3 s after the
 //             first cut — longer than the parry aura at any difficulty — so it has to be read and parried on its own.
@@ -11,9 +11,8 @@ import { AndroidEnemy, registerEnemy } from './enemies.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const _a = V(), _b = V(), _c = V();
 const rand = (a, b) => a + Math.random() * (b - a);
-const angDiff = (a, b) => ((b - a + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
-const ST = { hp: 600, poise: 90, speed: 5.0, radius: 0.5, idle: 'njIdle', brokenT: 2.8, hitHeight: 1.15 };
-const VIO = [1.9, 0.7, 2.6];
+const ST = { hp: 600, poise: 90, speed: 5.0, radius: 0.5, idle: 'njIdle', brokenT: 2.8, hitHeight: 1.34 };
+const JADE = [0.078, 2.02, 1.63];
 
 export class NinjaEnemy extends AndroidEnemy {
   constructor(G, x, z) {
@@ -34,7 +33,7 @@ export class NinjaEnemy extends AndroidEnemy {
     if (this.poise <= 0) { this.breakPoise(); if (this.broken > 0) G.hud.toast('体勢崩し'); }
   }
   breakPoise() { super.breakPoise(); this.show(1); this.dmgMul = 1; if (this.alive && this.state === 'broken') { this.hittable = true; this.targetable = true; } }
-  show(k) { this.model.setDissolve(1 - k); if (this.model.blade) for (const b of this.model.blade) b.visible = k > 0.5; this.model.blob.visible = k > 0.5; }
+  show(k) { this.model.setDissolve(1 - k); this.model.blob.visible = k > 0.5; }
   think(dt, d, dirP) {
     const G = this.G;
     this.show(1); this.dmgMul = 1;
@@ -43,7 +42,14 @@ export class NinjaEnemy extends AndroidEnemy {
     const want = 6.5;
     const a = dirP + Math.PI / 2 * this.strafeDir + (d > want + 1 ? -0.7 * this.strafeDir : d < want - 1 ? 0.7 * this.strafeDir : 0);
     this.move(a, this.speed * 0.8, dt);
-    this.anim.play('njRun', { blend: 0.15, speed: 0.9 });
+    this.anim.play('njRun', { blend: 0.25, speed: 0.9 });
+    if(!G.cinematic && G.time>=(this.nextWake||0)){
+      this.nextWake=G.time+.065;
+      const bone=this.model.rig.b(this.wakeSide?'shinL':'shinR');
+      this.wakeSide=!this.wakeSide;
+      bone.getWorldPosition(_a);
+      G.vfx.sparks(_a,_b.set(-Math.sin(a),-.18,-Math.cos(a)),2,{speed:1.44,spread:.21,grav:.23,size:.018,color:JADE,life:.206});
+    }
   }
   beginVanish() {
     const G = this.G;
@@ -64,8 +70,11 @@ export class NinjaEnemy extends AndroidEnemy {
   cutFx(n) {
     const G = this.G;
     _a.set(this.pos.x, this.pos.y + 1.2, this.pos.z); _c.set(Math.sin(this.yaw), 0, Math.cos(this.yaw));
-    if (n === 1) _b.set(-0.2, 1, 0).normalize(); else _b.set(Math.cos(this.yaw), 0.15, -Math.sin(this.yaw)).normalize();
-    G.vfx.arc(_a, _b, _c, 2.1, VIO, 0.2, 1.15);
+    if (n === 1) _b.set(-.2*_c.z, 1, .2*_c.x).normalize(); else _b.set(Math.cos(this.yaw), 0.15, -Math.sin(this.yaw)).normalize();
+    G.vfx.arc(_a, _b, _c, 2.1, JADE, 0.2, 1.15);
+    this.model.weaponWorld(this.wb,this.wt);
+    _b.crossVectors(_b,_c).multiplyScalar(n===1?1:-1);
+    G.vfx.sparks(this.wt,_b,9,{color:JADE,speed:5.1,life:.19,spread:.16,grav:.9,size:.029});
     G.audio.sfx('eSwing', 0.8, n === 1 ? 1.25 : 0.85);
   }
   cut1() {
@@ -79,7 +88,22 @@ export class NinjaEnemy extends AndroidEnemy {
     this.cueBlow(this.delay2, this.cut2);
   }
   cut2() { this.cutFx(2); this.set('out'); this.sprung = 0; this.strikeCheck(3.1, 1.1, 95, { knock: 9 }); }
-  cuePoint(out) { this.model.weaponWorld(this.wb, this.wt); return out.copy(this.wb).lerp(this.wt, 0.75); }
+  cuePoint(out) { return out.copy(this.model.flashLocal).applyMatrix4(this.model.weapon.matrixWorld); }
+  // On a slow frame only use the part of the frame in the approach
+  // window. The visible edge and the parry clock then meet on one frame.
+  closeIn(dt, clip, contact, drive) {
+    const left=this.blowT;
+    if(left<=0||left>contact+dt)return;
+    if(!this.swung){
+      this.swung=1;
+      this.anim.play(clip,{blend:.024,force:true});
+    }
+    const next=left-dt<=.004 ? 0 : left-dt;
+    this.anim.time=Math.max(0,contact-next)-dt;
+    const moveTime=Math.min(drive,left)-Math.min(drive,next);
+    const travel=Math.min(moveTime*10.5,Math.max(0,this.dist()-1.32));
+    if(travel>0)this.move(this.yaw,travel/dt,dt);
+  }
   stateTick(dt, d, dirP) {
     const G = this.G, p = G.player, M = this.model;
     switch (this.state) {
@@ -88,22 +112,22 @@ export class NinjaEnemy extends AndroidEnemy {
         this.show(1 - k);
         if (k >= 1) {
           this.hittable = false; this.targetable = false; this.set('gone'); this.goneT = rand(0.5, 0.8); this.marked = false;
-          _a.set(this.pos.x, this.pos.y + 1.0, this.pos.z); G.vfx.burst(_a, 16, { speed: 5, color: VIO, grav: 0, life: 0.5 });
+          _a.set(this.pos.x, this.pos.y + 1.0, this.pos.z); G.vfx.burst(_a, 16, { speed: 5, color: JADE, grav: 0, life: 0.5 });
         }
         break;
       }
       case 'gone': {
         if (!this.marked && this.t >= this.goneT - 0.4) {
           this.marked = true; this.pickSpot();
-          _a.set(this.spot.x, this.pos.y + 0.07, this.spot.z); G.vfx.ring(_a, 1.3, 0.5, VIO, 0.42).lin = true;
+          _a.set(this.spot.x, this.pos.y + 0.07, this.spot.z); G.vfx.ring(_a, 1.3, 0.5, JADE, 0.42).lin = true;
         }
         if (this.t >= this.goneT) {
           this.pos.x = this.spot.x; this.pos.z = this.spot.z; this.vel.set(0, 0, 0);
           this.yaw = this.dirP();
           this.hittable = true; this.targetable = true; this.set('appear'); this.swung = 0;
-          this.anim.play('guard', { blend: 0, force: true });
+          this.anim.play('njFlank', { blend: 0, force: true });
           G.audio.sfx('teleport', 0.6, 1.7);
-          _a.set(this.pos.x, this.pos.y + 1.0, this.pos.z); G.vfx.flare(_a, 2.2, VIO, 0.16);
+          _a.set(this.pos.x, this.pos.y + 1.0, this.pos.z); G.vfx.flare(_a, 2.2, JADE, 0.16);
           this.cueBlow(0.3, this.cut1);
         }
         break;
@@ -111,18 +135,14 @@ export class NinjaEnemy extends AndroidEnemy {
       case 'appear': {
         this.show(Math.min(1, this.t / 0.2));
         if (!this.cueFired) this.turn(this.dirP(), 10, dt);
-        if (!this.swung && (this.cueFired || this.t > 0.34)) { this.swung = 1; this.anim.play('slash1', { blend: 0.05, force: true, speed: 0.62 }); }
-        if (this.blowT > 0 && this.blowT < 0.1 && this.dist() > 1.4) this.move(this.yaw, 9, dt);
+        this.closeIn(dt,'njSweep',.35,.115);
         break;
       }
       case 'high': {
         this.show(1);
         if (!this.cueFired) this.turn(this.dirP(), 7, dt);
         M.setCharge(Math.min(1, this.t / (this.delay2 + 0.35)));
-        if (this.blowT > 0 && this.blowT < 0.12) {
-          if (!this.swung) { this.swung = 1; this.anim.play('njDrop', { blend: 0.02, force: true }); }
-          if (this.dist() > 1.4) this.move(this.yaw, 11, dt);
-        }
+        this.closeIn(dt,'njDrop',.112,.112);
         break;
       }
       case 'out': {

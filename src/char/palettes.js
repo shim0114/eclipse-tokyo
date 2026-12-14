@@ -158,7 +158,7 @@ export const EYE_TONES = {
   midori: { name: '翠', deep: '#03301f', mid: '#10a868', pale: '#8dfbc8' },
   mizu: { name: '水', deep: '#053850', mid: '#1bb4d6', pale: '#b4f6ff' },
   ao: { name: '蒼', deep: '#06145e', mid: '#2a7fec', pale: '#86e8fb' },
-  sumire: { name: '菫', deep: '#1c1470', mid: '#6d68ff', pale: '#c4c8ff' },
+  sumire: { name: '菫', deep: '#240b63', mid: '#9148ec', pale: '#ff9ce9' },
   fuji: { name: '藤', deep: '#30205f', mid: '#a086ee', pale: '#e8dcff' },
   momo: { name: '桃', deep: '#57093a', mid: '#ec4d9b', pale: '#ffc4e0' },
   oddA: { name: '紅×蒼', pair: ['shinku', 'ao'] },
@@ -185,7 +185,7 @@ export function eyeTonePalette(key) {
 export const HAIR_TONES = {
   // (in the order a colour chart goes: the natural ones dark to fair — black, brown, flaxen, gold, silver, white — then round
   //  the wheel from red, then the two-coloured ones)
-  yoi: { name: '宵', hairCol: '#17151f', tipCol: '#221e2e' },
+  yoi: { name: '宵', hairCol: '#1f1c3b', tipCol: '#8652c9' },
   kuri: { name: '栗', hairCol: '#5a3a2b', tipCol: '#946648' },
   ama: { name: '亜麻', hairCol: '#c8ad86', tipCol: '#ead8b4' },
   kin: { name: '金', hairCol: '#ecc978', tipCol: '#f09a4e' },
@@ -213,9 +213,9 @@ export const SUIT_TONES = {
 // what she can wear (key: the look's suitStyle). 月鋼 as the first game had it, on the new figure (12: classic_body.js
 // buildLunaRenewBody); five suits; then four sets of clothes. (0 素, 1 二色 and 10 朧 were dropped: an old
 // save that holds one of them is given 刻印.)
-export const SUIT_STYLES = [{ key: 12, name: '月鋼' }, { key: 2, name: '流線' }, { key: 3, name: '刻印' }, { key: 7, name: '華紋', note: 'チャイナ' }, { key: 8, name: '波紋', note: '着物' }, { key: 9, name: '弧光' },
+export const SUIT_STYLES = [{ key: 2, name: '宵藤' }, { key: 13, name: '流線' }, { key: 12, name: '月鋼' }, { key: 3, name: '刻印' }, { key: 7, name: '華紋', note: 'チャイナ' }, { key: 8, name: '波紋', note: '着物' }, { key: 9, name: '弧光' },
   { key: 4, name: '私服', clothes: true }, { key: 5, name: 'レザー', clothes: true }, { key: 11, name: 'トレーニング', clothes: true, tint: true }, { key: 6, name: 'サンタ', clothes: true, seasonal: true }];      // (tint: clothes that take the suit's colour)
-export const SUIT_FALLBACK = SUIT_STYLES.find((s) => s.key === 2);      // 流線: what an unknown or out-of-season key becomes (the list now opens with 月鋼, a14)
+export const SUIT_FALLBACK = SUIT_STYLES.find((s) => s.key === 2);      // 宵藤 keeps save key 2 for all Astra 6.3 players.
 export const suitStyleOf = (key) => SUIT_STYLES.find((s) => s.key === +key) || SUIT_FALLBACK;
 // base: the palette to start from (the look's own defaults reproduce it exactly)
 export function lookPalette(look, base = PAL_KAGUYA) {
@@ -250,6 +250,10 @@ export function lookPalette(look, base = PAL_KAGUYA) {
   if (P.suitStyle >= 4 && P.suitStyle <= 6) {      // the three sets of clothes: black with greige, their fastenings in a cool silver, the denim a charcoal blue
     P.bareHands = true; P.suit = hexRgb('#1b1c25'); P.white = hexRgb('#9d8c88'); P.denim = [0.075, 0.090, 0.120];
     P.gold = mixc(P.gold, [0.63, 0.67, 0.72], 0.8);
+  }
+  if (P.suitStyle === 6) {
+    P.suit = hexRgb('#aa1833'); P.white = hexRgb('#fff3e7');
+    P.gold = hexRgb('#f3cb93');
   }
   P.skin = (SKINS[L.skin] || SKINS[0]).slice();
   if (L.eyes === 'tare' || L.eyes === 'tsuri') P.face = Object.assign({}, P.face, { eyeTilt: L.eyes === 'tare' ? -0.85 : 0.8 });

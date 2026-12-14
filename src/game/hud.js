@@ -1,4 +1,5 @@
 // DOM HUD: bars, combo, damage numbers, toasts, dialogue, cards and panels.
+import { BattleReadout } from './battle_readout.js';
 import { ENEMY_INFO } from './enemy_info.js';
 const $ = (id) => document.getElementById(id);
 
@@ -34,8 +35,25 @@ function cardColumns(el, cuts) {
   if (l > room * CARD_ROOM) el.style.fontSize = `${(parseFloat(getComputedStyle(el).fontSize) * room * CARD_ROOM / l).toFixed(1)}px`;
 }
 const _v = new THREE.Vector3();
+const quietHud = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
+const motions = new WeakMap();
+// Keep one animation per element. Replacing it does not require measuring
+// the DOM mid-combat, including hits that also pay shards and display a toast.
+function pulse(el, keys, duration, message = false) {
+  motions.get(el)?.cancel();
+  if (!el.animate) {
+    if (message) el.classList.add(el.id === 'toast' ? 'show' : 'on');
+    return;
+  }
+  if (quietHud?.matches) {
+    if (!message) return;
+    keys = keys.map(({ opacity, offset }) => ({ opacity, offset }));
+  }
+  motions.set(el, el.animate(keys, { duration, easing: 'ease-out' }));
+}
 
-const RANKS = ['', '閃', '煌', '極', '月華'], SHARD_MUL = { 閃: 1.25, 煌: 1.5, 極: 2, 月華: 3 };
+
+const RANKS = ['', '閃', '煌', '極', '月華'];
 export class Hud {
   constructor(G) {
     this.G = G;
@@ -44,11 +62,13 @@ export class Hud {
     this.pool = [];
     for (let i = 0; i < 36; i++) { const d = document.createElement('div'); d.className = 'dn'; d.style.opacity = 0; this.dmgLayer.appendChild(d); this.pool.push({ el: d, t: 0, life: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, active: false }); }
     this.pi = 0;
+    this.beat = 0; this.skillWaiting = false;
     this.combo = 0; this.comboT = 0; this.maxCombo = 0; this.shT = 0; this.shAcc = 0;
     this.sayQ = []; this.sayT = 0; this.sayCur = null;
     this.hpLag = 1; this.bossLag = 1;
     this.rank = '';
     this.promptOn = false;
+    this.readout = new BattleReadout(this);
     this.seen = new Set(); this.introQ = []; this.introT = 0;
     this.cues = []; this.cueI = 0;
     const cl = $('cues');
@@ -62,6 +82,12 @@ export class Hud {
     if (!this.cues.length) return;
     const c = this.cues[this.cueI]; this.cueI = (this.cueI + 1) % this.cues.length;
     c.on = true; c.t0 = this.G.time; c.lead = lead; c.x = pos.x; c.y = pos.y; c.z = pos.z;
+    // Keep the one real glint clock. A reflection behind the camera gets
+    // the very same contracting ring, inset on the edge it attacks from.
+    const b = this.G.flow?.boss;
+    const source = tag === 'keen' && b?.duel?.id === 'shizuru' && b.art?.step?.actor;
+    c.flank = !!source;
+    if (c.flank) { c.fx = source.pos.x; c.fz = source.pos.z; }
     if (c.tag !== tag) { c.tag = tag; c.el.classList.toggle('keen', tag === 'keen'); }      // her sister's blade: a gold ring — each cut wants its own press
   }
   cueMarks(camera, w, h) {
@@ -70,7 +96,22 @@ export class Hud {
       if (!c.on) continue;
       const k = (G.time - c.t0) / c.lead;                        // game time: the ring holds still in a freeze and crawls in slow motion
       _v.set(c.x, c.y, c.z).project(camera);
-      if (!play || k > 1.3 || k < 0 || _v.z > 1 || Math.abs(_v.x) > 1.05 || Math.abs(_v.y) > 1.05) { if (k > 1.3 || k < 0 || !play) c.on = false; c.el.style.opacity = 0; continue; }
+      if (!play || k > 1.3 || k < 0) { c.on = false; c.flank = false; c.el.style.opacity = 0; continue; }
+      if (c.flank && G.player) {
+        const x = 1 - Math.min(.36, Math.max(.15, 114/w));
+        const y = 1 - Math.min(.48, Math.max(.30, 122/h));
+        if (_v.z > 1 || _v.z < -1 || Math.abs(_v.x) > x || Math.abs(_v.y) > y) {
+          // Use ground direction in camera space. A point directly behind the
+          // camera otherwise gets projected to the top or the wrong side.
+          const dx = c.fx - G.player.pos.x, dz = c.fz - G.player.pos.z;
+          const m = camera.matrixWorld.elements;
+          const side = dx*m[0] + dz*m[2], front = -dx*m[8] - dz*m[10];
+          const span = Math.max(.001, Math.abs(side)/(w*x), Math.abs(front)/(h*y));
+          _v.x = side/(w*span); _v.y = front/(h*span);
+        }
+      } else if (_v.z > 1 || Math.abs(_v.x) > 1.05 || Math.abs(_v.y) > 1.05) {
+        c.el.style.opacity = 0; continue;
+      }
       const kk = Math.min(1, k);
       c.el.style.transform = `translate(${((_v.x * 0.5 + 0.5) * w).toFixed(1)}px, ${((-_v.y * 0.5 + 0.5) * h).toFixed(1)}px)`;
       c.el.style.opacity = k > 1 ? (1 - (k - 1) / 0.3).toFixed(2) : 1;
@@ -101,7 +142,10 @@ export class Hud {
         if (!e.alive) continue;
         if (e.cueFired && !e._cueSeen) { e._cueSeen = true; e._cueAt = G.time; } else if (!e.cueFired) e._cueSeen = false;
         const soon = e.cueT > 0 && e.cueT < 0.45, now = e.cueFired && G.time - (e._cueAt || 0) < 0.42;
-        if (soon || now) put(e.pos.x, e.pos.y + (e.hitHeight || 1.1), e.pos.z, false);
+        const source = e.duel?.id === 'shizuru' && e.art?.step?.actor;
+        if (source) {
+          if (soon) put(source.pos.x, source.pos.y + 1.1, source.pos.z, false);
+        } else if (soon || now) put(e.pos.x, e.pos.y + (e.hitHeight || 1.1), e.pos.z, false);
       }
       for (const b of G.projectiles) {
         if (b.dead || b.owner !== 'enemy') continue;
@@ -115,39 +159,94 @@ export class Hud {
   }
   show(v) { this.el.classList.toggle('hidden', !v); }
   objective(act, title, wave) { if (act !== undefined) $('obj-act').textContent = act; if (title !== undefined) $('obj-ttl').textContent = title; if (wave !== undefined) $('obj-wave').textContent = wave; }
-  setHP(k, hp, max) { $('hp-fill').style.transform = `scaleX(${Math.max(0, k)})`; this.hpK = k; const low = k > 0 && k < 0.28; if (low !== this.lowOn) { this.lowOn = low; $('status').classList.toggle('low', low); this.el.classList.toggle('lowhp', low); } }
-  setUlt(k) { $('ult-fill').style.transform = `scaleX(${Math.max(0, Math.min(1, k))})`; const full = k >= 1; $('ultbar').classList.toggle('full', full); $('b-ult').classList.toggle('ready', full); }
-  setCooldown(id, k) { const e = $(id).querySelector('.cd'); if (e) e.style.transform = `scaleY(${Math.max(0, Math.min(1, k))})`; }
-  boss(name, en) { $('boss').classList.toggle('hidden', !name); this.el.classList.toggle('bossing', !!name); if (name) { $('boss-name').textContent = name; $('boss-en').textContent = en || ''; this.bossLag = 1; $('boss-hp').style.transform = 'scaleX(1)'; $('boss-lag').style.transform = 'scaleX(1)'; } }
-  setBoss(k, br) { $('boss-hp').style.transform = `scaleX(${Math.max(0, k)})`; this.bossK = k; $('boss-br').style.transform = `scaleX(${Math.max(0, Math.min(1, br))})`; }
-  toast(text, long) { const t = $('toast'); t.textContent = text; t.classList.remove('show'); t.classList.toggle('long', !!long); void t.offsetWidth; t.classList.add('show'); }
+  setHP(k) { this.readout.hero(k); $('hp-fill').style.transform = `scaleX(${Math.max(0, k)})`; this.hpK = k; const low = k > 0 && k < 0.28; if (low !== this.lowOn) { this.lowOn = low; $('status').classList.toggle('low', low); this.el.classList.toggle('lowhp', low); } }
+  setUlt(k) { $('ult-fill').style.transform = `scaleX(${Math.max(0, Math.min(1, k))})`; const full = k >= 1; $('ultbar').classList.toggle('full', full); this.readout.art = k; }
+  setCooldown(id, k) {
+    const button = $(id);
+    if (id === 'b-skill') {
+      if (!this.skillWaiting && k <= 0) return;
+      if (this.skillWaiting !== (k > 0)) {
+        this.skillWaiting = k > 0;
+        button.classList.toggle('refilled', !this.skillWaiting && this.G.state === 'play' && !this.G.cinematic);
+      }
+    }
+    const e = button.querySelector('.cd');
+    if (e) e.style.transform = `scaleY(${Math.max(0, Math.min(1, k))})`;
+  }
+  boss(name, en) { $('boss').classList.toggle('hidden', !name); this.el.classList.toggle('bossing', !!name); if (name) { $('boss-name').textContent = name; $('boss-en').textContent = en || ''; this.bossLag = 1; this.setBoss(1,1); $('boss-hp').style.transform = 'scaleX(1)'; $('boss-lag').style.transform = 'scaleX(1)'; } }
+  setBoss(k, br) { k = this.readout.enemy(k,br); $('boss-hp').style.transform = `scaleX(${Math.max(0, k)})`; this.bossK = k; $('boss-br').style.transform = `scaleX(${Math.max(0, Math.min(1, br))})`; }
+  toast(text, long) {
+    const t = $('toast');
+    t.textContent = text;
+    t.classList.toggle('long', !!long);
+    pulse(t, [
+      { opacity: 0, transform: 'translateX(-50%) scale(1.18)', offset: 0 },
+      { opacity: 1, transform: 'translateX(-50%)', offset: .08 },
+      { opacity: 1, offset: .78 }, { opacity: 0, offset: 1 },
+    ], long ? 1700 : 1100, true);
+  }
   hit(n = 1) {
-    this.combo += n; this.comboT = 3.0 + (this.G.pow ? this.G.pow.comboT : 0); if (this.combo > this.maxCombo) this.maxCombo = this.combo;
-    const e = $('combo-n'); e.textContent = this.combo; e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop');
-    $('combo').classList.add('on');
+    const last = this.combo;
+    this.combo += n;
+    this.comboLife = this.comboT = 3 + (this.G.pow ? this.G.pow.comboT : 0);
+    this.maxCombo = Math.max(this.combo, this.maxCombo);
+    // An entire crowd may be struck on the same frame. Preserve every hit,
+    // but paint the total once, with the strongest accent it crossed.
+    const fifth = Math.floor(this.combo / 5) > Math.floor(last / 5);
+    const tenth = Math.floor(this.combo / 10) > Math.floor(last / 10);
+    this.beat = Math.max(this.beat, tenth ? 3 : fifth ? 2 : 1);
     const r = this.combo >= 80 ? '月華' : this.combo >= 50 ? '極' : this.combo >= 25 ? '煌' : this.combo >= 10 ? '閃' : '';
-    if (r !== this.rank) { const up = RANKS.indexOf(r) > RANKS.indexOf(this.rank); this.rank = r; this.rankText(); if (r && up) { this.G.audio.sfx('rankUp', 0.8, 1 + 0.06 * RANKS.indexOf(r)); if (r === '月華' && this.G.meta) this.G.meta.count('gekka'); const k = $('combo-rk'); k.classList.remove('up'); void k.offsetWidth; k.classList.add('up'); } }
-    $('combo-mul').textContent = '斬 +' + this.bonus() + '%';
+    if (r !== this.rank) {
+      const up = RANKS.indexOf(r) > RANKS.indexOf(this.rank);
+      this.rank = r;
+      this.rankText();
+      if (r && up) {
+        this.G.audio.sfx('rankUp', 0.8, 1 + 0.06 * RANKS.indexOf(r));
+        if (r === '月華' && this.G.meta) this.G.meta.count('gekka');
+        pulse($('combo-rk'), [{ transform: 'translateX(-18px) scale(1.2)', color: '#fff' }, { transform: 'none' }], 320);
+        this.beat = 3;
+      }
+    }
+  }
+  paintCombo() {
+    const root = $('combo'), numeral = $('combo-n'), beat = this.beat;
+    this.beat = 0;
+    root.classList.add('on');
+    root.classList.toggle('hot', this.combo >= 5);
+    root.classList.toggle('ranked', !!this.rank);
+    numeral.textContent = this.combo;
+    this.readout.combo(this.bonus());
+    if (beat < 0) {
+      pulse(numeral, [{ transform: 'translateY(5px)', color: '#ff8499' }, { transform: 'none' }], 265);
+      return;
+    }
+    const power = beat === 3 ? 1.36 : beat === 2 ? 1.25 : 1.12;
+    pulse(numeral, [
+      { transform: `skewX(-${beat * 3}deg) scale(${power})`, color: '#fff' },
+      { transform: 'scale(.965,1.02)', offset: .52 }, { transform: 'none' },
+    ], 103 + 33 * beat);
   }
   // what the chain adds to every cut, in per cent (player.js applies the same; 連華 — a boon — makes it grow faster and further)
   bonus() { const b = this.G.pow && this.G.pow.bloom; return Math.round((b ? Math.min(0.8, this.combo * 0.009) : Math.min(0.5, this.combo * 0.006)) * 100); }
   // the rank a chain of hits has reached, and what it is paying: shards (see meta.js) — the cuts themselves bite deeper with every hit
-  rankText() { $('combo-rk').textContent = this.rank ? this.rank + ' ◆×' + SHARD_MUL[this.rank] : ''; }
+  rankText() { $('combo-rk').textContent = this.readout.text.ranks[RANKS.indexOf(this.rank)] || ''; }
   // she was hit: the chain falls back to the rank below instead of to nothing (it still dies if no blow lands for a while)
   dropTier() {
     const c = this.combo, to = c >= 80 ? 50 : c >= 50 ? 25 : c >= 25 ? 10 : 0;
     if (!to) { this.breakCombo(); return; }
     this.combo = to; this.rank = RANKS[to >= 50 ? 3 : to >= 25 ? 2 : 1]; this.rankText();
-    $('combo-n').textContent = this.combo; $('combo-mul').textContent = '斬 +' + this.bonus() + '%';
-    const e = $('combo'); e.classList.remove('hurt'); void e.offsetWidth; e.classList.add('hurt');
+    this.beat = -1;
   }
   // moon shards: the purse, what was just gained, and how far the next strength is
   shards(total, add, next) {
     $('sh-n').textContent = total;
     if (next !== undefined) $('sh-next').textContent = next < 0 ? '' : next === 0 ? '交換できる' : 'あと ' + next;
-    if (add > 0) { this.shAcc = (this.shT > 0 ? this.shAcc : 0) + add; this.shT = 1.1; const p = $('sh-pop'); p.textContent = '+' + this.shAcc; p.classList.remove('on'); void p.offsetWidth; p.classList.add('on'); }
+    if (add > 0) { this.shAcc = (this.shT > 0 ? this.shAcc : 0) + add; this.shT = 1.1; const p = $('sh-pop'); p.textContent = '+' + this.shAcc; pulse(p, [
+      { opacity: 0, transform: 'translateY(8px)', offset: 0 }, { opacity: 1, transform: 'none', offset: .15 },
+      { opacity: 1, offset: .75 }, { opacity: 0, transform: 'translateY(-6px)', offset: 1 },
+    ], 1100, true); }
   }
-  breakCombo() { this.combo = 0; this.comboT = 0; this.rank = ''; $('combo').classList.remove('on'); $('combo-rk').textContent = ''; }
+  breakCombo() { this.beat = 0; this.combo = 0; this.comboT = 0; this.rank = ''; $('combo').classList.remove('on'); $('combo-rk').textContent = ''; }
   damage(pos, amount, kind = '') {
     const p = this.pool[this.pi]; this.pi = (this.pi + 1) % this.pool.length;
     p.active = true; p.t = 0; p.life = 0.75; p.x = pos.x; p.y = pos.y; p.z = pos.z; p.vx = (Math.random() - 0.5) * 70; p.vy = -90 - Math.random() * 40;
@@ -156,15 +255,32 @@ export class Hud {
   say(who, text, dur = 3.2) { this.sayQ.push({ who, text, dur }); }
   clearSay() { this.sayQ.length = 0; this.sayT = 0; this.sayCur = null; $('say').classList.remove('on'); }
   card(k, s, boss = false) {
-    const c = $('card'), K = $('card-k'), S = $('card-s');
-    for (const [el, t] of [[K, k], [S, s]]) { el.removeAttribute('data-noi18n'); el.style.fontSize = ''; el.textContent = t; }
+    this.cardSource = [k, s];
+    this.refreshCard();
+    const c = $('card');
     c.classList.toggle('boss', boss); c.classList.remove('show'); void c.offsetWidth; c.classList.add('show');
+  }
+  refreshCard() {
+    if (!this.cardSource) return;
+    const [k, s] = this.cardSource, K = $('card-k'), S = $('card-s');
+    for (const [el, t] of [[K, k], [S, s]]) { el.removeAttribute('data-noi18n'); el.style.fontSize = ''; el.textContent = t; }
     // (once the page has put the name into the player's language — it does so before this runs — a text too long for one column
     // is set in columns)
     queueMicrotask(() => { cardColumns(K, CARD_CUTS.k); cardColumns(S, CARD_CUTS.s); });
   }
-  bars(on) { $('bars').classList.toggle('on', on); document.body.classList.toggle('cine', !!on); }
-  prompt(on, k = 0, text) { if (on !== this.promptOn) { $('prompt').classList.toggle('hidden', !on); document.body.classList.toggle('qte', !!on); this.promptOn = on; } if (on) { $('prompt-b').style.width = `${Math.max(0, Math.min(1, k)) * 100}%`; if (text) $('prompt-t').textContent = text; } }
+  bars(on,lowCaption=false) {
+    $('bars').classList.toggle('on', on);
+    document.body.classList.toggle('cine', !!on);
+    document.body.classList.toggle('cine-low-caption', !!on && lowCaption);
+  }
+  prompt(on, k = 0, remaining = 0) {
+    if (on !== this.promptOn) {
+      $('prompt').classList.toggle('hidden', !on);
+      document.body.classList.toggle('qte', !!on);
+      this.promptOn = on;
+    }
+    if (on) this.readout.lock(k, remaining);
+  }
   target(e, camera, w, h) {
     const el = $('tgt');
     if (!e || e.isBoss) { if (this.tgtOn) { el.style.opacity = 0; this.tgtOn = false; } return; }
@@ -175,10 +291,16 @@ export class Hud {
     if (!this.tgtOn) { el.style.opacity = 1; this.tgtOn = true; }
   }
   update(dt, camera, w, h) {
+    this.readout.update();
     // lagging bars
     if (this.hpK !== undefined) { this.hpLag += (this.hpK - this.hpLag) * Math.min(1, dt * 2.5); $('hp-lag').style.transform = `scaleX(${Math.max(0, this.hpLag)})`; }
     if (this.bossK !== undefined) { this.bossLag += (this.bossK - this.bossLag) * Math.min(1, dt * 2.0); $('boss-lag').style.transform = `scaleX(${Math.max(0, this.bossLag)})`; }
-    if (this.comboT > 0) { this.comboT -= dt; if (this.comboT <= 0) this.breakCombo(); }
+    if (this.comboT > 0) {
+      if (this.beat) this.paintCombo();
+      this.comboT -= dt;
+      if (this.comboT <= 0) this.breakCombo();
+      else $('combo').style.setProperty('--chain-time', (this.comboT / this.comboLife).toFixed(3));
+    }
     if (this.shT > 0) this.shT -= dt;
     // dialogue queue
     if (this.sayCur) { this.sayT -= dt; if (this.sayT <= 0) { this.sayCur = null; $('say').classList.remove('on'); this.sayGap = 0.25; } }

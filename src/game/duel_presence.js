@@ -3,15 +3,15 @@
 // This is one additive layer over whatever clip is playing, written just before the animator solves the pose:
 //   breath   — its pace and depth are her school's, and both rise with what the last string cost her, then settle. It
 //              opens her chest and lifts her; it never bows her forward, and spent she does not stoop;
-//   weight   — a slow shift from foot to foot, the blade's point never quite still; Shizuru light on her toes; Astraea afloat;
+//   weight   — a slow shift from foot to foot, the blade's point never quite still; Shizuru steady in guard; Astraea afloat;
 //   feet     — while she is quiet her feet are planted on the floor, not on her body: when she is moved or turned they stay
 //              where they are until the stance is stretched, and then step — the foot on the side she is going to first.
 //              Sidling, backing off, turning to keep her opponent in front: all of it is footwork now, none of it sliding;
 //   a flinch — a cut that lands in an opening rocks her.
-// Nothing here moves her or aims her, and a stroke is never touched. Under a wind-up only her breath goes on (the pose of
-// the telegraph is the one that was authored; her feet, her weight and the drift of her blade fade out within a few frames
-// of it). Mikage, who has no school, never gets a layer.
+// DuelFootwork takes over from the approach through the plant and release.
+// All offsets are visual. Only the four knights receive this layer.
 import { CH } from '../char/anim.js';
+import { DuelFootwork } from './duel_footwork.js';
 
 const O = Object.fromEntries(CH.map((name, i) => [name, i * 3]));
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -36,8 +36,8 @@ const _base = new THREE.Vector3(), _tip = new THREE.Vector3();
 const STYLES = {
   // Tsubaki: composed, upright; a knight's measured steps
   scarlet: { breath: .34, depth: 2.6, rise: .020, sway: .020, swayT: [3.0, 5.2], tip: .016, blade: .060, steady: .55, bounce: .010, bounceHz: .68, lean: 1.0, step: { len: .15, dur: .23, lift: .055, sound: [.14, 1.3] } },
-  // Shizuru: light, never settled; quick small steps
-  water: { breath: .40, depth: 2.4, rise: .018, sway: .017, swayT: [2.0, 3.6], tip: .022, blade: .075, steady: .35, bounce: .020, bounceHz: 1.25, lean: 1.6, step: { len: .17, dur: .16, lift: .035 } },
+  // Shizuru: balanced on the rear leg, breathing under a still blade
+  water: { breath: .28, depth: 1.3, rise: .003, sway: .004, swayT: [3.5, 5.0], tip: .004, blade: .007, steady: .86, lean: 1.2, step: { len: .17, dur: .16, lift: .035 } },
   // Nagi: the weight of the armour and the sword; slow, deep, heavy-footed
   power: { breath: .28, depth: 3.0, rise: .026, sway: .020, swayT: [3.8, 6.5], tip: .010, blade: .030, steady: .75, sag: .014, bounce: .012, bounceHz: .56, lean: .7, step: { len: .19, dur: .30, lift: .05, sound: [.26, .62] } },
   // Astraea: she does not stand on the floor at all
@@ -46,6 +46,7 @@ const STYLES = {
 
 export class DuelPresence {
   constructor(boss, style) {
+    this.stroke = new DuelFootwork();
     this.b = boss; this.s = STYLES[style] || STYLES.scarlet;
     this.w = 0; this.wb = 0; this.ws = 0; this.st = this.s.steady || 0; this.exert = 0; this.t = Math.random() * 20; this.ph = Math.random() * TAU; this.bp = Math.random() * TAU;
     this.swayFrom = 0; this.swayTo = 0; this.swayAge = 0; this.swaySpan = 1;
@@ -167,10 +168,20 @@ export class DuelPresence {
     }
 
     // ---- feet
+    // Shizuru's individual foot locks also handle her guard. Never put
+    // the generic replacement step underneath her own, or the two clocks
+    // can lift one ankle twice while she circles a stationary player.
+    if (b.art?.waterFeet) {
+      this.stroke.update(b,dt,mx,mz,c,sn);
+      return;
+    }
     const st = s.step, feet = this.feet;
     const ownFeet = !st || Math.abs(P[O.root + 1]) > .03 || Math.abs(P[O.root]) > 1;      // (a pose that leaves the floor or turns on its root keeps its own feet)
     for (const f of feet) { const lx = P[f.o], lz = P[f.o + 2]; f.rx = b.pos.x + lx * c + lz * sn; f.rz = b.pos.z - lx * sn + lz * c; }
-    if (!quiet || ownFeet || jump) {
+    const step = b.art?.step;
+    const approach = winds && step && !step.leap && !step.feint && !step.actor &&
+      step.wind - step.age > Math.max(step.hitT || .19, step.burstTime || .17) + .19;
+    if ((!quiet && !approach) || ownFeet || jump) {
       // not hers to plant: whatever the feet were off by is given back to the clip within a few frames (in her own frame, so
       // that a run or a lunge does not drag them behind her)
       const k = ownFeet || jump ? 0 : Math.exp(-dt * 20);
@@ -191,7 +202,7 @@ export class DuelPresence {
         f.yaw = q.fyaw + wrap(yaw - q.fyaw) * m;
         if (u >= 1) {
           f.sw = null; f.y = 0; f.yaw = yaw; this.sincePlant = 0; this.lastFoot = f;
-          if (st.sound && b.dist() < 14) G.audio.sfx('step', st.sound[0] * (.6 + .4 * Math.min(1, speed / 1.2)), st.sound[1] * (.94 + Math.random() * .12));
+          if (quiet && st.sound && b.dist() < 14) G.audio.sfx('step', st.sound[0] * (.6 + .4 * Math.min(1, speed / 1.2)), st.sound[1] * (.94 + Math.random() * .12));
         }
       }
       for (const f of feet) {
@@ -228,5 +239,6 @@ export class DuelPresence {
     // her hips ride between her feet, and sink a little when the stance is stretched; over the standing foot while the other is in the air
     add[O.hip] += sx * .18; add[O.hip + 2] += sz * .18; add[O.hip + 1] -= Math.min(.03, spread * .07);
     for (let i = 0; i < 2; i++) { const f = feet[i]; if (f.sw) add[O.hip] += P[feet[1 - i].o] * .13 * Math.sin(Math.min(1, f.sw.t / f.sw.dur) * Math.PI); }
+    this.stroke.update(b,dt,mx,mz,c,sn);
   }
 }

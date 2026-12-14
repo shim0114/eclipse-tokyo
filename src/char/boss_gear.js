@@ -112,9 +112,9 @@ const Sph = (r, w = 12, h = 8) => new THREE.SphereGeometry(r, w, h);
 export const PISTOL_MUZZLE = [GRIP[0] + 0.212, GRIP[1], 0.087];
 const PISTOL_MATS = [
   { c: [0.085, 0.09, 0.125], spec: 0.5, gloss: 60 },                       // 0 black polymer
-  { c: [1.0, 0.8, 0.1], spec: 0.55, gloss: 70 },                           // 1 yellow shell
+  { c: [.095, .143, .217], spec: 0.55, gloss: 70 },                           // 1 ink shell
   { c: [0.35, 0.95, 1.0], emis: [0.5, 2.0, 2.5], pulse: true, heat: 1.6 }, // 2 photon glow
-  { c: [0.5, 0.53, 0.62], spec: 0.9, gloss: 60, metal: 1 },                // 3 steel
+  { c: [.953, .695, .315], spec: 0.9, gloss: 60, metal: 1 },                // 3 steel
   { c: [0.96, 0.97, 1.0], spec: 0.4, gloss: 50 },                          // 4 white
 ];
 let pistolGeo = null;

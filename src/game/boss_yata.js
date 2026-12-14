@@ -160,9 +160,27 @@ export class YataBoss extends Enemy {
   settle(ta, dt) { this.vx *= Math.exp(-dt * 5); this.vz *= Math.exp(-dt * 5); this.pos.x += this.vx * dt; this.pos.z += this.vz * dt; this.va += (clamp((ta - this.alt) * 4, -8, 8) - this.va) * Math.min(1, dt * 6); this.alt += this.va * dt; this.attitude(0, 0, dt); }
   sync(dt) {
     const M = this.M, gy = this.G.stage.groundY;
-    M.root.position.set(this.pos.x, gy + this.alt, this.pos.z); M.root.rotation.set(this.pitch, this.yaw, this.roll);
+    M.root.position.set(this.pos.x, gy + this.alt, this.pos.z);
+    const onWing=this.state==='dive'||this.state==='pass'||this.state==='swipe'||this.state==='cruise';
+    const crossSpeed=this.vx*Math.cos(this.yaw)-this.vz*Math.sin(this.yaw);
+    const k=onWing?Math.max(-.15,Math.min(.15,-crossSpeed*.009)):0;
+    this.trimRoll=(this.trimRoll||0)+(k-(this.trimRoll||0))*(1-Math.exp(-dt*6));
+    M.root.rotation.set(this.pitch, this.yaw, this.roll+this.trimRoll);
     M.update(dt);
     M.root.updateMatrixWorld(true);
+    if(dt>0 && this.alive && onWing && Math.hypot(this.vx,this.vz,this.va)>6){
+      if(!this.vortices)this.vortices=[V(),V()];
+      for(let i=0;i<2;i++){
+        const point=M.wingTip(i?'L':'R',_a),prev=this.vortices[i];
+        if(this.flowing&&prev.distanceToSquared(point)<6.25){
+          this.G.vfx.beam(prev,point,.073,[.55,1.19,1.51],.62);
+          if(this.G.time>=(this.nextMist||0))this.G.vfx.glow(point,.23,[.33,.97,1.24],.26,.23);
+        }
+        prev.copy(point);
+      }
+      if(this.G.time>=(this.nextMist||0))this.nextMist=this.G.time+.029;
+      this.flowing=true;
+    }else if(dt>0)this.flowing=false;
     const h = Math.max(0, this.alt - 1);
     M.blob.position.set(this.pos.x, gy + 0.03, this.pos.z); M.blob.scale.setScalar(2.6 + h * 0.3); M.blobU.uA.value = 0.6 / (1 + h * 0.16);
     this.hitHeight = this.alt; this.radius = this.reachable && this.state !== 'wait' ? 1.9 : 0.35;

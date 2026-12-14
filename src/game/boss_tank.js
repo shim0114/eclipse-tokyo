@@ -24,6 +24,7 @@
 //   跳躍    red    (form 3) leaps on her: disc r 5.6, 130, then a shockwave to 11 m (70).
 // Forms change at 66 % and 33 %: the flank and brow armour blows off, then the deck — the reactor loop underneath runs hotter each time.
 import { Enemy, PARRY_LEAD } from './enemies.js';
+import { flexKnee } from '../char/walker_links.js';
 import { makeTankModel, TANK_L0, TANK_L1, TANK_L2, TANK_LEGS } from '../char/mech_tank.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -67,7 +68,7 @@ export class TankBoss extends Enemy {
     this.coreGlow = 0.3;
     this.legs = [];
     for (let i = 0; i < TANK_LEGS; i++) {
-      this.legs.push({ i, mount: V(...MOUNTS[i]), home: V(HOMES[i][0], 0, HOMES[i][1]), cur: V(), from: V(), to: V(), stepT: 1, cx: M.legs[i].cx, up: M.legs[i].up, lo: M.legs[i].lo,
+      this.legs.push({ i, mount: V(...MOUNTS[i]), home: V(HOMES[i][0], 0, HOMES[i][1]), cur: V(), from: V(), to: V(), stepT: 1, cx: M.legs[i].cx, up: M.legs[i].up, lo: M.legs[i].lo, sleeve: M.legs[i].sleeve, guide: M.legs[i].guide,
         override: null, grp: GROUP[i], stuck: 0, hp: LEG_HP, knee: V(), front: i < 2 });
     }
     this.plates = {};
@@ -87,6 +88,8 @@ export class TankBoss extends Enemy {
   }
   updateModel(dt) {
     const hull = this.hull, G = this.G;
+    this.sag=(this.sag||0)*Math.exp(-dt*11);
+    this.rollLoad=(this.rollLoad||0)*Math.exp(-dt*9);
     // ---- stepping: two tripods take turns
     this.stepCool -= dt;
     let anyStep = false;
@@ -98,7 +101,15 @@ export class TankBoss extends Enemy {
       if (l.stepT < 1) {
         l.stepT = Math.min(1, l.stepT + dt / stepDur);
         const k = l.stepT, e = k * k * (3 - 2 * k);
-        l.cur.lerpVectors(l.from, l.to, e); l.cur.y = this.pos.y + Math.sin(k * Math.PI) * 0.9;
+        l.cur.lerpVectors(l.from, l.to, e); l.cur.y = this.pos.y + Math.sin(k * Math.PI)**2 * (this.quick?.53:.82);
+        if(l.stepT>=1&&dt>0&&this.alive&&this.state!=='wait'){
+          this.sag=Math.min(.11,this.sag+.038);
+          this.rollLoad+=Math.sign(l.mount.x)*.011;
+          if((this.nextRipple||0)<=G.time){
+            G.vfx.ring(_a.copy(l.cur).setY(this.pos.y+.06),.08,.94,[.36,.69,1.04],.29);
+            this.nextRipple=G.time+.095;
+          }
+        }
         if (l.stepT >= 1 && dt > 0 && this.state !== 'wait') { G.audio.sfx('step', 1.3, 0.5); _a.copy(l.cur); G.vfx.sparks(_a, UP, 3, { speed: 3, color: [0.6, 0.6, 1.0], size: 0.05 }); G.cam.shake(0.04); }
       } else if (!this.frozenLegs) {
         this.homeWorld(l, _a);
@@ -112,8 +123,8 @@ export class TankBoss extends Enemy {
     this.hullY += (this.hullYT - this.hullY) * Math.min(1, dt * this.hullRate);
     this.tilt += (this.tiltT - this.tilt) * Math.min(1, dt * 5);
     const bob = Math.sin(G.time * 2.2) * 0.05;
-    hull.position.set(this.pos.x, this.pos.y + this.hullY + bob + (this.jumpY || 0), this.pos.z);
-    hull.rotation.set(this.tilt, this.yaw, this.roll + Math.sin(G.time * 1.3) * 0.015, 'YXZ');
+    hull.position.set(this.pos.x, this.pos.y + this.hullY + bob - this.sag + (this.jumpY || 0), this.pos.z);
+    hull.rotation.set(this.tilt, this.yaw, this.roll - this.rollLoad + Math.sin(G.time * 1.3) * 0.015, 'YXZ');
     this.turret.rotation.y = this.turretYaw;
     this.model.abdomen.rotation.set(Math.sin(G.time * 1.7) * 0.03 - this.tilt * 0.5 + (this.state === 'broken' ? 0.18 : 0), Math.sin(G.time * 0.9) * 0.04, 0);
     // armour shells that have been blown off fly, tumble and are gone
@@ -149,6 +160,7 @@ export class TankBoss extends Enemy {
       l.up.position.copy(H2).add(K).multiplyScalar(0.5); l.up.quaternion.setFromRotationMatrix(_mb.makeBasis(ax, _c, _z.crossVectors(ax, _c)));
       _c.subVectors(K, F).normalize();
       l.lo.position.copy(K).add(F).multiplyScalar(0.5); l.lo.quaternion.setFromRotationMatrix(_mb.makeBasis(ax, _c, _z.crossVectors(ax, _c)));
+      flexKnee(l,H2,K,F,ax);
       _c.copy(_cd); ax.addScaledVector(_c, -ax.dot(_c)).normalize();
       l.cx.position.copy(H).add(H2).multiplyScalar(0.5); l.cx.quaternion.setFromRotationMatrix(_mb.makeBasis(ax, _c, _z.crossVectors(ax, _c)));
     }

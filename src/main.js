@@ -1,3 +1,5 @@
+import {warmMerch} from './world/merch.js';
+import { opening } from './game/opening.js';
 // 月蝕トーキョー — boot, main loop, shared game services.
 import { DuelForms } from './game/duel_forms.js';
 import { DEFAULT_LOOK, START_LOOK, LOOK_PRESETS, SKINS, randomLook, normalizeOutfit, selectOutfitLook, migrateLookV11, outfitColourway, selectOutfitColourway } from './char/palettes.js';
@@ -13,6 +15,9 @@ import { initI18n, setLang, getLang, onLang, LANGS, t as tr } from './core/i18n.
 import { setDynamic, BODY_MODE } from './char/body_mode.js';
 import { SelfShadow } from './char/selfshadow.js';
 const _auxHid = [];
+import { prepareZanshin, drawZanshin } from './fx/zanshin_grade.js';
+import { afterZanshinPose } from './game/zanshin.js';
+import { warmZanshin, updateZanshinSound } from './game/zanshin_sound.js';
 import { Post } from './fx/post.js';
 import { VFX } from './fx/vfx.js';
 import { Input } from './game/input.js';
@@ -35,7 +40,7 @@ import { spawnEnemy } from './game/enemies.js';
 import { Director } from './game/director.js';
 import { Meta } from './game/meta.js';
 import { RivalBoss } from './game/boss_rival.js';
-import { HUD_PORTRAIT, ULT_PORTRAIT, configurePortraitCamera, posePortrait, withPortraitPose, portraitLight, cutinCamera } from './game/portrait_pose.js';
+import { HUD_PORTRAIT, ULT_PORTRAIT, configurePortraitCamera, posePortrait, withPortraitPose, portraitLight } from './game/portrait_pose.js';
 import { compileClip } from './char/anim.js';
 import { POSE_STAND, POSE_READY } from './char/clips_heroine.js';
 
@@ -66,8 +71,8 @@ G.dir = new Director(G);          // who may attack, and when (director.js)
 function progress(p, text) { const l = $('loading'); l.style.setProperty('--p', p); if (text) $('load-t').textContent = text; }
 
 async function boot(hot) {
-  progress(0.05, '月光を集めています…');
-  try { await Promise.race([Promise.all([document.fonts.load('400 40px "Zen Antique"'), document.fonts.load('700 40px "Zen Kaku Gothic New"'), document.fonts.load('600 20px "Chakra Petch"'), document.fonts.load('400 40px "Dela Gothic One"'), document.fonts.load('700 20px "Chakra Petch"'), document.fonts.load('400 40px "Yuji Boku"')]), sleep(2200)]); } catch (e) { /* fonts optional */ }
+  progress(0.05, '読み込み中');
+  try { await Promise.race([Promise.all([document.fonts.load('400 40px "Zen Antique"'), document.fonts.load('700 40px "Zen Kaku Gothic New"'), document.fonts.load('600 20px "Chakra Petch"'), document.fonts.load('400 40px "Dela Gothic One"'), document.fonts.load('700 20px "Chakra Petch"'), warmMerch()]), sleep(2200)]); } catch (e) { /* fonts optional */ }
   let renderer;
   try { renderer = new THREE.WebGLRenderer({ antialias: false, alpha: false, stencil: true, powerPreference: 'high-performance' }); } catch (e) { $('load-t').textContent = 'この端末ではWebGLを開始できませんでした。別のブラウザでお試しください。'; return; }
   const isTouch = matchMedia('(pointer: coarse)').matches;
@@ -85,9 +90,11 @@ async function boot(hot) {
   G.refl = new PlanarReflection(renderer, G.quality.refl || 0.33);
   G.refl.enabled = G.quality.refl > 0;
   G.vfx = new VFX(G.scene);
-  G.audio = new AudioSys(); G.audio.vol = store.get('vol', 0.8);
+  G.audio = new AudioSys(store);
   G.hud = new Hud(G);
   G.meta = new Meta(G, store);      // records, bond and fixed base combat values
+  // Before the lunar chapter, a Mikage victory was counted as a full clear.
+  if (G.meta.d.st.mikage == null) G.meta.d.st.mikage = G.meta.d.st.clear;
   G.vfx.onGlint = (pos, lead, tag) => { G.hud.cue(pos, lead, tag); if (G.player) G.player.onCue(lead, tag); };      // (the player keeps count of glints: a keen blade wants one press for each)
   G.input = new Input(renderer.domElement);
   if (isTouch) G.input.touch = true;
@@ -95,11 +102,11 @@ async function boot(hot) {
   resize();
   window.addEventListener('resize', resize); window.addEventListener('resize', () => G.fitModes && G.fitModes());
   await sleep(30);
-  progress(0.2, '東京を封鎖しています…');
+  progress(0.2, '街を読み込み中');
   G.flow = new Flow(G);
   await sleep(30);
-  G.flow.loadStage(1);
-  progress(0.4, '剣姫を編成中…');
+  G.flow.loadStage(0);
+  progress(0.4, '人物を読み込み中');
   await sleep(40);
   G.player = new Player(G);
   G.player.h.jiggleGain = G.jiggle;
@@ -108,13 +115,14 @@ async function boot(hot) {
   // target marker on the ground
   G.reticle = new THREE.Mesh(new THREE.RingGeometry(0.86, 1.0, 48, 1), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { uTime: GU.uTime }, vertexShader: 'varying vec2 vP; void main(){ vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'precision highp float; uniform float uTime; varying vec2 vP; void main(){ float a = atan(vP.y, vP.x); float seg = step(0.35, fract(a * 1.2732 + uTime * 0.5)); gl_FragColor = vec4(vec3(1.3, 0.5, 0.9) * seg * 1.3, 1.0); }' }));
   G.reticle.rotation.x = -Math.PI / 2; G.reticle.layers.set(1); G.reticle.visible = false; G.scene.add(G.reticle);
-  progress(0.72, '決闘の舞台を準備しています…');
+  progress(0.72, '舞台を読み込み中');
   await sleep(40);
   prewarmAndroid();
-  progress(0.88, '光刃を点火…');
+  progress(0.88, '描画の準備中');
   await sleep(30);
   G.duels = new DuelMode(G);
   G.skirmish = new SkirmishMode(G);
+  G.opening=opening(G);
   G.lobby = new Lobby(G);
   G.studio = new CharacterStudio(G);
   G.custom = new Custom(G, store);
@@ -124,34 +132,48 @@ async function boot(hot) {
   // compile shaders with one hidden frame
   G.flow.titleScene();
   frame(performance.now());
-  progress(1, '出撃準備完了');
+  progress(1, '準備完了');
   await sleep(350);
-  $('loading').classList.add('out');
-  setTimeout(() => $('loading').classList.add('hidden'), 900);
-  $('splash').classList.remove('hidden');
+  $('loading').classList.add('hidden');
+  $('splash').classList.remove('entering');
+  $('splash-go').disabled = false;
   G.state = 'title';
   G.refreshTitle();
+  prepareZanshin(G);
   if (hot && hot.act > 1) G.resumeAct = hot.act;
-  $('splash-go').textContent = isTouch ? '画面をタップ' : 'クリック、またはキーを押す';
-  $('title-foot').innerHTML = isTouch ? '<b>左</b>：移動　<b>右</b>：視点　ボタンで斬撃・回避・受け流し' : '<b>WASD</b> 移動　<b>J/左クリック</b> 斬撃　<b>SPACE</b> 回避　<b>K/右クリック</b> 受け流し　<b>E</b> 朧一閃　<b>Q</b> 奥義';
+  if (location.hash.startsWith('#cast/')) G.opening.actors.show(location.hash.slice(6));
+  if (location.hash === '#moon') { G.flow.enterLobby(true); G.skirmish.start('moon'); }
   if (location.hash === '#viewer') { G.flow.enterLobby(true); G.flow.openViewer(); }
   if (location.hash === '#studio') { G.flow.enterLobby(true); G.studio.open(); }
   if (location.hash === '#lobby') G.flow.enterLobby(true);
-  if (location.hash === '#duels') { G.flow.enterLobby(true); G.duels.open(); }
+  const duel = /^#duels(?:\/([a-z]+))?$/.exec(location.hash);
+  // Old links to the emperor now lead to the story chooser. A bookmark
+  // doesn't lift the same progress gate that applies in the lobby.
+  if (location.hash === '#story' || location.hash === '#story/emperor' || duel?.[1] === 'emperor') {
+    G.flow.enterLobby(true); G.openStory();
+    if (location.hash !== '#story') $('st-scenes').lastElementChild?.scrollIntoView?.({block:'nearest'});
+  } else if (duel) {
+    G.flow.enterLobby(true);
+    if (G.duels.roster.some(d => d.id === duel[1])) G.duels.id = duel[1];
+    G.duels.open();
+  }
+  const street=/^#city\/(shibuya|akiba|asakusa|yata|moon|tank)$/.exec(location.hash);
+  if(street){G.flow.enterLobby(true);G.skirmish.id=street[1];G.skirmish.open();G.skirmish.walk.open();}
   if (location.hash === '#skirmish') { G.flow.enterLobby(true); G.skirmish.open(); }
 }
 
 function resize() {
   const w = window.innerWidth, h = window.innerHeight;
   G.w = w; G.h = h;
-  const pr = Math.min(window.devicePixelRatio || 1, G.quality.pr);
+  const pixels = {low: 960*600, mid: 1440*900, high: 2048*1296, ultra: 3840*2160};
+  const pr = Math.min(window.devicePixelRatio || 1, G.quality.pr, Math.sqrt(pixels[G.qname] / Math.max(1,w*h)));
   G.renderer.setSize(w, h, false);
   G.renderer.domElement.style.width = w + 'px'; G.renderer.domElement.style.height = h + 'px';
   G.renderer.setPixelRatio(pr);
   G.renderer.setSize(w, h, false);
   G.post.setSize(w, h, pr);
   if (G.refl) G.refl.setSize(G.post.w, G.post.h);
-  G.camera.aspect = w / h; G.camera.updateProjectionMatrix();
+  G.coverDrawn = false; G.refl.fresh = false; G.camera.aspect = w / h; G.camera.updateProjectionMatrix();
   G.pr = pr;
 }
 
@@ -165,7 +187,7 @@ function resize() {
 //   grace seconds after a parry during which one more blow, unanswered, is caught on the blade (chip) instead of landing
 // gap / blind / mercy: the crowd's manners (director.js) — seconds between one attack starting and the next, how much longer an attack
 // from out of sight has to wait, how long everybody holds off after she is hit.
-// keen / keenAura: the last duel. Her sister's blade is turned only by the press that answers its glint, each cut its own (player.js
+// keen / keenAura: the duel at the pillar. Her sister's blade is turned only by the press that answers its glint, each cut its own (player.js
 // KEEN_LOCK). keen: how long before the cut that press may come (the glint is 0.35 ahead: at hard a press made with the flash itself is
 // too soon). keenAura: how long the afterglow of a parry still helps against her — only on the easy setting.
 const DIFFS = {
@@ -176,20 +198,25 @@ const DIFFS = {
 G.setDiff = (k) => { const d = DIFFS[k] || DIFFS.normal; G.diff = Object.assign({}, d, { name: DIFFS[k] ? k : 'normal' }); };
 G.setDiff(store.get('diff', 'normal'));
 // progress: the act she last reached is remembered, and the title offers to go on from there
-G.saveAct = (n) => { store.set('act', n >= 2 && n <= 5 ? n : 1); G.markProg('reach', n); };
+const SCENES = [[1, '渋谷', '土蜘蛛'], [2, '秋葉原', 'ヒバナ'], [3, '浅草', 'ホオズキ'], [4, '東京タワー', '八咫烏'], [5, '天ノ柱', 'ミカゲ'], [6, '静かの海', '月の帝']];
+const LAST_ACT = SCENES.length;
+G.saveAct = (n) => { store.set('act', n >= 2 && n <= LAST_ACT ? n : 1); G.markProg('reach', n); };
 // How far the story has been taken, ever: reach — the furthest act entered; boss — the furthest act whose keeper was met;
 // clear — the furthest act won. (The act to go on from, above, goes back to 1 after the ending; this never goes back.)
 // The story's chooser offers every place this covers. An older save had only the act to go on from: what lies before it counts.
 G.prog = (() => {
-  const p = Object.assign({ reach: 1, boss: 0, clear: 0 }, store.get('prog', {})), a = +store.get('act', 1) || 1;
-  for (const k of ['reach', 'boss', 'clear']) p[k] = Math.max(0, Math.min(5, p[k] | 0));
+  const p = Object.assign({ reach: 1, boss: 0, clear: 0 }, store.get('prog', {})), a = Math.max(1, Math.min(LAST_ACT, store.get('act', 1) | 0));
+  for (const k of ['reach', 'boss', 'clear']) p[k] = Math.max(0, Math.min(LAST_ACT, p[k] | 0));
   p.reach = Math.max(1, p.reach, a); p.boss = Math.max(p.boss, a - 1); p.clear = Math.max(p.clear, a - 1);
+  // Players who cleared the former final chapter already earned access
+  // to the new one. Its opening and its boss both start on the lunar sea.
+  if (p.clear >= 5) p.reach = p.boss = LAST_ACT;
   return p;
 })();
-G.markProg = (k, n) => { n |= 0; if (G.mode || !(n >= 1 && n <= 5) || G.prog[k] >= n) return; G.prog[k] = n; if (k !== 'reach') G.prog.reach = Math.max(G.prog.reach, n); if (k === 'clear') G.prog.boss = Math.max(G.prog.boss, n); store.set('prog', G.prog); };
+G.markProg = (k, n) => { n |= 0; if (G.mode || !(n >= 1 && n <= LAST_ACT) || G.prog[k] >= n) return; G.prog[k] = n; if (k !== 'reach') G.prog.reach = Math.max(G.prog.reach, n); if (k === 'clear') G.prog.boss = Math.max(G.prog.boss, n); store.set('prog', G.prog); };
 G.sceneOpen = (act, from) => !!store.get('skip', false) || (from === 'boss' ? act <= G.prog.boss : act <= G.prog.reach);
 G.refreshTitle = () => {
-  const a = +store.get('act', 1), cont = a >= 2 && a <= 5;
+  const a = +store.get('act', 1), cont = a >= 2 && a <= LAST_ACT;
   G.resumeAct = cont ? a : 0;
   if (G.lobby && G.meta) G.lobby.draw();      // (the lobby's plates show the rest: lobby.js)
 };
@@ -226,7 +253,7 @@ G.lab = { trunkOf, frameBodyGeometry, heroineBodyGeometry, RIVAL_SHAPE, setNewFi
 G.setJiggle = (v) => { G.jiggle = v; store.set('jiggle', v); if (G.player) G.player.h.jiggleGain = v; for (const e of G.enemies) if (e.h && e.h.jiggles) e.h.jiggleGain = v; };
 G.hitStop = (d) => { G.hitStopT = Math.max(G.hitStopT, d); };
 G.slowMo = (scale, dur) => { G.slowScale = scale; G.slowT = dur; };
-G.canUlt = () => G.state === 'play' && !G.cinematic && G.enemies.some((e) => e.alive);
+G.canUlt = () => G.state === 'play' && !G.cinematic && G.enemies.some((e) => e.alive && e.hittable && Math.hypot(e.pos.x - G.player.pos.x, e.pos.z - G.player.pos.z) < 18);
 G.onEnemyKilled = (e) => { if (G.stats) G.stats.kills++; G.player.gainUlt(e.isBoss ? 0 : 4); if (G.meta && G.state === 'play') G.meta.onKill(e); if (G.flow) G.flow.onKill(e); };
 G.onPlayerDead = () => { if (G.flow) G.flow.onPlayerDead(); };
 G.collidePlayer = (p) => {
@@ -328,7 +355,25 @@ function separateEnemies() {
 }
 
 // ------------------------------------------------------------------ main loop
-let last = 0, fAcc = 0, fN = 0, drsT = 0;
+let last = 0, drsT = 0, nFrame = 0, slowFrames = 0, headroom = 0;
+function adaptBudget(raw) {
+  if (G.noDRS || G.fixedDt || G.cinematic || G.noRender || document.hidden) return;
+  // Count slow frames instead of letting one loading hitch soften a whole scene.
+  nFrame++; drsT += raw;
+  if (raw > .0215) slowFrames++;
+  if (drsT < 1.15) return;
+  const pressure = slowFrames / nFrame, mean = drsT / nFrame;
+  drsT = nFrame = slowFrames = 0;
+  const post=G.post, prev=post.scale;
+  headroom = pressure < .04 && mean < .0175 ? headroom+1 : 0;
+  const floor = G.state === 'title' ? .7 : .56;
+  let scale = prev;
+  if (pressure > .22) scale = Math.max(floor,prev - (pressure > .7 ? .16 : .08));
+  else if (headroom >= 3) { scale=Math.min(1,prev+.08); headroom=0; }
+  if (Math.abs(prev-scale) < .01) return;
+  post.setScale(scale);
+  if(G.refl){ G.refl.setSize(post.w,post.h); G.refl.fresh=false; }
+}
 function frame(now) {
   if (!frame.started) { frame.started = true; last = now; requestAnimationFrame(frame); }
   else requestAnimationFrame(frame);
@@ -337,19 +382,22 @@ function frame(now) {
   if (G.fixedDt) raw = G.fixedDt;
   const inp = G.input, post = G.post, pu = post.u;
   inp.poll(raw); G.rawDt = raw;
-  if (shown('splash') && inp.anyPress && G.state === 'title' && !$('splash').classList.contains('out')) { G.flow.enterLobby(); inp.flush(); }      // (a pad button, a key: the title lets her in)
+  if (shown('splash') && !$('splash-go').disabled && !shown('p-opt') && !shown('p-how') && !shown('tb-lang-menu') && inp.anyPress && !document.activeElement?.closest('#lens,#cast') && G.state === 'title' && !$('splash').classList.contains('out')) { G.flow.enterLobby(); inp.flush(); }      // (a pad button, a key: the title lets her in)
   if (G.nav && G.nav.update(raw)) inp.flush();      // (a pad press that worked a menu is not also a dodge)
   if (G.bot) bot(raw);
   if (G.dbgHook) G.dbgHook();
   if (inp.b.pause.pressed) uiBack();
   if (G.paused && !shown('p-pause')) togglePause(false);      // (a pause is only ever one that can be seen — and left)
-  if (G.paused) { inp.flush(); render(raw); return; }
+  if (G.paused) { inp.flush(); if (!G.coverDrawn) render(raw); return; }
+  if(G.audio?.ctx)warmZanshin(G);
   G.rawTime += raw;
   // time scaling
   if (G.slowT > 0) { G.slowT -= raw; G.timeScale += (G.slowScale - G.timeScale) * Math.min(1, raw * 14); } else G.timeScale += (1 - G.timeScale) * Math.min(1, raw * 5);
-  let dt = raw * G.timeScale;
-  let frozen = false;
-  if (G.hitStopT > 0) { G.hitStopT -= raw; dt = raw * 0.02; frozen = true; }
+  // Spend only the portion of this frame that the strike actually stopped.
+  // Rounding each freeze up by a frame used to tax every hit in a combo.
+  const held = Math.min(raw, Math.max(0, G.hitStopT)), free = raw - held;
+  G.hitStopT -= held;
+  let dt = free * G.timeScale + held * .02;
   if (G.worldFreeze) dt = 0;
   G.time += dt; G.dt = dt;
   GU.uTime.value = G.rawTime;
@@ -361,10 +409,14 @@ function frame(now) {
   if (G.studio) G.studio.update(raw);
   if (G.state === 'play' || G.state === 'title' || G.state === 'viewer') {
     const p = G.player;
-    // the heroine keeps most of her speed while the world is slowed (月影)
-    const pdt = frozen ? dt : (G.worldFreeze ? raw : raw * Math.min(1, G.timeScale * (G.timeScale < 0.95 ? 3.4 : 1)));
+    // Keep the player on the input clock during her perfect evade. Boss
+    // breaks and authored slow motion keep their original relative speed.
+    const tempo = p.moonT > 0 && G.slowT > 0 ? 1 :
+      Math.min(1, G.timeScale * (G.timeScale < .95 ? 3.4 : 1));
+    const pdt = p.state === 'ult' || G.worldFreeze ? raw : free * tempo + held * .02;
+    if (p.state !== 'ult' && p.trail.cinemaClock) p.trail.cinemaClock = false;
     p.update(G.playerFrozen ? 0 : pdt, raw);
-    p.drawFx(raw);
+    if(G.flow.zanshin)afterZanshinPose(G);
     if (G.state === 'play') G.dir.update(dt);
     G.meta.update(raw);
     if (G.state === 'title' && G.lobby) G.lobby.update(raw);
@@ -376,6 +428,7 @@ function frame(now) {
       if (e.remove) { e.dispose(); G.enemies.splice(i, 1); }
     }
     separateEnemies();
+    G.flow.lunar?.recoil();
     updateProjectiles(dt);
     G.companion.update(raw, p, G.camera);
     // lock-on marker + target health
@@ -388,17 +441,20 @@ function frame(now) {
   const cam = G.cam;
   if (G.state === 'play' && !G.cinematic) {
     let f = G.flow.boss && G.flow.boss.alive ? G.flow.boss : (G.player.target && G.player.target.alive ? G.player.target : G.player.pickTarget(G.player.yaw, 12, Math.PI));
-    if (f) { cam.focus = cam.focus || new THREE.Vector3(); cam.focus.lerp(f.pos, cam.focusW > 0.01 ? Math.min(1, raw * 6) : 1); cam.focusW += ((f.isBoss ? 0.9 : 0.55) - cam.focusW) * Math.min(1, raw * 3); cam.distT = f.dragonActive ? 11.6 : f.isBoss ? (f.kind === 'tank' ? 8.0 : 5.2) : 4.7 + crowdBack(); }
-    else { cam.focusW += (0 - cam.focusW) * Math.min(1, raw * 3); cam.distT = 4.1; }
+    if (f) { cam.focus = cam.focus || new THREE.Vector3(); cam.focus.lerp(f.pos, cam.focusW > 0.01 ? -Math.expm1(-raw*6.35) : 1); cam.focusW += ((f.isBoss ? 0.9 : 0.55) - cam.focusW) * -Math.expm1(-raw*3.1); cam.distT = f.dragonActive ? 11.6 : f.isBoss ? (f.kind === 'tank' ? 8.0 : f.kind === 'emperor' ? cam.throneDistance(G.player.pos, f.pos) : 5.2) : 4.7 + crowdBack(); }
+    else { cam.focusW += (0 - cam.focusW) * -Math.expm1(-raw*3.1); cam.distT = 3.8; if(cam.focusW < .006){cam.focusW=0; cam.focus=null;} }
   }
   cam.update(dt, raw, G.player, G.state === 'play' && !G.cinematic ? inp : null, G);
   G.camera.updateMatrixWorld();
   G.pxScale = post.h / (2 * Math.tan(G.camera.fov * Math.PI / 360));
-  G.vfx.update(frozen ? raw * 0.3 : (G.worldFreeze ? raw : dt), G.time, G.camera, G.stage ? G.stage.groundY : 0, G.pxScale);
+  const fxDt = G.worldFreeze ? raw : free * G.timeScale + held * .3;
+  G.vfx.update(fxDt, G.time, G.camera, G.stage ? G.stage.groundY : 0, G.pxScale,
+    G.player.moonT > 0 ? free + held * .3 : fxDt,raw);
   G.hud.update(raw, G.camera, G.w, G.h);
   if (G.lab.retTick) G.lab.retTick(dt);
   if (G.audio.frame) G.audio.frame(G, raw);   // adaptive audio reads the game state once a frame (stage, fight, boss phase, slow motion)
   G.hud.target(G.state === 'play' ? G.curTarget : null, G.camera, G.w, G.h);
+  pu.uDash.value.set(cam.speedLines,cam.drift);
   // post fx decay
   pu.uCA.value = Math.max(G.timeScale < 0.9 ? 0.012 : 0, pu.uCA.value - raw * 0.12);
   pu.uRadial.value = Math.max(0, pu.uRadial.value - raw * 3.2);
@@ -408,14 +464,7 @@ function frame(now) {
   pu.uTint.value.set(1, 1, 1).lerp(_v.set(0.86, 0.82, 1.18), pu.uMono.value);
   inp.flush();
   render(raw);
-  // dynamic resolution
-  fAcc += raw; fN++; drsT += raw;
-  if (drsT > 1.2 && !G.noDRS) {
-    const avg = fAcc / fN; fAcc = 0; fN = 0; drsT = 0;
-    if (avg > 1 / 44 && post.scale > 0.55) post.setScale(Math.max(0.55, post.scale - 0.1));
-    else if (avg < 1 / 57 && post.scale < 1) post.setScale(Math.min(1, post.scale + 0.05));
-    if (G.refl) G.refl.setSize(post.w, post.h);
-  }
+  adaptBudget(raw);
 }
 // test-only autopilot (enabled from the console with __G.bot = true)
 function bot(dt) {
@@ -441,13 +490,17 @@ function bot(dt) {
 }
 function render(raw) {
   if (G.noRender) return;
-  // while the cut-in is up the world under it is frozen and hidden: only her portrait is drawn (its last frame stays on screen)
-  if (G.cutinOn && G.state === 'play' && document.getElementById('cutin').classList.contains('show')) { try { cutinLive(); return; } catch (e) { console.warn('live cut-in failed', e); G.cutinOn = false; } }
+  G.coverDrawn = true;
+  const z=G.flow.zanshin;
+  if(z && z.j<142 && !z.plain) {
+    try { drawZanshin(G,z); return; }
+    catch(e){ z.plain=true; console.warn('Zanshin portrait',e); }
+  }
   const st = G.stage;
   if (st && st.setReflection) {
     // the mirror pass is refreshed every other frame (every third on medium); its projection matrix is kept with it
     render.n = (render.n || 0) + 1;
-    if (G.refl.enabled && (render.n % (G.quality.reflEvery || 3) === 0 || !G.refl.fresh)) {
+    if (G.refl.enabled && (render.n % ((G.quality.reflEvery || 3) + (G.post.scale < .8 ? 1 : 0)) === 0 || !G.refl.fresh)) {
       // the reflection is drawn without the characters' outlines and ground shadows: two full draws of every toon mesh saved
       for (const m of TOON_AUX) if (m.visible) { m.visible = false; _auxHid.push(m); }
       G.refl.render(G.scene, G.camera, st.groundY); G.refl.fresh = true;
@@ -468,6 +521,10 @@ function render(raw) {
   const pf = G.post.portrait || (G.post.portrait = { blur: 0, split: portraitSplit });
   const want = G.quality.focus === 0 ? 0 : (G.state === 'title' || G.state === 'viewer') && G.player.h.group.visible ? (G.focusBlur !== undefined ? G.focusBlur : 12) : 0;
   pf.blur += (want - pf.blur) * Math.min(1, raw * 4); if (Math.abs(want - pf.blur) < 0.02) pf.blur = want;
+  if(z && !z.plain) {
+    try { drawZanshin(G,z); return; }
+    catch(e){ z.plain=true; console.warn('Zanshin composite',e); }
+  }
   G.post.render(G.scene, G.camera, G.rawTime);
 }
 const _selfC = new THREE.Vector3();
@@ -500,7 +557,8 @@ function togglePause(force, why) {
   $('pz-note').textContent = on && why ? why : '';
   if (!on) { showPanel('p-opt', false); showPanel('p-how', false); }
   $('pz-skip').classList.toggle('hidden', !(G.flow && G.flow.tutActive));
-  if (on) { G.input.exitLock(); G.audio.duck(0.12); } else G.audio.duck(G.audio.songName === 'title' ? 0.55 : 0.42);
+  if (on) { G.player.clearInputs(); G.input.exitLock(); G.audio.duck(0.12); } else G.audio.duck(G.audio.songName === 'title' ? 0.55 : 0.42);
+  if(G.flow?.zanshin)updateZanshinSound(G,G.flow.zanshin);
 }
 // Esc / P / the pad's start button: whatever lies on top closes; with nothing open, the fight pauses
 function uiBack() {
@@ -540,12 +598,39 @@ function fitModes() {
 let fitT = 0; G.fitModes = () => { clearTimeout(fitT); fitT = setTimeout(fitModes, 70); };      // (after the page has put the words in their language)
 function chips(el, items, cur, onPick) {
   el.innerHTML = '';
-  for (const [k, label] of items) { const b = document.createElement('button'); b.className = 'chip' + (k === cur ? ' on' : ''); b.textContent = label; b.addEventListener('click', () => { onPick(k); if (b.isConnected) { for (const c of el.children) c.classList.remove('on'); b.classList.add('on'); } G.audio.sfx('ui'); }); el.appendChild(b); }
+  const select = (b, active) => {
+    b.classList.toggle('on', active);
+    if (el.hasAttribute('aria-labelledby')) b.setAttribute('aria-pressed', String(active));
+  };
+  for (const [k, label] of items) {
+    const b = document.createElement('button');
+    b.className = 'chip'; b.textContent = label; select(b, k === cur);
+    b.addEventListener('click', () => {
+      onPick(k);
+      if (b.isConnected) for (const c of el.children) select(c, c === b);
+      G.audio.sfx('ui');
+    });
+    el.appendChild(b);
+  }
 }
 function wireUI() {
   const A = G.audio;
   const click = (id, fn) => $(id).addEventListener('click', (e) => { A.init(); A.sfx('uiOk'); fn(e); });
+  click('m-moon', () => G.skirmish.start('moon'));
+  click('cover-how', () => showPanel('p-how', true));
+  if (document.fullscreenEnabled) click('tb-full', async () => {
+    try { if (document.fullscreenElement) await document.exitFullscreen(); else await document.documentElement.requestFullscreen(); }
+    catch { $('tb-full').classList.add('hidden'); }
+  }); else $('tb-full').classList.add('hidden');
   click('m-char', () => G.custom.open());
+  click('return-cast', () => {
+    if(G.state!=='title'||G.custom.on)return;
+    G.lobby.leave();G.flow.lobbyOn=false;
+    $('title').classList.add('hidden');
+    $('splash').classList.remove('hidden','out');
+    G.opening.home();G.flow.titleScene();
+    G.input.flush();
+  });
   click('m-start', () => openStory());
   click('m-duels', () => G.duels.open());
   click('m-skirmish', () => G.skirmish.open());
@@ -560,7 +645,6 @@ function wireUI() {
   // ストーリー: the lobby's first button opens this. From the start, from where it was left, or from any place already reached
   // (each act, and its keeper once she has been met). 場面スキップ — it used to stand in the options — opens the places not
   // reached yet as well.
-  const SCENES = [[1, '渋谷', '土蜘蛛'], [2, '秋葉原', 'ヒバナ'], [3, '浅草', 'ホオズキ'], [4, '東京タワー', '八咫烏'], [5, '天ノ柱', 'ミカゲ']];
   function drawStory() {
     const cont = G.resumeAct >= 2, box = $('st-scenes'), P = G.prog; box.innerHTML = '';
     $('st-cont').classList.toggle('hidden', !cont); $('st-new').classList.toggle('sub', cont); $('st-main').classList.toggle('one', !cont);
@@ -572,7 +656,7 @@ function wireUI() {
       const cs = document.createElement('span'); cs.className = 'chips';
       for (const from of ['', 'boss']) {
         const b = document.createElement('button'); b.className = 'chip' + (from ? (act <= P.clear ? ' done' : '') : ''); b.disabled = !G.sceneOpen(act, from);
-        b.textContent = from ? (act <= P.boss ? keeper : '番人') : 'はじめ';      // (a keeper not met yet keeps her name)
+        b.textContent = from ? (act <= P.boss || (act === LAST_ACT && !b.disabled) ? keeper : '番人') : 'はじめ';      // (a keeper not met yet keeps her name)
         b.addEventListener('click', () => { A.init(); A.sfx('uiOk'); showPanel('p-story', false); G.flow.jumpTo(act, from || undefined); });
         cs.appendChild(b);
       }
@@ -597,7 +681,7 @@ function wireUI() {
   click('m-hide', () => G.lobby.bare(true));
   click('m-gift', () => G.lobby.gift());
   click('gift-take', () => G.lobby.giftTake());
-  $('splash').addEventListener('pointerdown', () => { A.init(); if (G.state === 'title' && !$('splash').classList.contains('out')) G.flow.enterLobby(); });
+  $('splash-go').addEventListener('click', (ev) => { if ($('splash-go').disabled || ev.target.closest('#cover-how')) return; A.init(); if (G.state === 'title' && !$('splash').classList.contains('out')) G.flow.enterLobby(); });
   click('rs-shop', () => G.meta.openShop(() => G.flow.drawResultShards()));
   click('en-retry', () => G.flow.startEndless());
   click('en-shop', () => G.meta.openShop(() => G.flow.drawEndlessGoal()));
@@ -663,7 +747,16 @@ function wireUI() {
     if (G.state === 'title') { G.flow.syncSculpt(); renderPortraits(); G.flow.titleScene(); }
     const note = $('opt-note'); if (note && G.state !== 'title') { note.textContent = '画質の変更は、次の場面（再挑戦・次の幕）から完全に反映されます。'; note.classList.add('warn'); }
   });
-  chips($('vol-chips'), [[0, '無'], [0.4, '小'], [0.8, '中'], [1.1, '大']], G.audio.vol, (v) => { A.setVolume(v); store.set('vol', v); });
+  const power = store.get('rumble', globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ? 0 : .58);
+  G.input.rumble = [0,.58,1].includes(power) ? power : 0;
+  chips($('rumble-chips'), [[0, '無'], [.58, '標準'], [1, '強']], G.input.rumble, v => {
+    G.input.rumble = v; store.set('rumble', v);
+    G.input.feedback(48, .36, .54);
+  });
+  for (const channel of ['se', 'bgm']) {
+    chips($(channel + '-chips'), [[true, 'ON'], [false, 'OFF']], A.channels[channel], v => A.setChannel(channel, v));
+  }
+  chips($('vol-chips'), [[0.4, '小'], [0.8, '中'], [1.1, '大']], A.vol, v => A.setVolume(v));
   // difficulty: offered in the options and again on the defeat panel (the next attempt uses it)
   const drawDiff = () => { for (const id of ['diff-chips', 'ov-diff']) chips($(id), Object.keys(DIFFS).map((k) => [k, DIFFS[k].label]), G.pendingDiff || G.diff.name, (k) => {
     if (['duel', 'skirmish'].includes(G.mode) && (G.state === 'play' || (G.mode === 'duel' && G.duels.savedDifficulty))) {
@@ -687,11 +780,17 @@ function wireUI() {
   // the language: in the options, and always at the top right of the screen
   const langMenu = $('tb-lang-menu'), langName = () => (LANGS.find((x) => x[0] === getLang()) || LANGS[0])[1];
   const drawLang = () => {
-    chips($('lang-chips'), LANGS, getLang(), (l) => { setLang(l); drawLang(); });
+    chips($('lang-chips'), LANGS, getLang(), (l) => setLang(l));
     $('tb-lang-t').textContent = langName(); langMenu.textContent = '';
-    for (const [k, label] of LANGS) { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; if (k === getLang()) b.className = 'on'; b.addEventListener('click', () => { A.init(); A.sfx('ui'); setLang(k); langMenu.classList.add('hidden'); drawLang(); if (G.lobby && G.state === 'title') G.lobby.draw(); }); langMenu.appendChild(b); }
+    for (const [k, label] of LANGS) { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; if (k === getLang()) b.className = 'on'; b.addEventListener('click', () => { A.init(); A.sfx('ui'); setLang(k); langMenu.classList.add('hidden'); }); langMenu.appendChild(b); }
   };
-  drawLang(); onLang(() => { $('tb-lang-t').textContent = langName(); for (const b of langMenu.children) b.classList.toggle('on', b.textContent === langName()); if (G.fitModes) G.fitModes(); });
+  drawLang();
+  onLang(() => {
+    drawLang();
+    G.lobby?.refreshSpeech();
+    G.hud?.refreshCard();
+    G.fitModes?.();
+  });
   $('tb-lang').addEventListener('click', (e) => { A.init(); A.sfx('ui'); langMenu.classList.toggle('hidden'); e.stopPropagation(); });
   window.addEventListener('pointerdown', (e) => { if (!langMenu.classList.contains('hidden') && !e.target.closest('.tb-lang')) langMenu.classList.add('hidden'); }, true);
   G.nav = new UiNav(G, uiBack);
@@ -744,51 +843,9 @@ function renderPortraits() {
     withPortraitPose(p, () => {
       const a = shot(HUD_PORTRAIT);
       $('portrait').style.backgroundImage = `url(${a.toDataURL()})`;
-      const b = shot(ULT_PORTRAIT), cv = $('cutin-cv'); cv.width = b.width; cv.height = b.height;
-      const ctx = cv.getContext('2d');
-      ctx.clearRect(0, 0, cv.width, cv.height); ctx.drawImage(b, 0, 0);
     });
   } catch (e) { console.warn('portrait failed', e); }
   finally { GU.uFogDensity.value = saveLight; }
-}
-// The cut-in drawn live: her pose, springs, hair and cloth as they move this frame, in the portrait's own camera and
-// light, with nothing else of the world in it — into the cut-in's canvas, over the eclipse. (A phone draws it smaller.)
-const _ci = { rt: null, cam: new THREE.PerspectiveCamera(30, .75, .05, 50), buf: null, img: null, w: 0, h: 0, cost: 0, skip: false, hid: [], mid: new THREE.Vector3(), a: new THREE.Vector3(), b: new THREE.Vector3() };
-function cutinLive() {
-  // a device that takes too long over it draws her every other frame (the band keeps the last picture between)
-  if (_ci.cost > 18 && (_ci.skip = !_ci.skip)) return;
-  const t0 = performance.now();
-  const r = G.renderer, p = G.player, h = p.h, spec = ULT_PORTRAIT, cv = $('cutin-cv');
-  const k = G.qname === 'high' ? 1 : .72, w = Math.round(spec.w * k), hh = Math.round(spec.h * k);
-  if (!_ci.rt || _ci.w !== w || _ci.h !== hh) {
-    if (_ci.rt) _ci.rt.dispose();
-    _ci.rt = new THREE.WebGLRenderTarget(w, hh, { format: THREE.RGBAFormat, stencilBuffer: true }); _ci.buf = new Uint8Array(w * hh * 4); _ci.w = w; _ci.h = hh; _ci.img = null;
-  }
-  if (cv.width !== w || cv.height !== hh) { cv.width = w; cv.height = hh; _ci.img = null; }
-  const ctx = cv.getContext('2d'); if (!_ci.img) _ci.img = ctx.createImageData(w, hh);
-  const cam = cutinCamera(h, _ci.cam, spec, w / hh);
-  const keep = new Set([h.group]); for (const s of h.softs) keep.add(s.mesh);
-  for (const o of G.scene.children) if (o.visible && !keep.has(o)) { o.visible = false; _ci.hid.push(o); }
-  const target = r.getRenderTarget(), clear = r.getClearColor(new THREE.Color()), alpha = r.getClearAlpha();
-  const fog = GU.uFogDensity.value, ok = GU.uOutlineK.value;
-  let undoLight = () => {};
-  try {
-    GU.uFogDensity.value = 0; GU.uOutlineK.value = Math.min(1, Math.max(.5, Math.tan(spec.fov * Math.PI / 360) / .394));
-    // (the portrait's lights are in her frame: wherever she faces in the world, she is lit as in the portrait)
-    h.bladeWorld(_ci.a, _ci.b); undoLight = portraitLight(spec, GU, _ci.mid.copy(_ci.a).lerp(_ci.b, .35), h.group.quaternion); h.syncFaceLight();
-    // her shadow on herself from the portrait's key light
-    if (G.self) { G.player.rig.b('hips').getWorldPosition(_selfC); _selfC.y += .05; G.self.render(G.scene, h, _selfC); }
-    r.setRenderTarget(_ci.rt); r.setClearColor(0x000000, 0); r.clear(true, true, true); r.render(G.scene, cam);
-    r.readRenderTargetPixels(_ci.rt, 0, 0, w, hh, _ci.buf);
-  } finally {
-    undoLight(); GU.uFogDensity.value = fog; GU.uOutlineK.value = ok;
-    r.setRenderTarget(target); r.setClearColor(clear, alpha);
-    for (const o of _ci.hid) o.visible = true; _ci.hid.length = 0;
-  }
-  const d = _ci.img.data, buf = _ci.buf, row = w * 4;
-  for (let y = 0; y < hh; y++) d.set(buf.subarray((hh - 1 - y) * row, (hh - y) * row), y * row);
-  ctx.putImageData(_ci.img, 0, 0);
-  const cost = performance.now() - t0; _ci.cost = _ci.cost ? _ci.cost * .7 + cost * .3 : cost;
 }
 // ---- The turntable (a development check, as a modeller turns a figure on a stand): one character alone, in the pose she
 // is in, drawn from a ring of angles — whole figure, then head and shoulders, then the face from above and below — into
@@ -871,7 +928,7 @@ G.modelShot = (h, o = {}) => {
   for (let y = 0; y < H; y++) img.data.set(buf.subarray((H - 1 - y) * row, (H - y) * row), y * row);
   ctx.putImageData(img, 0, 0); return cv;
 };
-// While the prologue is being read or the first ward's result card is up — nothing on the screen is moving — the faces for
+// While the first ward's result card is up — nothing on the screen is moving — the faces for
 // the next ward's boards are photographed, one every so often, so that ward's loading screen has little left to do.
 // And while the first page or the lobby is up, the photographs for 渋谷's own boards (its key visuals) are taken the same
 // way, one at a time with a breath between; each board that carries one is painted again as its photograph comes.
@@ -881,12 +938,11 @@ setInterval(() => {
   if (G.state === 'title' && G.stage && G.stage.kvRefresh && keyVisualsLeft(G)) { if (++kvTick > 2 && kvTick % 2) { const k = keyVisualStep(G); if (k) G.stage.kvRefresh(k); } return; }
   if (G.mode || (G.act | 0) > 1) return;
   const up = (id) => { const e = $(id); return e && !e.classList.contains('hidden'); };
-  if (up('prologue') || up('p-result')) modelArtStep(G);
+  if (up('p-result')) modelArtStep(G);
 }, 320);
 G.togglePause = togglePause; G.uiBack = uiBack; G.modalOpen = modalOpen;
-G.cutinCamera = (cam) => cutinCamera(G.player.h, cam, ULT_PORTRAIT);
 // the cut-in is over (or was cut short): the world is drawn again and her hair and sleeves get back their own wind
-G.endCutin = () => { G.cutinOn = false; const w = G.cutinWinds; G.cutinWinds = null; if (w && G.player) G.player.h.softs.forEach((s, i) => { if (w[i]) s.wind.copy(w[i]); }); };
+G.endCutin = () => { for(const part of G.player?.h?.softs||[])part.transport=0; if(G.cutinOn && G.player){ const h = G.player.h; h.mouthOverride = null; h.studioFace = null; h.gazeTarget = null; } G.cutinOn = false; G.cutinAge=0; const w = G.cutinWinds; G.cutinWinds = null; if (w && G.player) G.player.h.softs.forEach((s, i) => { if (w[i]) s.wind.copy(w[i]); }); };
 G.renderPortraits = renderPortraits; G.ULT_PORTRAIT = ULT_PORTRAIT;   // (the portrait spec, for tuning from the console)
 // (tuning from the console: install a clip on her animator, e.g. G.dbgClip('try', { dur: 1, base: 'stand', keys: [...] }))
 G.dbgClip = (name, def) => { G.player.anim.clips[name] = compileClip({ ...def, base: def.base === 'ready' ? POSE_READY : POSE_STAND, name }); return name; };
@@ -900,7 +956,7 @@ G.ptr = { x: 0, y: 0, t: -99 };
 window.addEventListener('pointermove', (e) => { G.ptr.x = (e.clientX / Math.max(1, innerWidth)) * 2 - 1; G.ptr.y = 1 - (e.clientY / Math.max(1, innerHeight)) * 2; G.ptr.t = G.rawTime || 0; }, { passive: true });
 // development helper: line up frozen enemies for inspection
 G.dbgEnemy = (kind, x, z, opt) => spawnEnemy(G, kind, x, z, opt);
-G.dbgAct = (n, from) => G.flow.jumpTo(n, from);   // jump to act n (1-5); from = 'boss' starts at its boss
+G.dbgAct = (n, from) => G.flow.jumpTo(n, from);   // jump to act n (1-6); from = 'boss' starts at its boss
 G.dbgSpawn = () => {
   G.flow.stopAll(); G.cam.stopCine(); G.state = 'title';
   const mk = (k, x) => { const e = spawnEnemy(G, k, x, 0); e.yaw = 0; e.update = function (dt) { this.t += dt; if (this.model) { this.model.setDissolve(0); this.sync(dt); } else if (this.sync) { for (const s of this.sets) s.uniforms.uDissolve.value = 0; this.sync(dt); } }; return e; };

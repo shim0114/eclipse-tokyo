@@ -28,7 +28,17 @@ export class ToroEnemy extends Enemy {
   sync(dt) {
     const g = this.group;
     g.position.set(this.pos.x, this.pos.y + this.hitHeight + Math.sin(this.hover) * 0.1, this.pos.z); g.rotation.y = this.yaw;
-    this.spin += dt * (this.links.length ? 2.6 : 0.8); this.M.ring.rotation.y = this.spin;
+    const d=1-Math.exp(-dt*7), load=!!this.links.length && this.alive;
+    this.linkGlow=(this.linkGlow||0)+((load?1:0)-(this.linkGlow||0))*d;
+    this.M.articulate(dt, this.linkGlow);
+    this.spin += dt*(.8+1.8*this.linkGlow);
+    this.M.ring.rotation.set(.129*Math.sin(this.hover*.78),this.spin,this.linkGlow*.15*Math.cos(this.hover*.5),'YXZ');
+    if(load&&dt>0&&this.G.time>=(this.moteT||0)){
+      this.moteT=this.G.time+.078;
+      _a.set(0,0,.625).applyQuaternion(this.M.ring.quaternion).add(this.M.ring.position)
+        .applyQuaternion(g.quaternion).add(g.position);
+      this.G.vfx.glow(_a,.135,CY,.39,.42);
+    }
     this.blob.position.set(this.pos.x, this.pos.y + 0.02, this.pos.z); this.blob.visible = this.alive;
   }
   core(out) { return out.set(this.pos.x, this.pos.y + this.hitHeight + 0.2, this.pos.z); }
@@ -82,7 +92,7 @@ export class ToroEnemy extends Enemy {
       // ---- station: behind its own line, a dozen metres from her
       if (this.stun > 0) { this.stun -= dt; this.group.rotation.z = Math.sin(this.t * 30) * 0.12; }
       else {
-        this.group.rotation.z *= 0.9;
+        this.group.rotation.z *= Math.exp(-dt*6.3);
         let cx = 0, cz = 0, n = 0;
         for (const e of G.enemies) if (e !== this && e.alive && e.kind !== 'toro' && e.kind !== 'bit') { cx += e.pos.x; cz += e.pos.z; n++; }
         // behind its own line as she sees it: past the middle of the others, never nearer to her than ten metres

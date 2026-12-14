@@ -1,5 +1,6 @@
 // Heroine animation clips. Angles in degrees; hands in chest space; feet in root space (metres).
 import { compileClip } from './anim.js';
+import { lunarMotion, bakeLunarMotion } from './lunar_motion.js';
 
 // The fighting stance: low, side-on, the blade held back and down along the rear leg (waki-gamae), the open hand out in front.
 const READY = {
@@ -128,10 +129,25 @@ const defs = {
   rip: {
     dur: 0.56, base: READY, keys: [
       { t: 0, hip: [0, -0.14, 0.05], hipR: [6, 10, 0], chest: [-2, 34, -6], head: [-4, -24, 0], rh: [0.16, 0.24, 0.3], rb: [0.3, 0.9, -0.35], rp: [-0.6, -0.7, -0.2], lh: [0.32, -0.18, -0.16], lp: [0.7, 0.1, -0.6] },
-      { t: 0.07, ease: 'out', hip: [0, -0.16, -0.05], hipR: [10, -48, 0], chest: [6, -30, 0], head: [-6, 36, 0], neck: [-2, 18, 0], rh: [-0.24, 0.02, 0.17], rb: [0.98, 0.05, 0.2], rp: [-0.6, -0.5, -0.6], lh: [0.42, 0.0, 0.04], lp: [0.6, -0.7, 0.2], rf: [-0.19, 0.115, -0.2], rfr: [10, -58, 0], lf: [0.11, 0.115, 0.22] },
-      { t: 0.15, ease: 'out', hip: [0, -0.2, 0.22], hipR: [14, 24, 0], chest: [12, 34, 0], head: [-12, -30, 0], neck: [-4, -12, 0], rh: [-0.57, 0.04, 0.26], rb: [-0.85, -0.02, 0.53], rp: [-0.5, -0.8, -0.2], lh: [0.41, -0.25, -0.14], lp: [0.7, 0.2, -0.7], lf: [0.1, 0.115, 0.52], lfr: [0, 6, 0], lk: [0.25, 0, 1], rf: [-0.18, 0.16, -0.44], rfr: [44, -40, 0], rk: [-0.5, 0, 1] },
-      { t: 0.34, ease: 'out', hip: [0, -0.21, 0.22], hipR: [14, 26, 0], chest: [12, 36, 0], head: [-12, -32, 0], neck: [-4, -12, 0], rh: [-0.575, 0.04, 0.255], rb: [-0.86, -0.03, 0.51], rp: [-0.5, -0.8, -0.2], lh: [0.41, -0.26, -0.16], lp: [0.7, 0.2, -0.7], lf: [0.1, 0.115, 0.52], lfr: [0, 6, 0], lk: [0.25, 0, 1], rf: [-0.18, 0.16, -0.44], rfr: [44, -40, 0], rk: [-0.5, 0, 1] },
-      { t: 0.56, ease: 'io' },
+      // Wind back with the hip while the lead foot peels off the floor.
+      // The old 120-degree wind-up sent the point below knee height.
+      { t: .07, hip: [-.024,-.158,-.032], hipR: [8,-22,1], spine: [3,-6,0], chest: [2,-12,-1],
+        head: [-6,22,0], neck: [-4,10,0], rh: [-.213,.128,.235], rb: [.74,.353,.57],
+        rp: [-.68,-.53,-.49], lh: [.416,-.029,.04], lp: [.6,-.7,.2], clavR: [0,-6,2],
+        rf: [-.119,.115,-.21], rfr: [4,-23,0], lf: [.1,.18,.276], lfr: [7,4,0] },
+      { t: .15, hip: [.012,-.19,.187], hipR: [10,15,-1], spine: [4,8,0], chest: [7,22,1],
+        head: [-11,-25,0], neck: [-6,-12,0], rh: [-.442,.173,.357], rb: [-.691,.22,.69],
+        rp: [-.61,-.7,-.29], lh: [.412,-.195,-.127], lp: [.7,.2,-.7], clavR: [0,9,-2],
+        lf: [.1,.115,.492], lfr: [0,6,0], lk: [.25,0,1], rf: [-.158,.177,-.352], rfr: [36,-28,0], rk: [-.36,0,1] },
+      { t: .223, hip: [.018,-.195,.213], hipR: [11,18,0], spine: [4,8,0], chest: [7,24,1],
+        head: [-11,-28,0], neck: [-6,-15,0], rh: [-.47,.176,.363], rb: [-.764,.232,.603],
+        rp: [-.61,-.7,-.29], lh: [.424,-.23,-.18], lp: [.7,.2,-.7], clavR: [0,11,-4],
+        lf: [.1,.115,.492], lfr: [0,6,0], lk: [.25,0,1], rf: [-.158,.177,-.352], rfr: [36,-28,0], rk: [-.36,0,1] },
+      { t: .34, hip: [.001,-.172,.153], hipR: [9,14,1], spine: [4,8,0], chest: [6,21,-1],
+        head: [-10,-25,0], neck: [-6,-13,0], rh: [-.44,.121,.318], rb: [-.771,.132,.623],
+        rp: [-.59,-.66,-.34], lh: [.404,-.234,-.128], lp: [.72,.09,-.64], clavR: [0,6,-2],
+        lf: [.1,.115,.492], lfr: [0,6,0], lk: [.25,0,1], rf: [-.158,.152,-.352], rfr: [20,-28,0], rk: [-.36,0,1] },
+      { t: .56, ease: 'io' },
     ],
   },
   // --- evasion / defence ---
@@ -202,43 +218,18 @@ const defs = {
   skillEnd: {
     dur: 0.62, base: READY, keys: [
       { t: 0, ease: 'lin', hip: [0, -0.28, 0.12], hipR: [22, 18, 0], spine: [6, 4, 0], chest: [10, 26, 0], neck: [-8, -10, 0], head: [-20, -22, 0], rh: [-0.3, 0.06, -0.26], rb: [-0.6, 0.32, -0.72], rp: [-0.4, -0.7, -0.5], lh: [0.26, -0.2, 0.2], lp: [0.8, -0.4, -0.2], lf: [0.1, 0.115, 0.44], lfr: [0, 6, 0], lk: [0.25, 0, 1], rf: [-0.16, 0.15, -0.36], rfr: [36, -36, 0], rk: [-0.5, 0, 1] },
+      { t: 0.064, ease:'io', hip:[-.037,-.231,.13], hipR:[31,22,-8], spine:[5,9,1], chest:[12,24,3], neck:[-9,-17,3], head:[-30,-24,1], rh:[-.32,.049,-.31], rb:[-.47,.074,-.88], rp:[-.41,-.76,-.45], lh:[.264,-.14,.19], lp:[.91,-.23,-.25], lf:[.14,.186,.39], lfr:[-11,4,0], lk:[.29,0,1], rf:[-.12,.245,-.43], rfr:[58,-31,0], rk:[-.55,0,1] },
+      { t: 0.122, ease:'io', hip:[.054,-.305,.146], hipR:[24,25,-5], spine:[5,2,-5], chest:[12,34,5], neck:[-9,-13,3], head:[-24,-29,0], rh:[-.315,.02,-.276], rb:[-.77,.33,-.547], rp:[-.44,-.67,-.53], lh:[.292,-.243,.17], lp:[.84,-.43,-.25], lf:[.108,.115,.44], lfr:[0,6,0], lk:[.28,0,1], rf:[-.15,.184,-.381], rfr:[47,-36,0], rk:[-.5,0,1] },
       { t: 0.3, ease: 'out', hip: [0, -0.27, 0.12], hipR: [22, 20, 0], spine: [6, 4, 0], chest: [10, 28, 0], neck: [-8, -10, 0], head: [-20, -22, 0], rh: [-0.3, 0.05, -0.28], rb: [-0.6, 0.26, -0.76], rp: [-0.4, -0.7, -0.5], lh: [0.26, -0.2, 0.2], lp: [0.8, -0.4, -0.2], lf: [0.1, 0.115, 0.44], lfr: [0, 6, 0], lk: [0.25, 0, 1], rf: [-0.16, 0.15, -0.36], rfr: [36, -36, 0], rk: [-0.5, 0, 1] },
       { t: 0.62, ease: 'io' },
     ],
   },
   // --- ultimate poses ---
-  // 八相, closer: both hands at the right shoulder, the blade laid back over it on a long diagonal behind her head, so it
-  // crosses the whole frame. The body turns away, the face comes round to the lens, chin down, head tilted: the face stays
-  // clear of the steel, which lights the edge of her hair. This anticipation pose is separate from every damaging clip.
-  // the cut-in (drawn live): coiled low over the blade, she rises into 八相 in one stroke, overshoots a touch and settles —
-  // her hair, sleeves and body follow through while the art is named. From .3 s on it is the held stance of the portrait.
-  // Her body is side-on to the lens (the chest 53° off it); her face is brought round to within 20° of it.
-  cutin: {
-    dur: 1.0, base: STAND, keys: [
-      { t: 0, hip: [-0.014,-0.085,0.02], hipR: [6,-52,3], spine: [6,14,2], chest: [8,22,0], neck: [6,12.25,-2], head: [24,30.4,-6],
-        rh: [-0.1,0.0,0.2], rb: [-0.2,0.55,-0.8], re: [-0.6,-0.5,0.2], rp: [-0.8,-0.35,-0.2],
-        lg: 1, lh: [-0.02,0.12,0.22], lp: [0.6,-0.7,0.1], lhr: [0,0,0] },
-      { t: 0.17, ease: 'out', hip: [-0.014,0.004,0.0], hipR: [1,-38,2], spine: [-1,9,1], chest: [-8,13,-1], neck: [0,7.25,-2], head: [7,23.4,-10],
-        rh: [-0.12,0.09,0.16], rb: [-0.45,0.8,-0.42], re: [-0.6,-0.5,0.2], rp: [-0.8,-0.35,-0.2],
-        lg: 1, lh: [-0.02,0.2,0.2], lp: [0.6,-0.7,0.1], lhr: [0,0,0] },
-      { t: 0.3, hip: [-0.014,-0.022,0.004], hipR: [2,-40,2], spine: [0,10,1], chest: [-5,14,-1], neck: [1,8.25,-2], head: [9,24.4,-10],
-        rh: [-0.12,0.08,0.16], rb: [-0.45,0.78,-0.43], re: [-0.6,-0.5,0.2], rp: [-0.8,-0.35,-0.2],
-        lg: 1, lh: [-0.02,0.2,0.2], lp: [0.6,-0.7,0.1], lhr: [0,0,0] },
-      { t: 1.0, ease: 'lin', hip: [-0.014,-0.024,0.004], hipR: [2,-41,2], spine: [0,10,1], chest: [-5,15,-1], neck: [1,8.25,-2], head: [10,25.4,-10],
-        rh: [-0.12,0.083,0.162], rb: [-0.45,0.78,-0.43], re: [-0.6,-0.5,0.2], rp: [-0.8,-0.35,-0.2],
-        lg: 1, lh: [-0.02,0.2,0.2], lp: [0.6,-0.7,0.1], lhr: [0,0,0] },
-    ],
-  },
+  ...lunarMotion(READY, alignCombatLegs(READY)),
   ultA: {
     dur: 1.0, base: STAND, keys: [
       { t: 0, hip: [0, -0.01, 0], hipR: [0, -14, 0], spine: [-2, 4, 0], chest: [-4, 10, 0], neck: [0, 0, 0], head: [2, 0, 0], rh: [0.0, 0.02, 0.3], rb: [0.02, 1.0, 0.06], re: [1, 0, 0.2], rp: [-0.8, -0.6, 0.0], lh: [0.3, -0.24, -0.06], lp: [0.8, -0.2, -0.5], lhr: [0, 0, -20], lf: [0.07, 0.115, 0.03], lfr: [0, 10, 0], lk: [0.2, 0, 1], rf: [-0.1, 0.115, -0.07], rfr: [0, -24, 0], rk: [-0.3, 0, 1] },
       { t: 1.0, ease: 'lin', hip: [0, -0.02, 0], hipR: [0, -16, 0], spine: [-2, 4, 0], chest: [-5, 12, 0], neck: [0, 0, 0], head: [3, 0, 0], rh: [0.0, 0.04, 0.3], rb: [0.02, 1.0, 0.02], re: [1, 0, 0.2], rp: [-0.8, -0.6, 0.0], lh: [0.3, -0.24, -0.06], lp: [0.8, -0.2, -0.5], lhr: [0, 0, -20], lf: [0.07, 0.115, 0.03], lfr: [0, 10, 0], lk: [0.2, 0, 1], rf: [-0.1, 0.115, -0.07], rfr: [0, -24, 0], rk: [-0.3, 0, 1] },
-    ],
-  },
-  ultB: {
-    dur: 1.2, base: READY, keys: [
-      { t: 0, hip: [0, -0.3, 0.1], hipR: [20, 30, 0], spine: [4, 6, 0], chest: [6, 34, 4], neck: [-4, -18, 0], head: [-12, -30, 0], rh: [-0.36, 0.2, -0.2], rb: [-0.7, 0.5, -0.5], rp: [-0.3, -0.8, -0.4], lh: [0.24, -0.26, 0.16], lp: [0.8, -0.4, -0.2], lf: [0.12, 0.115, 0.46], lfr: [0, 10, 0], lk: [0.3, 0, 1], rf: [-0.18, 0.15, -0.4], rfr: [36, -40, 0], rk: [-0.6, 0, 1] },
-      { t: 1.2, ease: 'lin', hip: [0, -0.29, 0.1], hipR: [20, 31, 0], spine: [4, 6, 0], chest: [6, 35, 4], neck: [-4, -18, 0], head: [-12, -30, 0], rh: [-0.36, 0.2, -0.21], rb: [-0.7, 0.48, -0.52], rp: [-0.3, -0.8, -0.4], lh: [0.24, -0.26, 0.16], lp: [0.8, -0.4, -0.2], lf: [0.12, 0.115, 0.46], lfr: [0, 10, 0], lk: [0.3, 0, 1], rf: [-0.18, 0.15, -0.4], rfr: [36, -40, 0], rk: [-0.6, 0, 1] },
     ],
   },
   // ---- the lobby: what she does while she waits (each starts and ends at ease, so any of them can follow any other)
@@ -356,13 +347,62 @@ defs.spin = { // the second jump: one full turn in the air, knees drawn up, the 
   ],
 };
 
+// Player-only evasions. Keep the original 340 ms windows and the independent
+// knight clips. Both poses break the glide with a distinct catch and rebound.
+let evasions;
+export function playerEvasions() {
+  if (evasions) return evasions;
+  const dash = defs.dash, backstep = defs.backstep;
+  evasions = {
+    dash: compileClip({ name: 'dash', dur: dash.dur, base: dash.keys[0], keys: [
+      { t: 0, hip: [0, -.225, .055], hipR: [29, -7, 3], chest: [8, 7, -3], head: [-20, 2, 0],
+        lf: [.085, .16, .33], lfr: [0, 2, 0], rf: [-.10, .15, -.28], rfr: [16, -7, 0],
+        lh: [.27, -.17, -.075], rh: [-.29, -.19, -.22] },
+      { t: .084, hip: [-.012, -.305, .1], hipR: [44, -7, 3], chest: [10, 8, -3],
+        lf: [.085, .196, .50], lfr: [-9, 2, 0], rf: [-.095, .29, -.56], rfr: [57, -4, 0],
+        clavL: [0, 8, 5], clavR: [0, -7, -5], lhr: [4, 6, -9] },
+      { t: .155, hip: [.008, -.267, .105], hipR: [41, -3, 1], chest: [8, 6, -2], head: [-31, 0, 0],
+        lf: [.095, .143, .535], lfr: [-9, 2, 0], rf: [-.105, .36, -.60], rfr: [68, -4, 0],
+        lh: [.31, -.08, -.33], rh: [-.29, -.115, -.32], lhr: [12, 4, -2] },
+      { t: .228, hip: [.024, -.30, .14], hipR: [39, -6, 2], chest: [8, 10, -3], head: [-28, 0, 0],
+        lf: [.105, .115, .455], lfr: [0, 4, 0], rf: [-.11, .29, -.512], rfr: [61, -6, 0],
+        lh: [.325, -.19, -.19], rh: [-.31, -.16, -.27], lhr: [13, 4, -2] },
+      { t: .275, hip: [.032, -.34, .102], hipR: [35, -12, 3], chest: [13, 13, -3], head: [-29, 1, 0],
+        lf: [.105, .115, .31], lfr: [0, 4, 0], rf: [-.11, .225, -.45], rfr: [46, -8, 0],
+        lh: [.31, -.21, .04], rh: [-.315, -.21, -.24], lhr: [2, 5, -9] },
+      { t: dash.dur, hip: [.005, -.16, .048], hipR: [17, -21, 1], spine: [4, 9, -2], chest: [9, 12, -2],
+        neck: [-6, 5, 0], head: [-13, 6, 1], lf: [.092, .115, .215], lfr: [0, 4, 0],
+        rf: [-.113, .161, -.265], rfr: [19, -9, 0], lh: [.23, -.105, .19], rh: [-.31, -.265, -.189] },
+    ] }),
+    backstep: compileClip({ name: 'backstep', dur: backstep.dur, base: READY, keys: [
+      { t: 0, hip: [0, -.156, -.025], hipR: [6, -16, 0], chest: [-1, 12, 0], head: [-2, 4, 0],
+        rh: [-.23, -.175, .12], rb: [.02, .155, .968], lh: [.24, -.08, .19] },
+      { ...backstep.keys[0], t: .106, root: [0, .188, 0], hipR: [-14, -10, 0], chest: [-5, 8, 0],
+        clavR: [0, 8, -2], clavL: [0, -6, 3], lhr: [9, -5, -10] },
+      { t: .155, root: [0, .214, 0], hip: [.008, -.086, -.092], hipR: [-15, -7, 0],
+        spine: [-4, 1, 0], chest: [-5, 6, 4], head: [14, 1, -2], rh: [-.153, -.022, .37],
+        rb: [.29, .67, .71], lh: [.291, .023, .159], lf: [.1, .32, .243], lfr: [37, 5, 0],
+        rf: [-.102, .199, -.121], rfr: [28, -7, 0] },
+      { t: .251, hip: [-.032, -.107, -.05], hipR: [1, -21, 1], chest: [0, 9, -4],
+        rh: [-.171, -.07, .353], rb: [.33, .46, .826], lh: [.258, -.042, .21],
+        lf: [.089, .173, .206], lfr: [16, 5, 0], rf: [-.103, .115, -.292], rfr: [0, -10, 0] },
+      { t: .286, hip: [-.041, -.205, -.037], hipR: [11, -27, 4], chest: [4, 13, -5], head: [-8, 10, 2],
+        rh: [-.199, -.135, .312], rb: [.22, .282, .907], lh: [.231, -.116, .23],
+        lf: [.093, .118, .217], lfr: [1, 4, 0], rf: [-.102, .115, -.208], rfr: [0, -10, 0] },
+      backstep.keys[1],
+    ] }),
+  };
+  return evasions;
+}
+
 export function heroineClips() {
   if (compiled) return compiled;
   const out = {};
   for (const k in defs) {
     const source=defs[k],combat=source.base===READY||k==='victory';
     const def=combat?{...source,base:alignCombatLegs(source.base),keys:source.keys.map(alignCombatLegs)}:source;
-    out[k]=compileClip({...def,name:k});
+    const clip = compileClip({...def,name:k});
+    out[k] = source.cinema ? bakeLunarMotion(clip) : clip;
   }
   compiled = out;
   return out;

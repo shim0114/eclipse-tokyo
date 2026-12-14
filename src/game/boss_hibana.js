@@ -37,7 +37,7 @@
 //                fill, 80 each) chase the player. Afterwards she is "reloading" for 1.7.
 import { PARRY_LEAD } from './enemies.js';
 import { GirlBoss, V, angDiff, rand, clamp, ease, lerp } from './boss_girl.js';
-import { DuelForms } from './duel_forms.js';
+import { FireflyForms } from './hibana_light.js';
 import { HibanaModel, POSE_OFF as OFF } from '../char/boss_models.js';
 import { buildMine, disposeSet } from '../char/boss_gear.js';
 import { FACE, MOUTHS } from '../char/face_tex.js';
@@ -58,7 +58,7 @@ const LANDED = ['ヒットぉ！ コンボ、つながるよ〜！', 'あは、�
 export class HibanaBoss extends GirlBoss {
   constructor(G, x, z) {
     super(G, x, z, new HibanaModel(G.scene, { faceRes: 512 }), 'ヒバナ');
-    this.forms = new DuelForms(this, 'neon');
+    this.forms = new FireflyForms(this, 'neon');
     this.name = '近衛銃姫 ヒバナ'; this.en = 'IMPERIAL GUNNER — HIBANA';
     this.hp = this.maxHp = 12500 * G.diff.hp; this.poise = this.maxPoise = 150; this.poiseMul = 0.5;
     this.glow = COL; this.speed = 3.8; this.fx.col = [0.6, 2.0, 2.5];
@@ -251,7 +251,7 @@ export class HibanaBoss extends GirlBoss {
         G.vfx.beam(_a, _b, 0.1 + this.t * 0.5, [0.5, 1.6, 2.0], 0.35 + 0.25 * Math.sin(this.t * 40));
         if (this.t >= 0.32) {
           this.set('slide'); this.slYaw = dirP; this.yaw = dirP; this.ghT = 0;
-          this.slLeft = clamp(d - 2.0, 1.0, 12);
+          this.slDist = this.slLeft = clamp(d - 2.0, 1.0, 12);
           this.fin = (ph || Math.random() < 0.5) ? 'whip' : 'point';
           const tot = this.slLeft / SLIDE_V + (this.fin === 'whip' ? WHIP_T : POINT_T);
           this.cueParry(Math.max(1e-3, tot - PARRY_LEAD), Math.min(PARRY_LEAD, tot));
@@ -261,7 +261,9 @@ export class HibanaBoss extends GirlBoss {
       }
       case 'slide': {
         this.aimT[0] = 1;
-        const step = Math.min(this.slLeft, SLIDE_V * dt);
+        // Integrate the same distance and arrival beat, accelerating out of the crouch.
+        const q=clamp(this.t*SLIDE_V/this.slDist,0,1);
+        const step=Math.max(0,this.slLeft-this.slDist*(1-(.35*q+.65*ease(q))));
         this.pos.x += Math.sin(this.slYaw) * step; this.pos.z += Math.cos(this.slYaw) * step; this.slLeft -= step;
         this.ghT -= dt; if (this.ghT <= 0) { this.ghT = 0.07; this.h.spawnGhost(0.3, GHOST, 0.55); }
         if (Math.random() < dt * 60) { _a.set(this.pos.x, gy + 0.05, this.pos.z); G.vfx.sparks(_a, _b.set(-Math.sin(this.slYaw), 0.5, -Math.cos(this.slYaw)), 2, { speed: 5, color: [1.6, 2.0, 2.4], size: 0.05, life: 0.25 }); }
@@ -321,13 +323,16 @@ export class HibanaBoss extends GirlBoss {
         const T = 0.56;
         const want = this.evDist * ease(Math.min(1, this.t / (T - 0.04))), mv = want - this.evDone; this.evDone = want;
         this.pos.x += Math.sin(this.evYaw) * mv; this.pos.z += Math.cos(this.evYaw) * mv;
-        m.roll = -this.evSide * Math.PI * 2 * clamp((this.t - 0.05) / 0.44, 0, 1);
+        const roll=clamp((this.t-.05)/.44,0,1);
+        m.roll=-this.evSide*Math.PI*2*(.31*roll+.69*ease(roll));
         this.ghT -= dt; if (this.ghT <= 0) { this.ghT = 0.09; this.h.spawnGhost(0.32, GHOST, 0.55); }
         if (this.t >= T) { m.roll = 0; this.afterEvade(); }
         break;
       }
       case 'cstep': {   // a hop back out of reach, then the muzzle comes up (the glint is already on it)
-        const v = 2.4 / 0.22;
+        const q=clamp(this.t/.22,0,1),prev=clamp((this.t-dt)/.22,0,1);
+        m.lift=.65*q*(1-q);
+        const v=2.4*(ease(q)-ease(prev))/Math.max(.0001,dt);
         this.pos.x += Math.sin(this.csYaw) * v * dt; this.pos.z += Math.cos(this.csYaw) * v * dt;
         this.turn(dirP, 14, dt); this.aimT[0] = 1;
         if (this.t >= 0.22) { const cT = this.cueT, cL = this.cueLead; this.startFinisher('point'); this.cueT = cT; this.cueLead = cL; }
@@ -377,12 +382,64 @@ export class HibanaBoss extends GirlBoss {
     // guns: ease towards what the state asked for; recoil dies away
     const A = this.anim.add; A.fill(0);
     for (let i = 0; i < 2; i++) { this.recoil[i] = Math.max(0, this.recoil[i] - dt * 9); const o = i ? OFF.lh : OFF.rh; A[o + 2] -= this.recoil[i] * 0.07; A[o + 1] += this.recoil[i] * 0.03; }
-    A[OFF.chest] -= (this.recoil[0] + this.recoil[1]) * 2.2;
+    const kick=this.recoil[0]+this.recoil[1], shoulder=this.recoil[0]-this.recoil[1];
+    this.backbeat=(this.backbeat||0)+(shoulder-(this.backbeat||0))*(1-Math.exp(-17*dt));
+    A[OFF.chest] -= kick*2.2;
+    A[OFF.chest+1] -= this.backbeat*7;
+    A[OFF.hipR+1] += this.backbeat*4;
+    A[OFF.hip+2] -= kick*.016;
+    A[OFF.head+1] += this.backbeat*2;
+    A[OFF.clavR+2] -= this.recoil[0]*5;
+    A[OFF.clavL+2] += this.recoil[1]*5;
+    const slide=this.state==='slide', anticipate=this.state==='slideWind';
+    const dip=anticipate?Math.min(1,this.t/.27):slide?1:0;
+    this.kneeLoad=(this.kneeLoad||0)+(dip-(this.kneeLoad||0))*(1-Math.exp(-dt*17));
+    const lean=this.kneeLoad;
+    A[OFF.hip+1]-=lean*.076;A[OFF.chest+2]+=lean*6.4;A[OFF.head+2]-=lean*5;
+    A[OFF.lf+2]+=lean*.10;A[OFF.rf+2]-=lean*.078;A[OFF.rfr]+=lean*12;
+    this.weightShift(dt,A);
     if (this.lensAim) { m.aimR += (1 - m.aimR) * Math.min(1, dt * 6); m.rollR = 0.5; m.aimAt.copy(G.camera.position); }   // card pose: down the lens
     else { m.rollR = 0; m.aimR += (this.aimT[0] - m.aimR) * Math.min(1, dt * 14); m.aimL += (this.aimT[1] - m.aimL) * Math.min(1, dt * 14); m.aimAt.set(p.pos.x, p.pos.y + 1.1, p.pos.z); }
     this.sync(dt);
     this.tickCue(dt);
     if (this.alive && this.state !== 'wait') G.hud.setBoss(this.hp / this.maxHp, this.broken > 0 ? this.broken / BROKEN_T : this.poise / this.maxPoise);
+  }
+  // Layer the feet and pelvis independently from the authored hand poses.
+  // While firing she still travels sideways. Alternate the supporting foot
+  // in distance space, then carry the last step into the next pose.
+  weightShift(dt,A){
+    const s=this.state,t=this.t;
+    const pulse=(u)=>Math.sin(Math.PI*clamp(u,0,1));
+    this.dance=(this.dance||0)+dt*1.7*2*Math.PI/.72;
+    const w=this.dance, step=this.travel=(this.travel||0)+((s==='burst'?this.strafe:0)-(this.travel||0))*(1-Math.exp(-dt*16));
+    const amount=Math.abs(step),cross=Math.sin(w),lift=Math.cos(w);
+    A[OFF.lf]+=.109*cross*step;
+    A[OFF.rf]-=.109*cross*step;
+    A[OFF.lf+1]+=.089*Math.max(0,lift)*amount;
+    A[OFF.rf+1]+=.089*Math.max(0,-lift)*amount;
+    A[OFF.lf+2]+=.042*amount;
+    A[OFF.rf+2]-=.042*amount;
+    A[OFF.hip+1]-=amount*(.041+.032*cross*cross);
+    A[OFF.hipR+2]+=step*lift*6;
+    A[OFF.chest+2]-=step*(lift*4+6);
+    A[OFF.head+2]+=step*4;
+    const fan=s==='fanWind'?ease(clamp(t/.42,0,1)):s==='fan'?1-ease(clamp(t/.25,0,1))-.68*pulse((t-.095)/.57):0;
+    const follow=s==='whip'?pulse(t/.26)-.83*pulse((t-.17)/.46):s==='point'?-.81*pulse((t-.27)/.36):0;
+    const twist=fan+follow;
+    A[OFF.hip]+=twist*.064;
+    A[OFF.hipR+1]+=twist*8;
+    A[OFF.chest+1]+=twist*12;
+    A[OFF.head+1]-=twist*14;
+    A[OFF.chest+2]-=twist*7;
+    A[OFF.hip+1]-=Math.abs(twist)*.038;
+    A[OFF.lf+2]+=fan*.092;
+    A[OFF.rf+2]-=fan*.074;
+    if(s==='phase'||s==='flip'||s==='cstep'){
+      const jump=pulse(s==='cstep'?t/.22:(t-.05)/.51);
+      A[OFF.lf+1]+=.104*jump;A[OFF.lf+2]+=.073*jump;
+      A[OFF.rf+2]-=.117*jump;A[OFF.rfr]+=19*jump;
+      A[OFF.hipR+1]+=12*jump;A[OFF.chest+1]-=10*jump;
+    }
   }
   // sideways round the player, holding her favourite range; turns back from the arena wall
   roam(dt, d, dirP, sp) {

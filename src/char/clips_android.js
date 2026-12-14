@@ -12,7 +12,14 @@ const AIM = Object.assign({}, E, { hipR: [4, -24, 0], chest: [2, 18, 0], head: [
 const GUARD = Object.assign({}, E, { hip: [0, -0.1, 0], rh: [-0.05, 0.02, 0.36], rb: [0.55, 0.8, 0.1], rp: [-0.8, -0.5, -0.1], lh: [0.24, -0.1, 0.2] });
 
 const defs = {
-  idle: { dur: 2, loop: true, base: E, keys: [{ t: 0 }, { t: 1, hip: [0, -0.085, 0], chest: [5, 8, 0] }] },
+  idle: { dur: 3.4, loop: true, base: {
+    ...E, hip:[-.011,-.032,0],hipR:[3,-19,-2],spine:[1,2,1],chest:[4,9,1],neck:[-3,4,0],head:[1,4,0],
+    rh:[-.276,-.276,.157],rb:[-.652,-.49,.579],rp:[-.84,-.34,-.69],
+    lh:[.255,-.299,.081],lp:[.76,-.21,-.71],
+    lf:[.132,.115,.134],rf:[-.138,.115,-.087],rfr:[0,-18,0],
+  }, keys:[{t:0},{t:1.21,head:[-2,10,1],rh:[-.266,-.264,.182],rb:[-.674,-.424,.605],hip:[.004,-.036,.004]},
+    {t:1.9,head:[-2,10,1],rh:[-.265,-.269,.178],rb:[-.677,-.465,.571],hip:[.004,-.036,.004]},
+    {t:2.47,head:[2,1,-1],chest:[4,6,1]}] },
   walk: {
     dur: 0.84, loop: true, base: E, keys: [
       { t: 0, ease: 'lin', hip: [0, -0.09, 0], hipR: [8, -8, 0], lf: [0.11, 0.12, 0.26], lfr: [-8, 4, 0], rf: [-0.12, 0.17, -0.24], rfr: [34, -10, 0], rk: [-0.2, 0, 1] },
@@ -38,7 +45,7 @@ const defs = {
     ],
   },
   aim: { dur: 1.6, loop: true, base: AIM, keys: [{ t: 0 }, { t: 0.8, rh: [-0.13, 0.125, 0.26] }] },
-  aimIdle: { dur: 2, loop: true, base: Object.assign({}, AIM, { rh: [-0.16, -0.06, 0.24], rb: [0.2, -0.5, 0.84] }), keys: [{ t: 0 }, { t: 1, hip: [0, -0.085, 0] }] },
+  aimIdle: { dur: 2, loop: true, base: { ...AIM, hip:[0,-.048,0], rh: [-.217,-.082,.189], rb:[.624,-.45,.63] }, keys:[{ t:0 }, { t:1, hip:[0,-.054,0], head:[-3,6,0] }] },
   hit: {
     dur: 0.45, base: E, keys: [
       { t: 0 },
@@ -60,7 +67,9 @@ const defs = {
     ],
   },
   // --- elite ---
-  guard: { dur: 2, loop: true, base: GUARD, keys: [{ t: 0 }, { t: 1, hip: [0, -0.115, 0] }] },
+  guard: {dur: 2.6, loop:true, base:{...GUARD, hip:[0,-.051,.013],hipR:[6,15,1],
+    chest:[2,-12,-4],rh:[-.245,-.182,.241],rb:[-.24,.638,.722],lh:[.264,-.253,.049]},
+    keys:[{t:0},{t:1.3,hip:[-.009,-.059,.024],head:[-4,-4,-3],rb:[-.209,.68,.709]}]},
   slash1: {
     dur: 0.62, base: GUARD, keys: [
       { t: 0 },
@@ -140,24 +149,42 @@ Object.assign(defs, {
   snRecoil: { dur: 0.5, base: SNK, keys: [{ t: 0, rh: [-0.14, 0.15, 0.17], chest: [-8, 28, 0], hip: [0, -0.4, -0.05] }, { t: 0.5, ease: 'out' }] },
 });
 // shinobi: low, bladed stance, the blade held reversed behind it
-const NJ = Object.assign({}, E, {
-  hip: [0, -0.2, 0.02], hipR: [16, -26, 0], spine: [6, 6, 0], chest: [8, 14, 0], head: [-18, 10, 0],
-  rh: [-0.3, -0.16, -0.04], rb: [-0.35, 0.25, -0.9], rp: [-0.8, -0.3, -0.5], lh: [0.14, -0.06, 0.33], lp: [0.7, -0.5, 0.0],
-  lf: [0.13, 0.115, 0.24], lfr: [0, 10, 0], lk: [0.3, 0, 1], rf: [-0.17, 0.115, -0.22], rfr: [0, -40, 0], rk: [-0.6, 0, 0.8],
-});
+// Suspended centre of mass; legs are passive flight surfaces. Contacts at
+// .35 and .112 in the two attack clips coincide with the cue countdown.
+const NJ = {
+  root:[0,.324,0],hip:[0,-.011,0],hipR:[2,-12,-2],spine:[-4,4,2],chest:[1,7,1],head:[8,2,-4],
+  rh:[-.357,-.341,.015],rp:[-.11,-.33,-.91],lh:[.35,-.338,.011],lp:[.11,-.33,-.91],
+  lf:[.076,.151,.084],lk:[.16,0,1],rf:[-.066,.137,-.124],rk:[-.28,0,1]
+};
+const glide={...NJ,hip:[0,-.063,.054],hipR:[14,-14,0],spine:[7,5,0],chest:[4,8,0],head:[-13,1,0],
+  rh:[-.408,-.292,-.225],lh:[.394,-.30,-.186],lf:[.147,.20,-.308],rf:[-.124,.241,-.455]};
+const flank={...NJ,root:[0,.398,0],hipR:[4,-28,-7],spine:[-9,-9,1],chest:[-5,-18,0],head:[24,49,4],
+  rh:[-.678,.175,.19],rp:[-.11,-.56,-.36],lh:[.293,-.21,.351],lf:[.16,.176,.134],rf:[-.19,.279,-.404]};
+const through={...NJ,root:[0,.272,0],hip:[0,-.031,.079],hipR:[13,4,8],spine:[7,16,3],chest:[7,28,0],head:[-14,-36,-8],
+  rh:[.268,.087,.218],rp:[-.28,.21,-.81],lh:[.555,-.013,-.195],lf:[.093,.186,.138],rf:[-.147,.314,-.46]};
+const lift={...NJ,root:[0,.548,0],hipR:[-7,-16,4],spine:[-8,2,3],chest:[-8,8,-5],head:[31,7,-6],
+  rh:[-.32,.711,.165],rp:[-.71,-.13,-.37],lh:[.531,-.123,.122],lf:[.138,.294,.105],rf:[-.187,.175,-.242]};
+const dive={...NJ,root:[0,.212,0],hip:[0,-.105,.193],hipR:[21,8,3],spine:[9,2,1],chest:[15,9,4],head:[-32,-16,-7],
+  rh:[-.174,.094,.56],rp:[-.21,.89,-.33],lh:[.454,-.163,-.351],lf:[.175,.269,.032],rf:[-.21,.426,-.523]};
 Object.assign(defs, {
-  njIdle: { dur: 1.6, loop: true, base: NJ, keys: [{ t: 0 }, { t: 0.8, hip: [0, -0.22, 0.02], lh: [0.14, -0.07, 0.34] }] },
-  njRun: { dur: 0.5, loop: true, base: NJ, keys: defs.walk.keys.map((q) => Object.assign({}, q, { t: q.t * 0.5 / 0.84, hip: [0, q.hip[1] - 0.12, 0.06], hipR: [22, q.hipR[1], 0] })) },
-  njCrouch: { dur: 0.3, base: NJ, keys: [{ t: 0 }, { t: 0.3, ease: 'out', hip: [0, -0.42, 0.0], hipR: [26, -26, 0], head: [-26, 10, 0], lh: [0.1, -0.2, 0.3] }] },
-  // delayed overhead: the blade hangs high for a long beat, then drops
-  njHigh: { dur: 0.5, base: NJ, keys: [{ t: 0 }, { t: 0.25, ease: 'out', hip: [0, -0.1, -0.04], hipR: [-4, 0, 0], chest: [-12, 0, 0], head: [8, 0, 0], rh: [-0.08, 0.5, 0.0], rb: [0.0, 0.7, -0.7], rp: [-0.9, 0.1, -0.2], lh: [0.14, 0.1, 0.36] }, { t: 0.5, ease: 'lin', hip: [0, -0.1, -0.05], hipR: [-5, 0, 0], chest: [-13, 0, 0], head: [8, 0, 0], rh: [-0.08, 0.51, -0.01], rb: [0.0, 0.68, -0.73], rp: [-0.9, 0.1, -0.2], lh: [0.14, 0.1, 0.36] }] },
-  njDrop: { dur: 0.55, base: NJ, keys: [{ t: 0, hip: [0, -0.1, -0.05], hipR: [-5, 0, 0], chest: [-13, 0, 0], head: [8, 0, 0], rh: [-0.08, 0.51, -0.01], rb: [0.0, 0.68, -0.73] }, { t: 0.09, ease: 'lin', hip: [0, -0.3, 0.2], hipR: [28, 0, 0], spine: [10, 0, 0], chest: [20, 0, 0], head: [-24, 0, 0], rh: [0.0, -0.2, 0.46], rb: [0.0, -0.4, 0.92], rp: [-0.9, -0.2, -0.3], lf: [0.13, 0.115, 0.42], rf: [-0.15, 0.15, -0.3], rfr: [36, -24, 0], rk: [-0.4, 0, 1] }, { t: 0.36, ease: 'out', hip: [0, -0.3, 0.2], hipR: [28, 0, 0], spine: [10, 0, 0], chest: [20, 0, 0], head: [-22, 0, 0], rh: [0.0, -0.21, 0.45], rb: [0.0, -0.38, 0.93], rp: [-0.9, -0.2, -0.3], lf: [0.13, 0.115, 0.42], rf: [-0.15, 0.15, -0.3], rfr: [36, -24, 0], rk: [-0.4, 0, 1] }, { t: 0.55, ease: 'io' }] },
+  njIdle:{dur:2.86,loop:true,base:NJ,keys:[{t:0},{t:1.43,root:[0,.367,0],head:[4,-3,-1],rh:[-.38,-.328,.009],lf:[.072,.158,.067]}]},
+  njRun:{dur:2.14,loop:true,base:glide,keys:[{t:0},{t:1.07,root:[0,.368,0],head:[-15,3,-2],rf:[-.145,.256,-.411]}]},
+  njCrouch:{dur:.3,base:glide,keys:[{t:0},{t:.3,ease:'in',root:[0,.567,0],hipR:[14,-64,0],spine:[14,-27,0],head:[-13,25,3],lh:[.16,.04,.35],lf:[.16,.404,-.181]}]},
+  njFlank:{dur:.3,base:flank,keys:[{t:0,root:[0,.574,0],hipR:[10,-57,-12],rh:[-.55,.162,.08]},{t:.3}]},
+  njSweep:{dur:.46,base:through,keys:[{t:0,...flank},{t:.223,root:[0,.42,0],hipR:[4,-32,-8],spine:[-9,-6,1],chest:[-4,-16,0],head:[28,51,6],rh:[-.72,.22,.082],rp:flank.rp},
+    {t:.304,ease:'in',root:[0,.35,0],hipR:[11,-19,3],spine:[0,1,0],chest:[8,4,2],head:[-3,14,-6],rh:[-.552,.206,.446]},
+    {t:.35,ease:'lin',root:[0,.287,0],hipR:[11,-9,7],spine:[4,4,1],chest:[11,12,2],head:[-12,-6,-5],rh:[-.221,.172,.611],rp:[-.43,.88,-.44]},
+    {t:.46,ease:'out'}]},
+  njHigh:{dur:.5,base:lift,keys:[{t:0,...through},{t:.121,root:[0,.298,0],hipR:[10,8,5],spine:[8,17,4],chest:[1,19,2],head:[-8,-26,-5],rh:[.282,.3,.224],rp:through.rp},
+    {t:.328,rh:[-.215,.593,.312],root:[0,.466,0]},{t:.5}]},
+  njDrop:{dur:.43,base:dive,keys:[{t:0,...lift},{t:.075,ease:'in',root:[0,.332,0],hipR:[14,2,0],spine:[1,5,0],chest:[4,4,1],head:[-6,-12,-4],rh:[-.254,.528,.49],rp:[-.789,.73,-.44]},
+    {t:.112,ease:'lin',rh:[-.191,.333,.557]},{t:.176,ease:'out'},{t:.32},{t:.43,root:[0,.252,0],head:[-39,-11,-4]}]},
 });
 // siege android: the maul stays buried for a while after the slam
 const HV_DOWN = { hip: [0, -0.28, 0.2], hipR: [26, 0, 0], spine: [10, 0, 0], chest: [22, 0, 0], head: [-22, 0, 0], rh: [0.02, -0.25, 0.43], rb: [0.0, -0.32, 0.95], rp: [-0.9, -0.2, -0.3], lg: 1, lp: [0.9, -0.2, -0.3], lf: [0.13, 0.115, 0.4], rf: [-0.15, 0.15, -0.3], rfr: [36, -24, 0], rk: [-0.4, 0, 1] };
 Object.assign(defs, {
   hvStuck: { dur: 1.6, loop: true, base: Object.assign({}, GUARD, HV_DOWN), keys: [{ t: 0 }, { t: 0.8, hip: [0, -0.3, 0.2], chest: [24, 0, 0] }] },
-  hvIdle: { dur: 2.6, loop: true, base: Object.assign({}, GUARD, { hip: [0, -0.1, 0], rh: [-0.1, -0.02, 0.34], rb: [0.5, 0.8, 0.3], lg: 1, lp: [0.8, -0.5, 0.0] }), keys: [{ t: 0 }, { t: 1.3, hip: [0, -0.12, 0], chest: [6, 8, 0] }] },
+  hvIdle: { dur: 2.6, loop: true, base: Object.assign({}, GUARD, { hip: [0, -0.1, 0], rh: [-.254, -.154, .282], rb: [.921,-.131,.262], lg: 1, lp: [0.8, -0.5, 0.0] }), keys: [{ t: 0 }, { t: 1.3, hip: [0, -0.12, 0], chest: [6, 8, 0] }] },
   // horizontal sweep of the maul, right to left (blockable)
   hvSweepWind: { dur: 0.7, base: GUARD, keys: [{ t: 0 }, { t: 0.4, ease: 'out', hipR: [6, -44, 0], chest: [0, -36, 0], head: [-4, 60, 0], rh: [-0.4, 0.12, -0.08], rb: [-0.85, 0.3, -0.42], rp: [-0.5, -0.6, -0.6], lg: 1 }, { t: 0.7, ease: 'lin', hipR: [6, -46, 0], chest: [0, -38, 0], head: [-4, 62, 0], rh: [-0.4, 0.12, -0.1], rb: [-0.85, 0.3, -0.44], rp: [-0.5, -0.6, -0.6], lg: 1 }] },
   hvSweep: { dur: 0.9, base: GUARD, keys: [{ t: 0, hipR: [6, -46, 0], chest: [0, -38, 0], head: [-4, 62, 0], rh: [-0.4, 0.12, -0.1], rb: [-0.85, 0.3, -0.44], lg: 1 }, { t: 0.1, ease: 'lin', hip: [0, -0.14, 0.1], hipR: [8, 0, 0], chest: [6, 4, 0], rh: [-0.02, 0.02, 0.46], rb: [-0.2, 0.05, 0.98], rp: [-0.6, -0.7, -0.2], lg: 1 }, { t: 0.2, ease: 'out', hip: [0, -0.15, 0.12], hipR: [8, 36, 0], chest: [8, 44, 0], head: [-6, -44, 0], rh: [0.34, -0.06, 0.24], rb: [0.9, -0.1, 0.4], rp: [-0.5, -0.8, 0.0], lg: 1, rf: [-0.13, 0.115, 0.2], rfr: [0, -10, 0], rk: [-0.2, 0, 1] }, { t: 0.6, ease: 'out', hip: [0, -0.15, 0.12], hipR: [8, 38, 0], chest: [8, 46, 0], head: [-6, -44, 0], rh: [0.35, -0.08, 0.22], rb: [0.92, -0.1, 0.36], rp: [-0.5, -0.8, 0.0], lg: 1, rf: [-0.13, 0.115, 0.2], rfr: [0, -10, 0], rk: [-0.2, 0, 1] }, { t: 0.9, ease: 'io' }] },

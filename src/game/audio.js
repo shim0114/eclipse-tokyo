@@ -1,4 +1,5 @@
-// 月蝕トーキョー — audio engine. Everything is synthesised (Web Audio only, no samples, no files).
+import { prepareEnsemble } from './ensemble.js';
+// 月蝕トーキョー — audio engine. Web Audio instruments and a bank of original synthesized ensemble sounds.
 //   buses: music / sfx / ambience -> glue compressor -> soft clipper -> volume. Sends: plate + hall (generated impulse
 //   responses) and a tempo-synced ping-pong delay. Sound effects are pre-rendered into buffers (audio_sfx.js) and played
 //   with voice caps; music is sequenced ahead of the audio clock (audio_seq.js); frame() adapts the mix to the game.
@@ -10,13 +11,19 @@ import { SONGS } from './audio_songs.js';
 import { Player } from './audio_seq.js';
 import { Ambience } from './audio_amb.js';
 
-const BOSS = [[/ヒバナ/, 'hibana'], [/ホオズキ/, 'hozuki'], [/八咫烏/, 'yata'], [/ミカゲ/, 'mikage'], [/土蜘蛛/, 'tsuchi']];
-const ACT_BOSS = ['tsuchi', 'tsuchi', 'hibana', 'hozuki', 'yata', 'mikage'];
-const AMB = { akiba: 'akiba', asakusa: 'asakusa', tower: 'tower', stage2: 'lift' };
+const BOSS = [[/月の帝/, 'emperor'], [/ヒバナ/, 'hibana'], [/ホオズキ/, 'hozuki'], [/八咫烏/, 'yata'], [/ミカゲ/, 'mikage'], [/土蜘蛛/, 'tsuchi']];
+const ACT_BOSS = ['tsuchi', 'tsuchi', 'hibana', 'hozuki', 'yata', 'mikage', 'emperor'];
+const AMB = { akiba: 'akiba', asakusa: 'asakusa', tower: 'tower', stage2: 'lift', regalia: 'sea' };
 
 export class AudioSys {
-  constructor() {
-    this.ctx = null; this.vol = 0.8; this.songName = null; this.G = null; this.off = false; this.vt = 0; this.nodes = 0;
+  constructor(store) {
+    // A legacy zero volume means *both* switches are off. Keep an audible
+    // level ready so enabling just one channel works on the first click.
+    this.store = store;
+    const saved = store?.get('audioMix', null), vol = saved?.vol ?? store?.get('vol', .8);
+    this.vol = [.4, .8, 1.1].includes(vol) ? vol : .8;
+    this.channels = { bgm: vol !== 0 && saved?.bgm !== false, se: vol !== 0 && saved?.se !== false };
+    this.ctx = null; this.songName = null; this.G = null; this.off = false; this.vt = 0; this.nodes = 0;
     this.curId = null; this.pl = null; this.old = []; this.fadeT = 1.2; this.duckV = 1; this.I = 2; this.slow = 1; this.lowHp = 0;
     this.bufs = {}; this.kits = {}; this.voices = {}; this.all = []; this.last = {}; this.snd = {}; this.vi = {};
     this._ft = 0; this._n = 0; this._clrT = -99; this._boss = null; this._bA = false; this._dead = false; this.fx = { lp: 20000, st: 1, hp: 20 }; this.beatT = 0;
@@ -33,6 +40,7 @@ export class AudioSys {
       this._build(dest);
     } catch (e) { console.warn('[audio] init failed', e); this.ctx = null; return; }
     if (!this.off) {
+      this.ensembleReady = prepareEnsemble(this);
       this.timer = setInterval(() => this._tick(), 25);
       if (this.ctx.state !== 'running') this._resume();
       // every effect is rendered before it is first needed: by a worker where the page has one, otherwise here in idle moments
@@ -56,10 +64,15 @@ export class AudioSys {
     comp.connect(G(0.8 / R, clip));                                 // trims the node's automatic make-up gain
     const dcb = c.createBiquadFilter(); dcb.type = 'highpass'; dcb.frequency.value = 24; dcb.Q.value = 0.6; dcb.connect(comp);   // nothing below the audible band (FM voices leave a little DC)
     this.mix = G(1, dcb);
-    this.musBus = G(0.62, this.mix); this.ambBus = G(0.5, this.mix);
+    // User gates are downstream of all automation. A pause, music crossfade
+    // or ultimate cannot lift the mute, and the score stays in phase.
+    const bgm = G(+this.channels.bgm, this.mix), se = G(+this.channels.se, this.mix);
+    this.gates = { bgm, se };
+    this.fades = {};
+    this.musBus = G(0.62, bgm); this.ambBus = G(0.5, se);
     // the effects have their own limiter, so a pile of them cannot swamp the music or the master
     const sc = c.createDynamicsCompressor(); sc.threshold.value = -9; sc.knee.value = 5; sc.ratio.value = 8; sc.attack.value = 0.002; sc.release.value = 0.09;
-    this.sfxOut = G(0.6, this.mix); sc.connect(this.sfxOut); this.sfxBus = G(0.8, sc);
+    this.sfxOut = G(0.6, se); sc.connect(this.sfxOut); this.sfxBus = G(0.8, sc);
     // ---- music chain: song mixes -> low-pass (slow motion, pause, low health) -> duck (game) -> state -> dip (big hits)
     this.musDip = G(1, this.musBus); this.musState = G(1, this.musDip); this.musDuck = G(1, this.musState);
     this.musLP = c.createBiquadFilter(); this.musLP.type = 'lowpass'; this.musLP.frequency.value = 20000; this.musLP.Q.value = 0.5; this.musLP.connect(this.musDuck);
@@ -67,9 +80,15 @@ export class AudioSys {
     this.musIn = G(1, this.musHP);
     this.stg = G(0.9, this.musBus);                                 // stingers bypass the duck
     // ---- reverbs: a short bright plate and a long dark hall with two street echoes in it
-    this.rets = []; const conv = (ir, ret) => { const v = c.createConvolver(), g = G(ret, this.mix); v.buffer = ir; v.connect(g); this.rets.push(g); return v; };
-    this.plate = conv(this._ir(1.1, 0.9, 0.9, 0.004, 5, 0), 0.6); this.hall = conv(this._ir(2.7, 2.5, 0.5, 0.022, 9, 1), 0.75);
-    this.musHall = G(1, this.hall); this.musPlate = G(1, this.plate); this.sfxPlate = G(1, this.plate); this.sfxHall = G(1, this.hall); this.ambHall = G(1, this.hall);
+    // Share the impulse buffers, keep the reverb tails separate. Muting
+    // only the sends would let up to 2.7 seconds of the old sound through.
+    this.rets = [];
+    const conv = (ir, ret, gate) => { const v = c.createConvolver(), g = G(ret, gate); v.buffer = ir; v.connect(g); this.rets.push(g); return v; };
+    const plate = this._ir(1.1, 0.9, 0.9, 0.004, 5, 0), hall = this._ir(2.7, 2.5, 0.5, 0.022, 9, 1);
+    this.hall = conv(hall, .75, bgm);
+    this.musHall = G(1, this.hall); this.musPlate = G(1, conv(plate, .6, bgm));
+    const room = conv(hall, .75, se);
+    this.sfxPlate = G(1, conv(plate, .6, se)); this.sfxHall = G(1, room); this.ambHall = G(1, room);
     // ---- ping-pong delay (time set by the song)
     const dL = this.dL = c.createDelay(1.5), dR = this.dR = c.createDelay(1.5), hp = c.createBiquadFilter(), lp = c.createBiquadFilter(), mg = c.createChannelMerger(2);
     hp.type = 'highpass'; hp.frequency.value = 380; lp.type = 'lowpass'; lp.frequency.value = 3600; dL.delayTime.value = dR.delayTime.value = 0.3;
@@ -101,7 +120,27 @@ export class AudioSys {
     }
     return b;
   }
-  setVolume(v) { this.vol = v; if (this.outG) this.outG.gain.setTargetAtTime(v, this.now(), 0.05); }
+  _saveMix() { this.store?.set('audioMix', { vol: this.vol, ...this.channels }); }
+  setVolume(v) { this.vol = v; if (this.outG) this.outG.gain.setTargetAtTime(v, this.now(), 0.05); this._saveMix(); }
+  setChannel(channel, enabled) {
+    if ((channel !== 'bgm' && channel !== 'se') || this.channels[channel] === !!enabled) return;
+    const before = Number(this.channels[channel]);
+    this.channels[channel] = !!enabled;
+    this._saveMix();
+    if (!this.gates) return;
+    const param = this.gates[channel].gain, t = this.now(), prev = this.fades[channel], fade = .018;
+    // A ramp without an explicit start can begin at the previous event,
+    // making the whole muted interval fade back in. Truncate an active ramp
+    // at its interpolated level, even on engines without cancelAndHoldAtTime.
+    param.cancelScheduledValues(t);
+    let from = before;
+    if (prev && t < prev.t + fade) {
+      from = prev.from + (before - prev.from) * (t - prev.t) / fade;
+      param.linearRampToValueAtTime(from, t);
+    } else param.setValueAtTime(from, t);
+    this.fades[channel] = { t, from };
+    param.linearRampToValueAtTime(Number(this.channels[channel]), t + fade);
+  }
   setDelay(s) { const t = this.now(), v = Math.max(0.05, Math.min(1.4, s)); this.dL.delayTime.setTargetAtTime(v, t, 0.05); this.dR.delayTime.setTargetAtTime(v, t, 0.05); }
   // ---------------------------------------------------------------- buffers
   _buf(x, sr) {                      // x: Float32Array, or [left, right]
@@ -168,6 +207,8 @@ export class AudioSys {
   sfx(name, v = 1, pitch = 1, flip = false, delay = 0) {
     try {
       const m = MIX[name]; if (!m || !this.live) return;
+      if (name === 'rank' && v >= 1 && this.G?.cinematic) this.sting('results');
+      if (!this.channels.se) return;
       const c = this.ctx, t = this.now() + (delay > 0 ? delay / Math.max(0.2, this.slow) : 0);
       if (t - (this.last[name] === undefined ? -9 : this.last[name]) < m[3]) return;                 // asked for again within its minimum gap
       this.last[name] = t;
@@ -189,7 +230,6 @@ export class AudioSys {
       s.onended = () => { const a = this.voices[name], k = a.indexOf(vo); if (k >= 0) a.splice(k, 1); const k2 = this.all.indexOf(vo); if (k2 >= 0) this.all.splice(k2, 1); try { last.disconnect(); if (last !== g) g.disconnect(); } catch (e) { /* gone */ } };
       s.start(t); vs.push(vo); this.all.push(vo); this.nodes += 2;
       if (m[4]) this._dip(m[4] * Math.min(1, v), t);
-      if (name === 'rank' && v >= 1 && this.G && this.G.cinematic) this.sting('results');
     } catch (e) { this.lastErr = name + ': ' + e; /* a sound must never break the game (but the tests look here) */ }
   }
   // stop every voice of one effect (a charge let go, a loop that must end now)
@@ -225,7 +265,12 @@ export class AudioSys {
   // which piece the requested name means right now (the boss theme by the boss's name, the lift's own variation)
   _resolve() {
     const n = this.songName, G = this.G; if (!n) return null;
-    if (n === 'boss') { const b = G && G.flow && G.flow.boss, nm = (b && b.name) || ''; for (const [re, id] of BOSS) if (re.test(nm)) return id; return ACT_BOSS[(G && G.act) || 1] || 'tsuchi'; }
+    if (n === 'boss') {
+      const b = G?.flow?.boss;
+      if (b?.kind === 'emperor') return 'emperor';
+      for (const [re, id] of BOSS) if (re.test(b?.name || '')) return id;
+      return ACT_BOSS[G?.act || 1] || 'tsuchi';
+    }
     if (n === 'battle' && G && G.stage && G.stage.name === 'stage2') return 'lift';
     return n;
   }
@@ -286,6 +331,11 @@ export class AudioSys {
     if (this.curId === 'lift' && G.stage) tg = Math.max(tg - 1, 0.5 + (G.stage.alt || 0) * 1.9);
     this.I += (tg - this.I) * Math.min(1, el * (tg > this.I ? 3 : 0.6));
     if (this.pl) { this.pl.setIntensity(this.I, t); if (bA) this.pl.setPhase(Math.max(0, Math.min(2, boss.phase | 0))); }
+    if (this.pl) {
+      const target = !play || !p ? 0 : G.flow?.ultActive ? 1 :
+        Math.min(1, (G.hud?.combo || 0) / 21 + (p.sinceParry < .9 ? .57 : 0) + (bA ? .14 : 0));
+      this.pl.heat += (target-this.pl.heat) * (1-Math.exp(-el*(target>this.pl.heat?5:1)));
+    }
     // ---- moments: a wave cleared, a boss down, her defeat
     const dead = !!(p && p.dead);
     // (the wave-cleared stinger is asked for by the wave runner itself: an empty field can also mean reinforcements are on their way)
@@ -294,7 +344,9 @@ export class AudioSys {
     if (dead && !this._dead) this.sting('defeat');
     this._dead = dead;
     // ---- the mix: slow motion, low health, a held breath when the game ducks, a boss with broken poise
-    const ts = G.timeScale === undefined ? 1 : G.timeScale, slow = play && ts < 0.9 ? 0.5 + 0.5 * Math.max(0, ts) : 1, hk = p && p.maxHp ? p.hp / p.maxHp : 1, low = play && !dead && hk < 0.3 && hk > 0;
+    // The pose slows after the seal. The score keeps concert pitch
+    // until control returns, so the last chord can ring through it.
+    const ts = G.timeScale === undefined ? 1 : G.timeScale, slow = play && !G.flow?.ultActive && ts < 0.9 ? 0.5 + 0.5 * Math.max(0, ts) : 1, hk = p && p.maxHp ? p.hp / p.maxHp : 1, low = play && !dead && hk < 0.3 && hk > 0;
     let lp = 20000, st = 1;
     if (slow < 1) { const k = (slow - 0.5) * 2; lp = 500 + 19500 * k * k; }
     if (low) { lp = Math.min(lp, 3000); st *= 0.85; }
@@ -316,11 +368,11 @@ export class AudioSys {
   // ---------------------------------------------------------------- stingers (in the key of the piece that is playing)
   sting(kind) {
     try {
-      if (!this.live) return;
+      if (!this.live || !this.channels.bgm) return;
       if (kind === this._sk && this.now() - this._st < 3) return;     // the same stinger asked for twice (by the game and by frame()) plays once
       this._sk = kind; this._st = this.now();
       const c = this.ctx, t = this.now() + 0.04, S = SONGS[this.lastId] || SONGS.title, key = S.key + 12, sc = S.scale, third = sc.includes(3) ? 3 : sc.includes(4) ? 4 : 1;
-      const out = this.stg, wet = c.createGain(); wet.gain.value = 0.45; wet.connect(this.sfxHall);
+      const out = this.stg, wet = c.createGain(); wet.gain.value = 0.45; wet.connect(this.musHall);
       const bus = c.createGain(); bus.connect(out); bus.connect(wet);
       const K = (dt, m, v = 0.8, d = 1.2) => kotoNote(this, t + dt, key + m, d, v, bus), B = (dt, m, v = 0.5) => fmNote(this, t + dt, key + m, 2.5, v, FM.bell, bus);
       const P = (dt, ms, d, g) => padChord(this, t + dt, ms.map((m) => key + m), d, { cut: 1600, a: 0.5, r: 1.6, g }, bus);

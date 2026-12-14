@@ -270,7 +270,7 @@ export class MeasuredArt {
         step.burstYaw=b.yaw;
       }
       const progress=Math.min(1,Math.max(0,(step.age-step.wind+(step.burstTime||.17))/(step.burstTime||.17)));
-      const wanted=step.burstDistance*progress,delta=Math.max(0,wanted-step.burstDone);
+      const wanted=step.burstDistance*progress*progress*(3-2*progress),delta=Math.max(0,wanted-step.burstDone);
       if(delta>0)b.move(step.burstYaw,delta/Math.max(dt,1e-5),dt);
       step.burstDone=wanted;
       if(step.ghost&&(!step.ghostAt||step.age-step.ghostAt>.07)){
@@ -528,7 +528,7 @@ export class PowerDuel extends MeasuredArt {
     s.guardKnock*=this.weight;return s;
   }
   wave(wind=.85,extra={}){
-    return {red:true,wave:true,clip:'powerOverhead',wind,hitT:.20,damage:150,range:6,arc:1.8,
+    return {red:true,wave:true,tint:'obsidian',clip:'powerOverhead',wind,hitT:.20,damage:150,range:6,arc:1.8,
       width:1.0+this.phase*.1,length:20,height:3.8+this.phase*.35,waveSpeed:18+this.phase,
       knock:16,follow:.10,shake:.48,speed:1,sound:'crescent',pitch:.52,...extra};
   }
@@ -609,9 +609,16 @@ export class PowerDuel extends MeasuredArt {
 export class TranscendentDuel extends MeasuredArt {
   constructor(boss,hazards){
     super(boss,hazards,'artAstral',STAR);this.turnCount=0;this.lastPattern='';this.side=1;this.blockCount=0;
+    // Each rival owns a private clip table. This one's approach stays airborne.
+    if(boss.anim?.clips?.astralGlide)boss.anim.clips.run=boss.anim.clips.astralGlide;
     this.readyClip='astralReady';this.windClip='astralWind';this.minimumWhiteWind=.50;this.parryReward=2.25;
     this.recoverClips=['astralRecover','astralRecoverB'];this.reelClip='astralReel';
     this.spectacle=new DuelSpectacle(boss,hazards);this.volleySound='star';this.volleyPitch=1;this.feintClip='astralCut';
+  }
+  play(clip,speed=1,blend=.1){
+    // Never reset the trailing wrist to an unrelated two-frame guard.
+    if(clip.startsWith('astralWind'))blend=.183;
+    super.play(clip,speed,blend);
   }
   nextCooldown(fast,aggro){return .20/Math.max(.9,fast*aggro);}
   choose(distance){
@@ -656,7 +663,9 @@ export class TranscendentDuel extends MeasuredArt {
   }
   // Fixed hard duel: these authored values are multiplied by 1.36 and 1.35.
   // At 1000 HP, blades take 3–4 clean hits, wing pulses take 3, lanes take 1.
-  cut(clip,wind,o={}){return {clip,wind,hitT:.14,damage:160,range:4.0,arc:1.28,burst:2.8,burstTime:.17,stopDistance:1.8,lunge:.5,follow:.10,speed:1.03,knock:8,guardKnock:5,shake:.20,...o};}
+  cut(clip,wind,o={}){
+    const windClip=clip==='astralReturn'?'astralWindBack':clip==='astralThrust'?'astralWindPoint':'astralWind';
+    return {clip,wind,windClip,hitT:.14,damage:160,range:4.0,arc:1.28,burst:2.8,burstTime:.17,stopDistance:1.8,lunge:.5,follow:.10,speed:1.03,knock:8,guardKnock:5,shake:.20,...o};}
   cuts(){
     this.lastPattern='cuts';const steps=[this.cut('astralCut',.80),this.cut('astralReturn',.52,{side:this.side*.58}),
       this.cut('astralThrust',1.06,{damage:195,arc:.75,range:4.4,burst:3.8,follow:.18})];
@@ -684,7 +693,7 @@ export class TranscendentDuel extends MeasuredArt {
   }
   wingWaves(){
     const b=this.b,s=b.G.stage;this.lastPattern='wings';b.blinkTo(s.cx,s.cz);
-    const a=this.world('wings',this.phase===2?'終律・三重の時空震':'天律・時空の羽撃','astralWings');
+    const a=this.world('wings',this.phase===2?'終律・三重の時空震':'天律・時空の羽撃','astralAscend');
     b.yaw=b.dirP();a.wings=this.spectacle.addWings();a.beats=this.phase===0?[1.55,2.90]:this.phase===1?[1.55,2.68,3.98]:[1.45,2.47,3.87];
     const speed=13.5+this.phase*.9,radius=s.arena+.6;
     for(const t of a.beats)this.spectacle.addPulse({x:s.cx,z:s.cz,radius,speed,band:.24,delay:t,damage:this.damage(190+this.phase*8),color:[1.9,.52,1.65],knock:8});
@@ -705,7 +714,7 @@ export class TranscendentDuel extends MeasuredArt {
     this.spectacle.addClock(target,.58,release-a.age+.25);b.G.vfx.flare(target.clone().add(V(0,1.1,0)),.7,[1.65,1.5,2.5],.2);this.sound('warn',.32,1.15+index*.12);
   }
   meridian(){
-    const b=this.b,p=b.G.player.pos;this.lastPattern='meridian';const a=this.world('meridian','界断・世界の切断面','astralWorldPart');
+    const b=this.b,p=b.G.player.pos;this.lastPattern='meridian';const a=this.world('meridian','界断・世界の切断面','astralTimeHold');
     const point=p.clone(),yaw=b.dirP()+Math.PI/2,count=3+this.phase;
     a.beats=[];
     for(let i=0;i<count;i++){
@@ -725,21 +734,23 @@ export class TranscendentDuel extends MeasuredArt {
     const progress=clamp(a.age/a.end,0,1);b.G.stage.setDuelLaw?.({kind:a.kind,progress,origin:{x:a.origin.x,z:a.origin.z},charge:0});
     if(a.kind==='wings'){
       const next=a.beats.find(t=>t>=a.age)??a.beats[a.beats.length-1],until=next-a.age;
-      const charge=clamp(1-until/.92,0,1);a.wings.charge=charge;
-      a.wings.open=until>.26?clamp(charge*2.5,0,1):until>=0?.24+.76*clamp(until/.26,0,1):1;
-      for(let i=0;i<a.beats.length;i++)if(a.age>=a.beats[i]-.94&&a.lastGesture<i){a.lastGesture=i;this.play('astralWings',1,.07);}
+      const charge=clamp(1-until/.92,0,1);
+      for(let i=0;i<a.beats.length;i++)if(a.age>=a.beats[i]-.94&&a.lastGesture<i){a.lastGesture=i;this.play('astralWings',1,.235);}
       if(a.lastPulse===undefined)a.lastPulse=-1;
-      for(let i=0;i<a.beats.length;i++)if(a.age>=a.beats[i]&&a.lastPulse<i){a.lastPulse=i;this.sound('bigExplode',.60,1.17-i*.07);b.G.cam.shake(.42);b.G.vfx.flare(this.point(b.pos.x,b.pos.z,2.2),2.6,STAR,.18);a.wings.open=1;}
+      for(let i=0;i<a.beats.length;i++)if(a.age>=a.beats[i]&&a.lastPulse<i){a.lastPulse=i;this.sound('bigExplode',.60,1.17-i*.07);b.G.cam.shake(.42);b.G.vfx.flare(this.point(b.pos.x,b.pos.z,2.2),2.6,STAR,.18);}
       b.G.stage.setDuelLaw?.({kind:'wings',progress,origin:{x:a.origin.x,z:a.origin.z},charge});
       if(a.age>=a.end)this.finish(2.65);return true;
     }
     if(a.kind==='fold'){
       while(a.captured<a.count&&a.age>=.28+a.captured*.45)this.captureTime(a,a.captured++);
-      if(a.age>a.firstRelease-.35&&a.lastGesture<0){a.lastGesture=0;this.play('astralRelease',1,.04);this.sound('ultStart',.65,.6);}
+      for(let i=0;i<a.releases.length;i++)if(a.age>=a.releases[i]-.35&&a.lastGesture<i){
+        a.lastGesture=i;this.play(i%2?'astralWorldPart':'astralRelease',i%2?1.114:1,.19);
+        if(!i)this.sound('ultStart',.65,.6);
+      }
       if(a.age>=a.end){this.sequenceStart([this.cut('astralCut',.83,{warp:true,damage:180}),this.cut('astralThrust',1.03,{warp:this.phase>=1,damage:210,arc:.75,range:4.4,follow:.22})],'因果・解放の二閃',2.2);}return true;
     }
     if(a.kind==='meridian'){
-      for(let i=0;i<a.beats.length;i++)if(a.age>=a.beats[i]-.34&&a.lastGesture<i){a.lastGesture=i;this.play(i%2?'astralWorldPart':'astralRelease',1.15,.04);this.sound('crescent',.75,.95+i*.08);}
+      for(let i=0;i<a.beats.length;i++)if(a.age>=a.beats[i]-.34&&a.lastGesture<i){a.lastGesture=i;this.play(i%2?'astralWorldPart':'astralRelease',1.15,.158);this.sound('crescent',.75,.95+i*.08);}
       if(a.age>=a.end)this.finish(2.35);return true;
     }
     if(a.kind==='starfall'){
@@ -749,7 +760,7 @@ export class TranscendentDuel extends MeasuredArt {
         // locked where she stood at the moment of marking; the warning runs its full .95 s
         this.field({x:p.x,z:p.z,r,delay:.95,duration:.2,damage:this.damage(168),knock:8,singleHit:true,color:0xe15672,fxColor:STAR});
         this.spectacle.addClock(this.point(p.x,p.z,0),r*.62,1.05);this.sound('warn',.3,1.3+i*.08);
-        if(i%2===0)this.play('astralRelease',1.1,.06);
+        if(i%2===0)this.play(i%4?'astralWorldPart':'astralRelease',1.06,.18);
         this.event(.95,()=>{b.G.vfx.beam?.(this.point(p.x,p.z,9),this.point(p.x,p.z,.1),.09,STAR,.32);b.G.vfx.burst(this.point(p.x,p.z,.3),14,{speed:5,color:STAR,grav:2});this.sound('stomp',.45,1.5);});
       }
       if(a.age>=a.end)this.sequenceStart([this.cut('astralThrust',.9,{warp:true,damage:190,arc:.75,range:4.4,follow:.22})],'天律・墜星の一閃',2.0,{exact:true,keep:true});

@@ -22,6 +22,10 @@ function tex(name, sr) {
 }
 // bed layers: [texture ('noise' | 'rain' | 'chat' | '~Hz' = sawtooth), rate, filter, Hz, Q, gain, pan, wander Hz, wander cents]
 const BEDS = {
+  // The sea's low tide stays under the choir. No street beds or crossing sirens.
+  sea: [['noise', .65, 'lowpass', 124, .71, .29, 0, .045, 410],
+        ['noise', .82, 'bandpass', 715, 1.25, .064, -.51, .059, 780],
+        ['noise', .91, 'bandpass', 978, 1.15, .053, .51, .074, 810]],
   shibuya: [['rain', 1, 'highpass', 900, 0.5, 0.5, -0.6], ['rain', 0.83, 'highpass', 1400, 0.5, 0.42, 0.6], ['noise', 1, 'lowpass', 150, 0.7, 0.9, 0, 0.07, 500], ['noise', 0.6, 'bandpass', 420, 0.6, 0.1, 0, 0.05, 700]],
   akiba: [['chat', 1, 'highpass', 500, 0.5, 0.4, -0.5], ['chat', 0.76, 'highpass', 300, 0.5, 0.34, 0.5], ['noise', 1, 'lowpass', 180, 0.7, 0.5, 0], ['~120', 1, 'bandpass', 2400, 5, 0.012, 0.3, 7.3, 300]],
   asakusa: [['noise', 0.7, 'bandpass', 520, 0.9, 0.3, -0.3, 0.09, 900], ['noise', 1, 'bandpass', 1500, 0.7, 0.07, 0.4, 0.13, 700], ['noise', 1, 'lowpass', 130, 0.7, 0.4, 0]],
@@ -30,6 +34,7 @@ const BEDS = {
 };
 // one-shots: [kind, shortest gap, longest gap] in seconds
 const ONES = {
+  sea: [],
   shibuya: [['train', 40, 75], ['siren', 60, 120], ['thunder', 35, 80]], akiba: [['jingle', 9, 20], ['siren', 80, 150]],
   asakusa: [['chime', 3, 8], ['taiko', 14, 26], ['bell', 45, 80]], tower: [['groan', 9, 20], ['gust', 10, 22]], lift: [['gust', 7, 15], ['groan', 22, 40]],
 };

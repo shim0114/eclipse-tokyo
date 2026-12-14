@@ -50,38 +50,179 @@ function sing(K, s, { t = 0, d, pan, f }, db = -16) {
     L.reson({ t, d, list: blade(L, { f: 118 * f / 2500, n: 14, t6: 0.085, lo: 2600, hi: 13500, br: 0.1, pos: 0.21, pan: pan ? (pan[0] + pan[1]) * 0.3 : undefined }), ex: x, tw: 0.003 });
   }, Math.pow(10, db / 20), 1);
 }
+
+// The edge crosses first and the displaced air follows a little behind.
+// Keep both in the stroke buffer so a missed cut never plays a contact sound.
+function sweep(K, o, db) {
+  sing(K, stroke(K, o), o, db);
+  const drag = K.arc(0.17, 0.026, 0.013, 0.037 + 0.026 * o.wt);
+  const t = o.tp - 0.009;
+  K.layer(L => L.whoosh({ t, s: drag, n: 3, f: o.f * 0.54, q: 2.8, p: 2.3, pan: [0, o.pan[1]], wide: 0.59 })
+    .noise({ t, d: 0.084, f: 4900, f1: 950, q: 2.7, a: 0.005, g: 0.46 }), 0.29, 1);
+  // The wrist commits before the visible edge of the stroke. A short,
+  // broad pressure wave leaves the centre free for the actual impact.
+  const rise = Math.max(.001, o.tp-.031);
+  K.layer(L => L.whoosh({t:rise, s:K.arc(.113,.018,.016,.028), f:195-56*o.wt,
+    n:2, r0:.61, q:1.47, p:1.7, wide:.12 })
+    .tone({t:rise,d:.078,f:134-22*o.wt,f1:78,tf:.026,a:.015,ak:1.7,k:2.7,g:.24}),
+    .145+.131*o.wt, 1);
+}
+
+// A short crack that opens out from the centre, with the two edges peeling
+// away at different speeds. Keep the low voices centred on the impact.
+function split(K, weight, gain) {
+  const a = K.arc(0.18, 0.009, 0.005, 0.028 + weight * 0.014);
+  const b = K.arc(0.2, 0.016, 0.009, 0.042 + weight * 0.023);
+  K.layer(L => L.whoosh({ s: a, f: 4150, n: 3, q: 3, p: 2.2, pan: [0, -0.95], wide: 0.3 })
+    .whoosh({ s: b, f: 2740, n: 3, q: 4.5, p: 2.1, pan: [0, 0.95], wide: 0.3 })
+    .tone({ d: 0.055 + 0.046 * weight, f: 370, f1: 140 - 55 * weight, tf: 0.012, a: 0.001, g: 0.55 + 0.4 * weight }), gain, 1);
+}
+// The contact and the exit have different timing. The impact is centred,
+// then the edge skates past one ear. Keep a harmonic above phone bass cutoffs.
+function exitStroke(K, u, t, body, edge) {
+  const pitch = 1 + u * 0.047;
+  K.layer(L => L.tone({ t: .002, d: .11, f: 264 * pitch, f1: 65, tf: .012, a: .0009, k: 2.6 })
+    .tone({ t: .002, d: .08, f: 528 * pitch, f1: 130, tf: .012, a: .001, g: .38 }), body, 1);
+  K.layer(L => L.whoosh({ t, s: K.arc(.117, .012, .006, .034), f: 5390 * pitch, n: 3,
+    r0: .65, q: 5.4, p: 2, pan: [-.68, .94], wide: .32, wk: .23, wf: 6900 })
+    .tone({ t: t + .008, d: .07, f: 2300 * pitch, f1: 680, tf: .019, a: .003, g: .054 }), edge, 1);
+}
+
+// Point of contact, pressure, release. The core of each note is shared
+// by the two channels so that folding the stereo field to mono still
+// gives the impression of depth. Short, bright harmonics belong to the
+// attacker. Leave the sustained F# and its octave to a successful guard.
+function contact(K,u,v,weight) {
+  const heavy=weight===1, p=1+.027*u;
+  const base=(98-32*weight)*p;
+  const release=.032+weight*.028+(v%3)*.003;
+  const tint=(1150-300*weight)*p;
+  const length=.114+.053*weight;
+  // The downward pitch curve gives way to a second, lower compressed
+  // pulse. Parallel harmonics keep it audible on small speakers.
+  K.layer(L=>L.tone({t:.006,d:length,f:base*1.95,f1:base,tf:.019,a:.003,k:1.68})
+    .tone({t:.006,d:length*.85,f:base*3.9,f1:base*2,tf:.019,a:.002,g:.58})
+    .tone({t:.006,d:length*.67,f:base*5.85,f1:base*3,tf:.019,a:.001,g:.43})
+    .noise({t:.003,d:.053,f:550,f1:178,q:1.65,a:.0007,g:.74}), .31+.04*weight,1);
+  // A short rasp driven out to the sides. No delay between the channels
+  // on the low end. The second accent can breathe inside a fast double.
+  const side=v&1?1:-1;
+  K.layer(L=>L.whoosh({s:K.arc(.132,.009,.006,.035),f:2930*p,q:2.9,n:4,
+    r0:.47,p:2.5,wide:.32,pan:[-.41*side,.63*side]})
+    .noise({t:.0005,d:.016,f:3480,f1:1720,q:1.1,a:.0003,k:2.5,g:.55}), .31,1);
+  K.layer(L=>L.modes({t:release,d:.26+.16*weight,f:tint,tw:.0038,rp:1,sync:1,
+    list:[[1,1,.36+.11*weight],[1.52,.66,.25+.11*weight],[2.27,.66,.226],[3.17,.32,.161],[4.56,.27,.12]]})
+    .grains({t:release,d:.174,n:15,f:3210,f1:8610,len:.003,g:.35})
+    .noise({t:release,d:.064,f:4400,f1:1140,q:1.6,g:1.02,a:.001}),heavy?.28:.229,1);
+  K.layer(L=>L.tone({t:release+.004,d:length*.86,f:base*1.47,f1:base*.83,tf:.02,a:.004,k:1.52})
+    .tone({t:release+.004,d:length*.73,f:base*2.94,f1:base*1.66,tf:.02,a:.003,k:2,g:.61})
+    .noise({t:release,d:length*.7,f:605,f1:210,q:1.3,g:.56}), .18+.047*weight,1);
+}
+
+// Gain in time after the linked limiter. Leave room between the initial
+// hit and the release, and clear the following stroke even at twin speed.
+// Each point is [ms, linear gain]. Identical curves keep the stereo image intact.
+const ENVELOPES = {
+  hit: [[11, 1], [28, .71], [43, .94], [82, .84], [149, .58]],
+  hitShell: [[14, 1], [30, .71], [39, .93], [79, .82], [144, .51]],
+  hitBig: [[19, 1], [42, .48], [64, 1], [110, .83], [198, .58], [270, .42]],
+  parry: [[21, 1], [45, .78], [83, .98], [155, .63], [295, .37]],
+  riposte: [[20, 1], [49, .32], [68, .32], [93, 1], [154, .73], [245, .44]],
+  dodge: [[50, 1], [92, .78], [152, .45]],
+  perfect: [[69, 1], [142, .46], [300, .39], [420, .63], [730, .4]],
+  ultSlash: [[14, 1], [34, .64], [62, .25]],
+  ultEnd: [[30, 1], [69, .25], [87, .25], [124, 1], [244, .86], [500, .54]],
+  kill: [[25, 1], [102, .66], [200, .48]],
+  break: [[29, 1], [74, .74], [178, .51]],
+};
+function contour(channels, sr, points) {
+  for (const out of channels) {
+    let start = 0, g = 1;
+    for (const [ms, endGain] of points) {
+      const end = Math.round(ms * sr / 1000);
+      const slope = (endGain - g) / (end - start);
+      for (let i = start; i < Math.min(end, out.length); i++) out[i] *= g + slope * (i - start);
+      start = end;
+      g = endGain;
+    }
+    for (let i = start; i < out.length; i++) out[i] *= g;
+  }
+}
+const FAST = { st: 1, lim: 0.46, rel: 0.03 };
 const ST = { st: 1, lim: 0.6, rel: 0.03 }, MONO = { lim: 0.6, rel: 0.03 };
 
 // name: [seconds, variations, recipe, options (new-style: st stereo, lim linked peak control, sat)]
 const R = {
   // ---- her blade in the air: one sound per stroke of the combo, each crossing the field the way the blade does (seen from behind her; the game
   // plays them mirrored when she faces the camera). The stroke is fastest a moment before the frame the cut lands on.
-  cut1: [0.36, 2, (K, u) => { const o = { d: 0.36, tp: 0.056, up: 0.027, dn: 0.052, f: 2500 * (1 + 0.05 * u), wt: 0.1, pan: [0.5, -0.45], hum: 1.0 }; sing(K, stroke(K, o), o, -17); }, ST],     // rising diagonal, right to left
-  cut2: [0.34, 2, (K, u) => { const o = { d: 0.34, tp: 0.052, up: 0.024, dn: 0.048, f: 2850 * (1 + 0.05 * u), wt: 0.05, pan: [-0.5, 0.5], hum: 1.0 }; sing(K, stroke(K, o), o, -17); }, ST],    // backhand, left to right
-  cut3: [0.44, 2, (K, u) => { const o = { d: 0.44, tp: 0.062, up: 0.029, dn: 0.068, f: 2150 * (1 + 0.05 * u), wt: 0.6, pan: [0.4, -0.5], hum: 0.9 }; sing(K, stroke(K, o), o, -13); }, ST],        // two hands, down from the right
-  cut4: [0.36, 2, (K, u) => { const o = { d: 0.36, tp: 0.044, up: 0.021, dn: 0.055, f: 2400 * (1 + 0.06 * u), wt: 0.25, pan: [-0.15, 0.6], hum: 1.0 }; sing(K, stroke(K, o), o, -16); }, ST],      // one pass of the spin
+  cut1: [0.36, 2, (K, u) => sweep(K, { d: 0.36, tp: 0.046, up: 0.026, dn: 0.046, f: 2700 * (1 + 0.05 * u), wt: 0.1, pan: [0.74, -0.69], edge: 0.32, hum: 0.82 }, -13), FAST],
+  cut2: [0.34, 2, (K, u) => sweep(K, { d: 0.34, tp: 0.041, up: 0.023, dn: 0.041, f: 3100 * (1 + 0.05 * u), wt: 0.05, pan: [-0.76, 0.72], edge: 0.36, hum: 0.74 }, -12), FAST],
+  cut3: [0.44, 2, (K, u) => sweep(K, { d: 0.44, tp: 0.05, up: 0.029, dn: 0.06, f: 2060 * (1 + 0.05 * u), wt: 0.74, pan: [0.58, -0.64], edge: 0.3, hum: 0.89 }, -11), FAST],
+  cut4: [0.36, 2, (K, u) => sweep(K, { d: 0.36, tp: 0.035, up: 0.02, dn: 0.043, f: 2700 * (1 + 0.06 * u), wt: 0.25, pan: [-0.43, 0.86], edge: 0.36, hum: 0.71 }, -12), FAST],
   // the leap: she rises (air gathering under the blade), then all of her weight comes down
   cut5: [0.62, 2, (K, u) => {
-    const o = { d: 0.62, tp: 0.165, up: 0.044, dn: 0.088, f: 1900 * (1 + 0.04 * u), wt: 1, pan: [0.12, -0.1], hum: 0.8 }, r = K.arc(0.3, 0.1, 0.07, 0.05);
+    const o = { d: 0.62, tp: 0.142, up: 0.037, dn: 0.077, f: 1830 * (1 + 0.04 * u), wt: 1, pan: [0.32, -0.18], edge: 0.38, hum: 0.81 }, r = K.arc(0.3, 0.078, 0.065, 0.045);
     K.whoosh({ s: r, f: 900, n: 3, r0: 0.5, q: 2, p: 2, g: 0.35, wide: 0.5 }).whoosh({ s: r, n: 0, p: 2, wk: 0.05, wf: 5000, wide: 0.7 });
-    sing(K, stroke(K, o), o, -12);
-  }, ST],
+    sweep(K, o, -9);
+  }, FAST],
   // the charged cut: a wide flat sweep, left to right, with the blade's light dragged through the air behind it
   cutH: [0.68, 2, (K, u) => {
     const o = { d: 0.68, tp: 0.09, up: 0.038, dn: 0.095, f: 2050 * (1 + 0.05 * u), wt: 0.85, pan: [-0.55, 0.55], hum: 0.8 };
-    sing(K, stroke(K, o), o, -11);
+    sweep(K, o, -10);
     K.layer((L) => { for (const [m, a] of [[1, 1], [1.4983, 0.6], [2, 0.4]]) for (const dt of [1, 1.006]) L.tone({ t: 0.07, d: 0.55, f: 760 * m * dt, f1: 690 * m * dt, a: 0.03, k: 2, g: a, am: 14, ad: 0.3 }); }, 0.2, 1);
   }, ST],
+  // A pursuit is audible even if she misses. The quick slipstream folds
+  // inwards, then snaps across the stereo field ahead of the next swing.
+  pursuit: [0.23, 3, (K, u) => {
+    const rise = K.arc(.14, .033, .025, .014);
+    const fall = K.arc(.19, .053, .009, .041);
+    const f = 1 + .068 * u;
+    K.noise({ d: .021, f: 1800, f1: 485, q: 1.6, g: .54, a: .0006 })
+      .tone({ d: .063, f: 224, f1: 89, tf: .012, a: .001, g: .34 })
+      .whoosh({ s: rise, f: 2950 * f, q: 4, p: 1.9, n: 3, wide: .53, pan: [.85, -.4] })
+      .whoosh({ s: fall, f: 1320 * f, q: 2, n: 4, p: 1.8, wk: .18, wf: 5000, wide: .47, pan: [-.9, .88] });
+    K.layer(L => L.hum({ s: fall, f0: 91, f1: 216 * f, n: 7, fm: 840, p: 1.4 })
+      .noise({ t: .044, d: .126, f: 3200, f1: 490, a: .011, k: 2 }), .42, 1);
+  }, FAST],
   // the dash: a breath in, then the whole street goes past, and the blade is heard only when she has already arrived
   dashCut: [0.7, 2, (K, u) => {
-    const o = { d: 0.7, tp: 0.135, up: 0.016, dn: 0.085, f: 3000 * (1 + 0.05 * u), wt: 0.7, pan: [-0.6, 0.6], hum: 0.7 }, r = K.arc(0.16, 0.12, 0.06, 0.012);
+    const launch = .10;
+    const o = { d: 0.7, tp: launch, up: 0.016, dn: 0.068, f: 3250 * (1 + 0.05 * u), wt: 0.7, pan: [-0.84, 0.8], edge: 0.38, hum: 0.65 }, r = K.arc(0.16, launch - .027, 0.065, 0.013);
     K.whoosh({ s: r, f: 1500, n: 3, r0: 0.5, q: 2.4, p: 1.6, g: 0.3, wide: 0.6 }).whoosh({ s: r, n: 0, p: 1.6, wk: 0.07, wf: 7000, wide: 0.8 });
     sing(K, stroke(K, o), o, -6);
-    K.tone({ t: 0.128, d: 0.14, f: 120, f1: 50, tf: 0.035, g: 0.2, a: 0.004 });
+    K.tone({ t: launch - .003, d: 0.14, f: 165, f1: 50, tf: 0.029, g: 0.28, a: 0.002 });
+    // Pitch rises as she gathers speed. A second, lower hiss follows
+    // the first across the listener and drops out before the three hits.
+    K.layer(L => L.hum({ s: K.arc(launch + .08, launch - .026, .055, .012), f0: 83, f1: 257 + 11 * u,
+      fm: 1260, n: 6, p: 2, pan: [.44, -.36] }), .21, 1);
+    // Passing air follows the body for the 100 ms between departure and arrival.
+    K.layer(L => L.whoosh({ t: launch, s: K.arc(0.2, 0.046, 0.023, 0.048), f: 1090, q: 2.1, n: 3, pan: [-0.86, 0.9], wide: 0.42 })
+      .noise({ t: launch, d: 0.116, f: 5700, f1: 720, q: 3, a: 0.009, g: 0.42 }), 0.35, 1);
     K.layer((L) => L.noise({ d: 0.045, ty: 'bp', f: 1300, q: 0.9, k: 2, a: 0.001 }).tone({ d: 0.05, f: 210, f1: 110, tf: 0.02, g: 0.8, a: 0.001 }), 0.22, 1);      // the foot that throws her: the button is answered at once
-  }, ST],
-  // the ultimate's flurry: nothing but edge
-  ultSlash: [0.26, 3, (K, u, v) => { const o = { d: 0.26, tp: 0.026, up: 0.012, dn: 0.034, f: 3400 * (1 + 0.07 * u), wt: 0, pan: v & 1 ? [0.6, -0.6] : [-0.6, 0.6], edge: 0.4, hum: 0.7 }; sing(K, stroke(K, o), o, -7); }, ST],
+  }, FAST],
+  // The four quickest cuts can be only 37 ms apart.
+  ultSlash: [0.26, 3, (K, u, v) => {
+    const o = { d: 0.26, tp: 0.012, up: 0.008, dn: 0.029, f: 3400 * (1 + 0.09 * u), wt: 0, pan: v & 1 ? [0.8, -0.8] : [-0.8, 0.8], edge: 0.42, hum: 0.62 };
+    sing(K, stroke(K, o), o, -7);
+    K.layer(L => L.noise({ d: 0.026, f: 4800, f1: 1300, q: 1.7, a: 0.0006 })
+      .tone({ d: 0.038, f: 450 + 50 * u, f1: 160, tf: 0.008, g: 0.35, a: 0.001 }), 0.34, 1);
+  }, FAST],
+  // A light machine's shell flexes in two places. Drive the second contact
+  // with a separate, slightly late excitation, then let chips scatter.
+  hitShell: [.265, 4, (K, u, v) => {
+    const d = .009 + v * .002, f = 1 + .066 * u;
+    const x = K.ex(.028, E => E.click({ w: .00011 }).click({ t: .002, w: .00012, g: .45 })
+      .noise({ d: .027, f: 3910, f1: 1170, q: 1.3, a: .0004, g: .36 }), .84);
+    const y = K.ex(.033, E => E.click({ w: .00018 })
+      .noise({ d: .031, f: 2020, f1: 690, q: 1.6, g: .24 }), .65);
+    K.reson({ d: .167, list: plate(K, { f: 680 * f, f1: 7400, t6: .132, n: 15, pan: .45 }), ex: x })
+      .layer(L => L.reson({ t: d, d: .16, list: plate(L, { f: 318 * f, f1: 3420, t6: .15, n: 9, pan: .5 }), ex: y }), .68, 1)
+      .layer(L => L.click({ w: .00016 }).noise({ d: .012, ty: 'hp', f: 2200, a: .0004, g: .63 }), .81, 1)
+      .layer(L => L.grains({ t: .013, d: .179, n: 23, f: 3770, f1: 9400, k: 2.5, len: .0025 })
+        .modes({ t: .029, d: .183, f: 1710 * f, list: [[1, .6, .166], [1.84, .36, .101], [3.37, .27, .078]] }), .18, 1);
+    exitStroke(K, u, .025, .45, .36);
+    contact(K,u,v,.13);
+  }, { st: 1, lim: .263, rel: .055, sat: 1.18, pk:.86 }],
   // ---- her blade biting into a machine. The cut is not one knock: the edge goes THROUGH the plate, so the plate is torn at for a few hundredths of
   // a second (dense, dead modes driven by a burst — a clank that is also a rip), over the hiss of the cut itself, her blade answering, a short
   // weight underneath, and what flies off. Four of them, so a combo never says the same thing twice.
@@ -95,7 +236,9 @@ const R = {
       .layer((L) => L.tone({ d: 0.075, f: 190 * (1 + 0.05 * u), f1: 70, tf: 0.02, a: 0.001 }).noise({ d: 0.04, ty: 'lp', f: 420, f1: 160, g: 0.7, a: 0.001 }), 0.5, 2)    // weight
       .layer((L) => L.click({ w: 0.00016 }).noise({ d: 0.005, ty: 'bp', f: 4200, q: 0.7, k: 2, g: 0.5, a: 0.0003 }), 1.1, 1)                                  // the contact
       .layer((L) => L.grains({ t: 0.004, d: 0.24, n: 40, f: 3800, f1: 9500, k: 2.6, len: 0.0025 }), 0.11, 1);                                               // sparks
-  }, { lim: 0.25, rel: 0.05, sat: 1.5 }],
+    exitStroke(K, u, .013, .18, .23);
+    contact(K,u,v,.31);
+  }, { st:1, lim:.295, rel:.063, sat:1.16, pk:.86 }],
   // the same with her whole weight in it: the plate gives way — lower, longer, a groan in it — the sub lands, more comes off
   hitBig: [0.7, 3, (K, u, v) => {
     const x = K.ex(0.16, (E) => E.click({ w: 0.00013 }).click({ t: 0.0022 + 0.0006 * v, w: 0.0002, g: 0.5 }).click({ t: 0.0061, w: 0.00026, g: 0.3 })
@@ -107,7 +250,9 @@ const R = {
       .layer((L) => L.tone({ d: 0.3, f: 128 * (1 + 0.05 * u), f1: 40, tf: 0.045, a: 0.001 }).tone({ d: 0.08, f: 240, f1: 90, tf: 0.02, g: 0.5, a: 0.001 }).noise({ d: 0.16, ty: 'lp', f: 1600, f1: 220, g: 0.6, a: 0.001 }), 0.55, 2)
       .layer((L) => L.click({ w: 0.00018 }).noise({ d: 0.008, ty: 'bp', f: 3400, q: 0.7, k: 2, g: 0.6, a: 0.0003 }), 1.1, 1)
       .layer((L) => L.grains({ t: 0.004, d: 0.4, n: 60, f: 3600, f1: 10000, k: 2.4, len: 0.0025 }).grains({ t: 0.03, d: 0.36, n: 9, f: 1400, f1: 3600, k: 1.5, len: 0.005, g: 0.7 }), 0.14, 1);
-  }, { lim: 0.25, rel: 0.07, sat: 1.5 }],
+    exitStroke(K, u, .044, .25, .36);
+    contact(K,u,v,1);
+  }, { st:1, lim:.28, rel:.092, sat:1.17, pk:.86 }],
   // ---- steel on steel. parry is the heart of the game: the contact and its chatter, both blades ringing the way bars ring, the note she is
   // rewarded with (F#6 and its bell partials — the identity of the sound), the edges sliding off each other, sparks, and the weight under it
   parry: [1.1, 3, (K, u, v) => {
@@ -117,9 +262,14 @@ const R = {
       .tone({ d: 0.13, f: 170, f1: 56, tf: 0.03, g: 0.25, a: 0.001 }).noise({ d: 0.05, ty: 'lp', f: 900, f1: 200, g: 0.3 });
     K.layer((L) => L.reson({ d: 1.1, list: blade(L, { f: 97 * (1 + 0.03 * u), n: 15, t6: 0.62, lo: 1100, br: 0.35, pos: 0.27, pan: -0.3 }), ex: x, tw: 0.003 })
       .reson({ d: 0.9, list: blade(L, { f: 131 * (1 - 0.03 * u), n: 13, t6: 0.4, lo: 1300, br: 0.45, pos: 0.36, pan: 0.3 }), ex: x, g: 0.8, tw: 0.004 }), 0.8, 1)
-      .layer((L) => L.modes({ d: 1.1, f, tw: 0.004, rp: 1, sync: 1, list: [[1, 1, 1.0], [1.503, 0.6, 0.8], [2.76, 0.8, 0.66], [3.41, 0.4, 0.5], [5.4, 0.45, 0.36], [6.8, 0.25, 0.27]] }), 0.85, 1)
-      .noise({ t: 0.004, d: 0.26, ty: 'bp', f: 6200, f1: 9800, q: 3, a: 0.004, k: 3, g: 0.3 })
+      .layer((L) => L.modes({ d: 1.1, f, tw: 0.004, rp: 1, sync: 1, list: [[1, 1, 0.79], [1.503, 0.6, 0.67], [2.76, 0.68, 0.56], [3.41, 0.38, 0.45], [5.4, 0.4, 0.32], [6.8, 0.22, 0.25]] }), 0.85, 1)
+      .noise({ t: 0.004, d: 0.19, ty: 'bp', f: 6200, f1: 9800, q: 3, a: 0.004, k: 3, g: 0.3 })
       .grains({ t: 0.003, d: 0.4, n: 70, f: 5000, f1: 12500, k: 2.4, len: 0.002, g: 0.2 });
+    split(K, 0.35, 0.41);
+    // The fifth flicks upwards when the blades separate. The answer below
+    // lands an octave lower, leaving the next enemy wind-up audible.
+    K.layer(L => bell(L, 0.039, f * 1.498, 0.19), 0.19, 1);
+    exitStroke(K, u, .061, .36, .23);
   }, { st: 1, lim: 0.22, rel: 0.16, sat: 1.2 }],
   // a blow caught on the guard: the same steel struck dull and flat — shorter than a parry, no note in it, hardly a spark
   clash: [0.55, 3, (K, u, v) => {
@@ -255,19 +405,24 @@ const R = {
   }],
   // the dodge: she is simply gone from where she stood — a body through the air (low, wide), its cloth, and the foot that threw her
   dodge: [0.3, 3, (K, u, v) => {
-    const s = K.arc(0.28, 0.06, 0.035, 0.085), s2 = K.arc(0.28, 0.055, 0.045, 0.11);
-    K.whoosh({ s, f: 1500 * (1 + 0.07 * u), n: 4, r0: 0.4, q: 2.2, p: 2.2, g: 1, pan: v & 1 ? [-0.4, 0.4] : [0.4, -0.4], wide: 0.6 })
-      .whoosh({ s, n: 0, p: 2.4, wk: 0.1, wf: 5200, wide: 0.8 })
+    const s = K.arc(0.28, 0.039, 0.025, 0.071), s2 = K.arc(0.28, 0.037, 0.031, 0.094);
+    const pan = v & 1 ? [-0.68, 0.72] : [0.68, -0.72];
+    K.whoosh({ s, f: 1820 * (1 + 0.07 * u), n: 4, r0: 0.4, q: 2.4, p: 2.2, g: 1, pan, wide: 0.49 })
+      .whoosh({ s, n: 0, p: 2.4, wk: 0.16, wf: 5400, pan, wide: 0.8 })
       .whoosh({ s: s2, f: 380, n: 2, r0: 0.6, q: 1.1, p: 1.8, g: 1.1, wide: 0.5 }).whoosh({ s: s2, f: 130, n: 1, r0: 1, q: 0.9, p: 1.8, g: 0.8, wide: 0 })
       .tone({ d: 0.06, f: 140, f1: 70, tf: 0.02, g: 0.35, a: 0.001 }).noise({ d: 0.02, ty: 'lp', f: 700, g: 0.3, a: 0.001 });
+    K.layer(L => L.noise({ d: 0.025, f: 2900, f1: 1000, a: 0.001 })
+      .whoosh({ t: 0.041, s: K.arc(0.19, 0.046, 0.022, 0.055), n: 2, f: 1150, pan, q: 2.3, wide: 0.82 }), 0.29, 1);
   }, ST],
   // perfect dodge: a bright mark at once, then the world winding down
   perfect: [1.3, 1, (K) => {
     K.modes({ d: 1.3, f: 2093, g: 0.2, tw: 0.003, list: [[1, 1, 1.2], [1.498, 0.8, 1.0], [2, 0.4, 0.7], [3, 0.2, 0.4]] })
       .noise({ d: 0.012, ty: 'hp', f: 5000, g: 0.4, a: 0.0004 })
-      .tone({ d: 1.1, f: 150, f1: 40, tf: 0.3, g: 1.0, a: 0.006 }).tone({ d: 1.2, f: 1250, f1: 300, g: 0.2, a: 0.02, am: 9, am1: 3, ad: 0.5 })
-      .noise({ d: 1.0, ty: 'bp', f: 5200, f1: 400, q: 1.6, a: 0.02, g: 0.4 });
-  }],
+      .tone({ d: 0.88, f: 180, f1: 44, tf: 0.19, g: 0.79, a: 0.004 }).tone({ d: 1.1, f: 1250, f1: 300, g: 0.19, a: 0.02, am: 9, am1: 3, ad: 0.5 })
+      .noise({ d: 0.86, ty: 'bp', f: 5200, f1: 400, q: 1.6, a: 0.02, g: 0.4 });
+    K.layer(L => L.whoosh({ s: K.arc(0.51, 0.071, 0.039, 0.126), f: 2500, n: 3, q: 5, pan: [-0.85, 0.83], wide: 0.52 })
+      .grains({ t: 0.016, d: 0.46, f: 3200, f1: 9200, len: 0.004, n: 24, g: 0.35 }), 0.42, 1);
+  }, { st: 1, lim: 0.62, rel: 0.06, sat: 1.15 }],
   skill: [0.48, 2, (K, u) => {
     K.noise({ d: 0.3, ty: 'hp', f: 1400, f1: 7500, a: 0.05, g: 0.7 }).tone({ d: 0.26, f: 300 * (1 + 0.06 * u), f1: 2400, w: 2, a: 0.04, g: 0.3 })
       .tone({ d: 0.14, f: 140, f1: 60, tf: 0.03, g: 0.6 });
@@ -285,12 +440,22 @@ const R = {
     for (const [f, g] of [[587.3, 1], [880, 0.8], [1174.7, 0.7], [1760, 0.4]]) K.tone({ d: 1.36, f, a: 0.95, ak: 2, g: 0.13 * g, am: 6.5, ad: 0.25 }).tone({ d: 1.36, f: f * 1.004, a: 0.95, ak: 2, g: 0.09 * g });
   }],
   ultEnd: [2.0, 1, (K) => {
-    K.tone({ d: 1.7, f: 105, f1: 26, tf: 0.16, g: 1.4, a: 0.001 }).noise({ d: 1.3, ty: 'lp', f: 3400, f1: 55, g: 1.3 })
-      .noise({ d: 0.05, ty: 'hp', f: 1600, g: 1.2, a: 0.0004 }).noise({ t: 0.05, d: 1.4, ty: 'bp', f: 800, f1: 200, q: 0.8, g: 0.5, am: 17, ad: 0.8 });
-    K.drive(2.2);
-    K.modes({ d: 2.0, f: 1174.7, g: 0.07, tw: 0.003, list: [[1, 1, 1.9], [1.498, 0.9, 1.7], [2, 0.8, 1.5], [3, 0.5, 1.1], [4, 0.3, 0.9]] })
-      .noise({ t: 0.02, d: 0.7, ty: 'hp', f: 5000, k: 3, g: 0.14, am: 60, ad: 0.9 });
-  }],
+    // The detonation is already on screen when this starts. Break the metal
+    // immediately, then let the air and lower octave spread behind the cut.
+    K.tone({ d: 0.104, f: 414, f1: 142, tf: 0.018, g: 1.05, a: 0.001 })
+      .tone({ d: 0.6, f: 226, f1: 55, tf: 0.033, g: 1.96, a: 0.001 })
+      .tone({ t: 0.086, d: 1.23, f: 112, f1: 37, tf: 0.13, g: 0.66, a: 0.045 })
+      .noise({ d: 0.98, ty: 'lp', f: 3200, f1: 90, g: 1.16 })
+      .noise({ d: 0.034, ty: 'hp', f: 1600, g: 1.1, a: 0.0004 })
+      .noise({ t: 0.05, d: 1.22, f: 840, f1: 190, q: 0.8, g: 0.68, am: 17, ad: 0.8 });
+    split(K, 1, 0.65);
+    exitStroke(K, 0, .11, .38, .41);
+    const x = K.ex(0.064, E => E.click({ w: 0.00015 }).noise({ d: 0.062, f: 4200, f1: 650, a: 0.001, g: 0.48 }));
+    K.layer(L => L.reson({ d: 0.48, list: plate(L, { f: 330, f1: 6600, n: 18, t6: 0.34, pan: 0.76 }), ex: x }), 0.60, 1);
+    K.modes({ t: 0.038, d: 1.94, f: 1174.7, g: 0.16, tw: 0.003, list: [[1, 1, 1.9], [1.498, 0.9, 1.7], [2, 0.8, 1.5], [3, 0.5, 1.1], [4, 0.3, 0.9]] })
+      .grains({ t: 0.042, d: 0.85, n: 86, f: 2700, f1: 8300, len: 0.004, g: 0.37 })
+      .noise({ t: 0.02, d: 0.64, ty: 'hp', f: 5000, k: 3, g: 0.16, am: 60, ad: 0.9 });
+  }, { st: 1, lim: 0.54, rel: 0.19, sat: 2.12 }],
   // ---- machines
   laserCharge: [1.02, 1, (K) => {
     K.tone({ d: 1.0, f: 120, f1: 1400, w: 2, a: 0.8, ak: 2, g: 0.3, am: 9, am1: 46, ad: 0.7 }).tone({ d: 1.0, f: 240, f1: 2800, a: 0.8, ak: 2, g: 0.3, am: 9, am1: 46, ad: 0.7 })
@@ -470,6 +635,10 @@ const R = {
     K.layer((L) => L.reson({ d: 0.7, list: blade(L, { f: 110 * (1 + 0.03 * u), n: 15, t6: 0.5, lo: 1300, br: 0.35, pos: 0.25 }), ex: x, tw: 0.004 }), 0.7, 1)
       .layer((L) => L.modes({ d: 0.7, f: 1480 * (1 + 0.02 * u), tw: 0.004, sync: 1, list: [[1, 1, 0.6], [1.503, 0.6, 0.5], [2.76, 0.6, 0.4], [3.41, 0.3, 0.3]] }), 0.6, 1)
       .grains({ t: 0.004, d: 0.4, n: 50, f: 4500, f1: 12000, k: 2.2, len: 0.002, g: 0.16 });
+    split(K, 0.85, 0.56);
+    exitStroke(K, u, .076, .38, .45);
+    K.layer(L => bell(L, .085, 1109 * (1 + .015 * u), .29)
+      .tone({ t: .082, d: .158, f: 264, f1: 64, tf: .014, g: 1.27, a: .001 }), .41, 1);
   }, { st: 1, lim: 0.25, rel: 0.1, sat: 1.3 }],
   // the glaive's full turn: the whole blade round her once — the air all the way round, the hum bent twice
   ringCut: [0.8, 2, (K, u) => {
@@ -483,23 +652,56 @@ const R = {
     K.tone({ d: 0.16, f: 62, f1: 40, g: 1, a: 0.008 }).tone({ d: 0.12, f: 124, f1: 80, g: 0.4, a: 0.008 }).noise({ d: 0.05, ty: 'lp', f: 260, g: 0.6, a: 0.004 })
       .tone({ t: 0.24, d: 0.2, f: 54, f1: 36, g: 0.75, a: 0.008 }).tone({ t: 0.24, d: 0.14, f: 108, f1: 72, g: 0.3, a: 0.008 }).noise({ t: 0.24, d: 0.05, ty: 'lp', f: 220, g: 0.4, a: 0.004 });
   }],
+  // Mikage's mask breaks once in the held close-up. The seam snaps at
+  // centre. Fragments fan out, then fall in pitch as the camera pulls back.
+  maskSplit: [1.17, 1, (K) => {
+    const split = K.ex(.045, E => E.click({ w:.00014 })
+      .click({ t:.0057, w:.00021, g:.56 }).click({ t:.0169, w:.00012, g:.42 })
+      .noise({ t:.002, d:.029, f:4350, f1:1920, q:1.7, a:.0003, g:.095 }), .91);
+    K.reson({ d:.45, ex:split, tw:.0038, list:[
+      [446, .38, .106], [788, .61, .172], [1195, .56, .219],
+      [2040, .56, .134, -.13], [3280, .48, .093, .12], [4870, .29, .088],
+    ] });
+    K.layer(L => L.noise({ d:.018, f:4170, f1:1260, q:1.18, a:.0002 })
+      .noise({ t:.011, d:.042, ty:'hp', f:4230, a:.0008, g:.36 })
+      .grains({ t:.003, d:.228, n:43, f:3840, f1:9130, len:.0034, k:2.36, g:.41 }), .58, 1);
+    // A muted ceramic body, lower than the steel clash that overlaps it.
+    K.layer(L => L.tone({ t:.003, d:.115, f:380, f1:140, tf:.018, a:.001 })
+      .modes({ t:.018, d:.44, f:590, tw:.004, list:[[1,.52,.404],[1.49,.27,.3],[2.76,.14,.22]] }), .34, 1);
+    const tick = K.ex(.006, E => E.click({ w:.000116 }).click({ t:.0029, w:.00009, g:.22 }), 1);
+    K.layer(L => {
+      // Time, pitch, strength, stereo position, decay. Shorter, quieter
+      // bounces on each side keep the trail irregular and translucent.
+      for (const [t,f,g,p,d] of [
+        [.033,3540,.61,-.34,.113], [.058,2870,.52,.32,.164],
+        [.098,2342,.85,-.21,.282], [.159,1751,.76,.49,.296],
+        [.186,3167,.27,.57,.096], [.232,1471,.66,-.46,.333],
+        [.303,1192,.6,.3,.421], [.361,2273,.25,-.65,.122],
+        [.456,886,.47,-.28,.488], [.532,1850,.19,.73,.161],
+        [.653,1161,.17,.22,.317], [.742,1733,.067,-.41,.145],
+      ]) L.reson({ t, d, g, ex:tick, tw:.0027, list:[
+        [f,1,d,p], [f*1.522,.47,d*.67,p], [f*2.33,.32,d*.46,p], [f*3.73,.14,d*.24,p],
+      ] });
+    }, .27, 1);
+  }, { st:1, lim:.26, rel:.118, sat:1.07, pk:.84, fo:.032 }],
 };
 
 // Mix table. name: [gain, reverb send (>0 plate, <0 hall), max voices, min gap (s), music dip, flags]
 // flags: 1 = keeps its pitch in slow motion, 2 = random pan, 4 = centre-heavy low end (no pan)
 export const MIX = {
+  hitShell: [1.39, .092, 3, .022, 0, 0], pursuit: [1.13, .055, 2, .085, 0, 0],
   // her blade (stereo ones carry their own movement: no random pan)
   cut1: [1.04, 0.1, 2, 0.03, 0, 0], cut2: [1.11, 0.1, 2, 0.03, 0, 0], cut3: [1.16, 0.12, 2, 0.03, 0, 0], cut4: [1.14, 0.1, 3, 0.03, 0, 0], cut5: [1.35, 0.16, 2, 0.05, 0, 0],
-  cutH: [1.35, 0.16, 2, 0.05, 0, 0], dashCut: [1.58, 0.2, 2, 0.08, 0, 0], hitBig: [1.54, 0.16, 3, 0.03, 0.25, 0], gather: [0.84, 0.1, 2, 0.08, 0, 0],
+  cutH: [1.35, 0.16, 2, 0.05, 0, 0], dashCut: [1.58, 0.2, 2, 0.08, 0, 0], hitBig: [1.47, 0.16, 3, 0.03, 0.25, 0], gather: [0.84, 0.1, 2, 0.08, 0, 0],
   charged: [1.54, 0.2, 1, 0.1, 0, 1], guardUp: [0.96, 0.06, 2, 0.06, 0, 0],
-  parry: [1.45, 0.3, 3, 0.03, 0.5, 1], glint: [0.81, 0.12, 3, 0.04, 0, 1], warn: [1.00, 0.05, 2, 0.05, 0, 1],
+  parry: [1.45, 0.21, 3, 0.03, 0.5, 1], glint: [0.81, 0.12, 3, 0.04, 0, 1], warn: [1.00, 0.05, 2, 0.05, 0, 1],
   swing: [0.65, 0.08, 3, 0.03, 0, 2], swingHeavy: [0.97, 0.1, 3, 0.04, 0, 2], eSwing: [0.67, 0.06, 3, 0.04, 0, 2],
-  hit: [1.51, 0.12, 4, 0.02, 0, 2], hitHeavy: [1.22, 0.14, 3, 0.03, 0.2, 0], kill: [1.28, 0.18, 3, 0.04, 0.3, 0],
+  hit: [1.39, 0.11, 4, 0.02, 0, 0], hitHeavy: [1.22, 0.14, 3, 0.03, 0.2, 0], kill: [1.28, 0.18, 3, 0.04, 0.3, 0],
   explode: [1.03, 0.2, 3, 0.05, 0.2, 2], bigExplode: [1.26, -0.3, 2, 0.1, 0.5, 0], stomp: [0.95, 0.12, 3, 0.05, 0.15, 0],
   shot: [0.87, 0.05, 4, 0.03, 0, 2], deflect: [1.64, 0.15, 3, 0.03, 0, 2], clash: [1.3, 0.16, 3, 0.03, 0.15, 0],
   dodge: [1.69, 0.05, 2, 0.05, 0, 0], perfect: [1.15, -0.4, 1, 0.2, 0.6, 1], skill: [0.94, 0.12, 3, 0.04, 0, 0],
   charge: [0.77, 0.08, 2, 0.08, 0, 0], crescent: [1.8, 0.2, 2, 0.05, 0, 0], ultStart: [1.02, -0.3, 2, 0.1, 0, 0],
-  ultSlash: [1.60, 0.14, 4, 0.02, 0, 0], ultEnd: [1.4, -0.45, 1, 0.2, 0.6, 1], laserCharge: [0.77, 0.08, 2, 0.08, 0, 0],
+  ultSlash: [1.60, 0.085, 3, 0.02, 0, 0], ultEnd: [1.4, -0.4, 1, 0.2, 0.6, 1], laserCharge: [0.77, 0.08, 2, 0.08, 0, 0],
   laser: [0.66, 0.1, 2, 0.1, 0, 0], alarm: [0.85, -0.2, 1, 0.3, 0, 1], teleport: [0.77, 0.15, 3, 0.04, 0, 2],
   spawn: [0.67, 0.14, 3, 0.05, 0, 2], break: [1.52, -0.3, 2, 0.08, 0.5, 0], hurt: [1.64, 0.1, 2, 0.05, 0.3, 0],
   ignite: [1.24, 0.2, 1, 0.1, 0, 0], ui: [1.01, 0.05, 2, 0.03, 0, 1], uiOk: [0.62, 0.1, 2, 0.05, 0, 1],
@@ -511,10 +713,11 @@ export const MIX = {
   reroll: [1.51, 0.05, 1, 0.1, 0, 1], waveClear: [0.88, -0.25, 1, 0.3, 0, 1], waveBoss: [1.24, -0.4, 1, 0.5, 0.4, 1], clean: [0.67, -0.25, 1, 0.2, 0, 1],
   feat: [0.94, -0.3, 1, 0.3, 0, 1], zap: [1.62, 0.12, 3, 0.04, 0, 0], star: [1.08, 0.12, 3, 0.05, 0, 0], shield: [1.62, -0.25, 1, 0.15, 0.3, 1],
   revive: [1.44, -0.45, 1, 0.5, 0.6, 1], riposte: [1.73, 0.25, 2, 0.05, 0.3, 0], ringCut: [1.04, 0.16, 2, 0.1, 0, 0],
+  maskSplit: [1.24, -.23, 1, .5, .29, 1],
 };
 // soft saturation baked into the buffer (0 = clean): lowers the crest factor of percussive sounds
 const SAT = { parry: 3.2, clash: 2.6, hit: 2.8, hitHeavy: 2, deflect: 2, koto: 2, break: 2, kill: 1.6, step: 1.5, swing: 1.6, swingHeavy: 1.6, eSwing: 1.6, dodge: 1.6, shot: 2, ultSlash: 2,
-  teleport: 2, skill: 2, crescent: 2, charge: 1.5, spawn: 1.5, laserCharge: 1.5, alarm: 1.4, perfect: 1.8, ignite: 1.6, hurt: 1.2 };
+  teleport: 2, skill: 2, crescent: 2, charge: 1.5, spawn: 1.5, laserCharge: 1.5, alarm: 1.4, ignite: 1.6, hurt: 1.2 };
 // effects with nothing above ~8 kHz are rendered at half the sample rate (half the memory, no audible loss)
 const HALF = { explode: 1, bigExplode: 1, stomp: 1, ultStart: 1, ultEnd: 1, heart: 1, laser: 1, laserCharge: 1, alarm: 1, eSwing: 1, ignite: 1, warn: 1, kill: 1 };
 export const sfxRate = (name, sr) => (HALF[name] && sr >= 44100 ? sr / 2 : sr);
@@ -526,10 +729,13 @@ const hash = (s) => { let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 
 export const sfxCount = (name) => (R[name] ? R[name][1] : 0);
 // one variation of an effect -> Float32Array, or [left, right] for a stereo one
 function renderOne(name, sr, v) {
-  const r = R[name], o = r[3];
-  if (!o) { const K = new Kit(sr, r[0], name.length * 131 + name.charCodeAt(0) * 17 + v * 7); r[2](K, [0, 1, -0.8][v]); return K.fin(0.9, 0.008, SAT[name] || 0); }
-  const K = o.st ? new Duo(sr, r[0], hash(name) + v * 613) : new Kit(sr, r[0], hash(name) + v * 613); r[2](K, UV[v % UV.length], v);
-  return o.st ? finish([K.L, K.R], o) : finish([K], o)[0];
+  const r = R[name], o = r[3], stereo = o && o.st;
+  const seed = o ? hash(name) + v * 613 : name.length * 131 + name.charCodeAt(0) * 17 + v * 7;
+  const K = stereo ? new Duo(sr, r[0], seed) : new Kit(sr, r[0], seed);
+  r[2](K, UV[v % UV.length], v);
+  const channels = o ? finish(stereo ? [K.L, K.R] : [K], o) : [K.fin(.9, .008, SAT[name] || 0)];
+  if (ENVELOPES[name]) contour(channels, sr, ENVELOPES[name]);
+  return stereo ? channels : channels[0];
 }
 // every variation of one effect -> [variation, ...]; with `only`, just that variation
 export function renderSfx(name, sr, only) {

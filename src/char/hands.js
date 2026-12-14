@@ -15,7 +15,7 @@ const FINGERS = [
   { z: -0.0245, x: 0.081, len: 0.055, r0: 0.0070, r1: 0.0055, open: [27, 57, 80], splay: -0.1 },  // little
 ];
 
-function digitsFor(pose) {
+export function digitsFor(pose) {
   const out = [];
   FINGERS.forEach((f) => {
     const pts = [], rad = [];

@@ -10,6 +10,19 @@ const RULE_COL = { en: 1, 'zh-Hans': 2, 'zh-Hant': 3, ko: 4 };
 const JP = /[々-〇぀-ヿ㐀-鿿ｦ-ﾟ]/;       // kana and kanji: "this is Japanese wording"
 const WORD = /[A-Za-z0-9À-ɏ가-힣]/;                     // a letter that wants a space beside another
 const norm = (s) => s.replace(/\s+/g, ' ').trim();
+// These counters are authored in English even in the Japanese source. Match
+// a whole label, with digit-only slots, so key bindings and names survive.
+const LABEL_HEADS = new Set(Object.keys(I18N.labels).map(key => key[0]));
+const COUNTER_PREFIX = /^(ACT \d+(?= \/ )|WAVE \d+ ?\/ ?\d+(?=\s))/;
+function label(s) {
+  const key = s.trim();
+  if (!LABEL_HEADS.has(key[0])) return s;
+  const row = I18N.labels[key] || I18N.labels[key.replace(/\d+/g, '{n}')];
+  if (!Array.isArray(row)) return s;
+  const numbers = key.match(/\d+/g) || [];
+  let i = 0;
+  return s.replace(key, () => row[RULE_COL[lang] || 0].replace(/\{n\}/g, () => numbers[i++] ?? '{n}'));
+}
 const ATTRS = ['title', 'aria-label', 'placeholder'];
 const INLINE = new Set(['B', 'I', 'EM', 'STRONG', 'SPAN', 'SMALL', 'KBD', 'A', 'U', 'S', 'MARK', 'CODE', 'LABEL']);
 // full-width punctuation that the Japanese sets without spaces, for the languages that space their words
@@ -65,7 +78,7 @@ function compose(s) {
   return tidy(r);
 }
 function word(s, ctx) {                              // s: one text, already trimmed; ctx: where it stands (data-i18n), for a wording of its own there
-  if (!JP.test(s)) return s;
+  if (!JP.test(s)) return label(s);
   const key = norm(s);
   let o = ctx ? map.get(ctx + ':' + key) : undefined; if (o !== undefined) return o;
   o = map.get(key); if (o !== undefined) return o;
@@ -78,7 +91,9 @@ function word(s, ctx) {                              // s: one text, already tri
 }
 /** The chosen language's wording of a Japanese text of the game (the text itself when there is none). */
 export function t(text, ctx) {
-  if (lang === 'ja' || !text || typeof text !== 'string' || !JP.test(text)) return text;
+  if (!text || typeof text !== 'string') return text;
+  if (!JP.test(text)) return label(text);
+  if (lang === 'ja') return text.replace(COUNTER_PREFIX, label);
   const m = /^(\s*)([\s\S]*?)(\s*)$/.exec(text);
   return m[1] + word(m[2], ctx) + m[3];
 }
@@ -87,7 +102,7 @@ export function t(text, ctx) {
 const SRC = new WeakMap(), OUT = new WeakMap(), ASRC = new WeakMap();
 const skipped = (el) => !el || !!el.closest('[data-noi18n],script,style,textarea');
 function needsLead(n, o) {                           // a sentence cut by tags: its pieces need a space between them
-  if (!spaced() || !o || !WORD.test(o[0])) return false;
+  if (!spaced() || !o || !WORD.test(o[0]) || n.parentElement?.id === 'cu-say-t') return false;
   let prev = n.previousSibling;
   if (!prev) { const p = n.parentNode; if (p && p.nodeType === 1 && INLINE.has(p.tagName)) prev = p.previousSibling; }
   if (!prev) return false;
@@ -99,17 +114,20 @@ function doText(n) {
   if (OUT.get(n) !== v || !SRC.has(n)) SRC.set(n, v);                    // the game wrote this
   const src = SRC.get(n);
   let o = src;
-  if (lang !== 'ja' && src && JP.test(src) && !skipped(n.parentElement)) { o = t(src, n.parentElement.closest('[data-i18n]')?.getAttribute('data-i18n')); if (o !== src && needsLead(n, o.trimStart()) && !/^\s/.test(o)) o = ' ' + o; }
+  if (src && (lang !== 'ja' && JP.test(src) || LABEL_HEADS.has(src.trimStart()[0])) && !skipped(n.parentElement)) {
+    o = t(src, n.parentElement.closest('[data-i18n]')?.getAttribute('data-i18n'));
+    if (o !== src && needsLead(n, o.trimStart()) && !/^\s/.test(o)) o = ' ' + o;
+  }
   OUT.set(n, o);
   if (o !== v) n.nodeValue = o;
-  if (o !== src) n.parentElement?.setAttribute('data-tr', '');           // (styles: translated wording is set tighter than kana)
+  if (lang !== 'ja' && o !== src) n.parentElement?.setAttribute('data-tr', '');           // (styles: translated wording is set tighter than kana)
 }
 function doAttr(el, a) {
   let rec = ASRC.get(el); if (!rec) ASRC.set(el, rec = {});
   const v = el.getAttribute(a); if (v == null) { delete rec[a]; return; }
   const r = rec[a];
   if (!r || r[1] !== v) rec[a] = [v, v];
-  const src = rec[a][0], o = lang !== 'ja' && !skipped(el) ? t(src) : src;
+  const src = rec[a][0], o = !skipped(el) ? t(src) : src;
   rec[a][1] = o;
   if (o !== v) el.setAttribute(a, o);
 }
@@ -129,10 +147,11 @@ function watch(on) {
     for (const r of recs) {
       if (r.type === 'characterData') doText(r.target);
       else if (r.type === 'childList') { for (const n of r.addedNodes) walk(n); }
-      else doAttr(r.target, r.attributeName);
+      else if (ATTRS.includes(r.attributeName)) doAttr(r.target, r.attributeName);
+      else walk(r.target);
     }
   });
-  observer.observe(document.documentElement, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRS });
+  observer.observe(document.documentElement, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: [...ATTRS, 'data-noi18n', 'data-i18n'] });
 }
 
 export function getLang() { return lang; }
@@ -142,7 +161,7 @@ export function detectLang() {
   const l = String((typeof navigator !== 'undefined' && (navigator.languages?.[0] || navigator.language)) || 'en').toLowerCase();
   if (l.startsWith('ja')) return 'ja';
   if (l.startsWith('ko')) return 'ko';
-  if (l.startsWith('zh')) return /tw|hk|mo|hant/.test(l) ? 'zh-Hant' : 'zh-Hans';
+  if (l.startsWith('zh')) return !l.includes('hans') && /tw|hk|mo|hant/.test(l) ? 'zh-Hant' : 'zh-Hans';
   return 'en';
 }
 export function setLang(l, save = true) {
@@ -152,14 +171,14 @@ export function setLang(l, save = true) {
   if (typeof document === 'undefined') return;
   document.documentElement.lang = l;
   watch(false);
-  if (l === 'ja') document.querySelectorAll('[data-tr]').forEach((e) => e.removeAttribute('data-tr'));
+  document.querySelectorAll('[data-tr]').forEach((e) => e.removeAttribute('data-tr'));
   walk(document);
-  watch(l !== 'ja');
+  watch(true);
   for (const fn of listeners) fn(l);
 }
 /** Starts the layer: the saved choice, else the browser's language. */
 export function initI18n(st) {
   store = st;
   const saved = st?.get('lang', null);
-  setLang(LANGS.some((x) => x[0] === saved) ? saved : detectLang(), false);
+  setLang(LANGS.some((x) => x[0] === saved) ? saved : 'ja', false);
 }

@@ -3,12 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>月蝕トーキョー Alpha</title>
-<meta name="claude:search" content="月蝕トーキョー Alpha（Eclipse Tokyo Alpha）は、ブラウザで遊ぶ3Dの剣戟アクションゲームです。月から来た剣士カグヤを操作し、斬撃・弾き（パリィ）・回避で機兵や騎士と戦います。ストーリーモード、無限モード、1対1の決闘、髪・瞳・剣・服を選ぶキャラクター調整があり、ネオンの灯る夜の東京を舞台にしたアニメ調の画面です。日本語・英語・中国語・韓国語に切り替えられます。">
+<title>月蝕トーキョー | ECLIPSE TOKYO · Version Astra 6.3</title>
+<meta name="description" content="東京湾の月蝕を舞台に、カグヤの光刃で三波の機兵を迎え撃つ3Dアクション。">
 <style>/*__FONTS__*/</style>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&family=Yuji+Boku&family=Zen+Antique&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap" rel="stylesheet">
 <style>
 :root {
   /* one visual world: a moonlit night. layout: full-bleed 3D stage, HUD pinned to the four corners, type runs vertical for titles */
@@ -22,7 +19,7 @@
   --danger: #ff5a4a;
   --holo: #6fe3ff;
   --font-display: "Zen Antique", "Hiragino Mincho ProN", "Yu Mincho", serif;
-  --font-brush: "Yuji Boku", "Zen Antique", "Hiragino Mincho ProN", serif;
+  --font-brush: "Zen Kaku Gothic New", "Hiragino Sans", sans-serif;
   --font-ui: "Chakra Petch", "Zen Kaku Gothic New", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
   --font-jp: "Zen Kaku Gothic New", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
   color-scheme: dark;
@@ -408,6 +405,9 @@ body.cine.qte #pad { opacity: .92; } body.cine.qte #pad .ab { pointer-events: au
 /* Dynamic Mode off: the build and sway controls have no effect until it is on again */
 body.dyn-off #c-bust, body.dyn-off #c-hip, body.dyn-off [data-body="bust"], body.dyn-off [data-body="hip"], body.dyn-off #v-jig { opacity: .35; pointer-events: none; }
 .panel .row .chips { display: inline-flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+#p-opt .audio-row { align-items: center; gap: 8px; flex-wrap: wrap; }
+#p-opt .audio-row .chips { margin-left: auto; }
+#p-opt .audio-row .chip { min-width: 4.3em; min-height: 36px; text-align: center; letter-spacing: .04em; }
 .panel .note { font-size: 14.5px; margin: 8px 0 0; text-align: right; }
 .panel .note.warn { color: var(--bloom); }
 .panel .gem { color: var(--bloom); text-shadow: 0 0 10px var(--bloom); }
@@ -493,22 +493,24 @@ body.dyn-off #c-bust, body.dyn-off #c-hip, body.dyn-off [data-body="bust"], body
 .panel .mbtn { min-width: 0; flex: 1 1 180px; }
 .keys { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; font-size: 15px; margin: 6px 0 4px; color: var(--moon-dim); }
 .keys kbd { font-family: var(--font-ui); font-size: 14.5px; color: var(--moon); border: 1px solid rgba(241,235,255,.35); padding: 1px 8px; white-space: nowrap; text-align: center; }
-#prologue { z-index: 35; background: #000; display: grid; place-items: center; pointer-events: auto; padding: 24px; }
-#prologue p { word-break: auto-phrase; line-break: strict; max-width: 30em; font-family: var(--font-display); font-size: clamp(18px, 3.08vh, 24px); line-height: 2.3; letter-spacing: .16em; text-align: center; opacity: 0; transition: opacity 1.2s ease; text-wrap: balance; margin: 0; }
-#prologue p.on { opacity: 1; }
-#prologue .skip { position: absolute; right: 24px; bottom: 20px; font-family: var(--font-ui); font-size: 13.5px; letter-spacing: .3em; color: var(--moon-dim); }
 #route { z-index: 30; display: grid; place-items: center; background: radial-gradient(ellipse at 50% 60%, rgba(34,18,62,.95), rgba(4,3,10,.99)); transition: opacity .5s; }
 #route.hidden { opacity: 0; pointer-events: none; }
 #route .rt { width: min(88vw, 900px); text-align: center; }
 #route h3 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: clamp(23.5px, 4.4vh, 38px); letter-spacing: .5em; text-indent: .5em; }
 #route .en { font-family: var(--font-ui); font-size: 13px; letter-spacing: .4em; color: var(--gold); margin: 8px 0 clamp(26px, 7vh, 60px); }
-#route .line { position: relative; display: grid; grid-template-columns: repeat(5, 1fr); }
-#route .line::before { content: ''; position: absolute; left: 10%; right: 10%; top: 8px; height: 2px; background: rgba(241,235,255,.22); }
-#route .line i { position: absolute; left: 10%; top: 8px; height: 2px; width: calc(80% * var(--prog, 0)); background: linear-gradient(90deg, var(--gold), var(--bloom)); box-shadow: 0 0 12px var(--bloom); transition: width 1.6s ease .4s; }
+#route .line { position: relative; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); --end: calc(100% / 12); }
+#route .line::before { content: ''; position: absolute; left: var(--end); right: var(--end); top: 8px; height: 2px; background: rgba(241,235,255,.22); }
+#route .line i { position: absolute; left: var(--end); top: 8px; height: 2px; width: calc((100% - 2 * var(--end)) * var(--prog, 0)); background: linear-gradient(90deg, var(--gold), var(--bloom)); box-shadow: 0 0 12px var(--bloom); transition: width 1.6s ease .4s; }
 #route .st { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; color: rgba(241,235,255,.45); }
 #route .st b { width: 16px; height: 16px; border-radius: 50%; border: 2px solid rgba(241,235,255,.4); background: #0a0814; transform: rotate(45deg); border-radius: 2px; }
 #route .st span { font-family: var(--font-display); font-size: clamp(16px, 2.86vh, 23.5px); letter-spacing: .2em; }
-#route .st small { font-size: 13px; letter-spacing: .2em; }
+#route .st small { font-size: 13px; letter-spacing: .12em; }
+#route .st :is(span,small) { max-width: 96%; line-height: 1.3; overflow-wrap: anywhere; text-wrap: balance; }
+@media(max-width:800px) {
+ #route .rt { width: 97vw; }
+ #route .st span { font-size: clamp(11px,2.32vw,16px); letter-spacing: .025em; }
+ #route .st small { font-size: clamp(9px,1.85vw,12px); letter-spacing: 0; }
+}
 #route .st.done { color: var(--moon-dim); } #route .st.done b { background: var(--gold); border-color: var(--gold); }
 #route .st.next { color: #fff; } #route .st.next b { background: var(--bloom); border-color: #fff; box-shadow: 0 0 16px var(--bloom); animation: rtp 1s ease-in-out infinite alternate; }
 @keyframes rtp { from { transform: rotate(45deg) scale(1); } to { transform: rotate(45deg) scale(1.35); } }
@@ -627,6 +629,25 @@ body.cine #lowhp { display: none; }
 #boss .bn small { text-shadow: 0 0 8px rgba(255,90,74,.8); }
 #combo .n { text-shadow: -2px 0 0 rgba(95,242,255,.75), 2px 0 0 rgba(255,79,216,.75), 0 0 18px rgba(166,123,255,.9), 0 2px 6px #000; }
 #combo .h { color: var(--cy); text-shadow: 0 0 8px rgba(95,242,255,.7); }
+/* The line beneath HIT measures the remaining game-time window. */
+#combo { --chain-edge: #c6bcff; --chain-time: 1; }
+#combo.hot { --chain-edge: var(--cy); }
+#combo.ranked { --chain-edge: #ffdc94; }
+#combo .n, #combo .rk { transform-origin: 100% 62%; }
+#combo .n { color: #fff; text-shadow: -1px 1px var(--chain-edge), 0 2px 3px #0b061b, 0 0 15px #8154e7ab; }
+#combo .h { position: relative; padding-bottom: 5px; font-weight: 700; letter-spacing: .27em; color: var(--chain-edge); text-shadow: 0 1px 3px #080418, 0 0 10px #100c34; }
+#combo .h::before, #combo .h::after { content: ""; position: absolute; right: 0; bottom: 0; width: clamp(58px, 11vh, 106px); height: 2px; background: #100c34b8; box-shadow: 0 1px 3px #09041e; }
+#combo .h::after { transform-origin: right; transform: scaleX(var(--chain-time)); background: linear-gradient(90deg,#fff 0 3px,var(--chain-edge) 4px,#b486ff); box-shadow: 0 0 6px #ae98ffba; }
+#combo .rk { color: var(--chain-edge); font-size: clamp(18px,3.3vh,32px); line-height: 1.25; text-shadow: 0 1px 4px #150931, 0 0 12px #462274; }
+#combo .rk:empty { display: none; }
+#combo .mul { color: #e4ddff; font-weight: 600; letter-spacing: .09em; text-shadow: 0 1px 4px #070217; }
+#b-skill.refilled::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(110deg,transparent 28%,#66eaff4d 43%,#fff9 48%,#b59aff47 57%,transparent 66%); opacity: 0; animation: skill-glint .44s ease-out; }
+@keyframes skill-glint { from { transform: translateX(-85%); opacity: 0; } 27% { opacity: 1; } to { transform: translateX(90%); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  #b-skill.refilled::after { animation: none; }
+  #b-skill.refilled { border-color: #bbfaff; }
+  #combo .h::after { transform: none; opacity: var(--chain-time); }
+}
 #toast { text-shadow: -2px 0 0 rgba(95,242,255,.8), 2px 0 0 rgba(255,79,216,.8), 0 0 22px var(--bloom), 0 0 6px #fff; }
 #say .who { color: var(--cy); text-shadow: 0 0 8px rgba(95,242,255,.6); }
 #say { border-top: 1px solid rgba(95,242,255,.0); }
@@ -1060,7 +1081,7 @@ html[lang="ko"] #v-jig::before { content: '흔들림'; }
 
 /* ================================================================ 月蝕トーキョー Alpha
    The lobby is one button and, behind it, four modes in a row. The options and the language sit at the top right of every
-   screen. キャラクター調整 is one room (game/custom.js). What the first game kept beside these — the shop, the supply, the
+   screen. 衣装と髪型 is one room (game/custom.js). What the first game kept beside these — the shop, the supply, the
    honours, the viewer, the studio — is not offered: its pieces stay in the page, unseen, for the code that still writes to them. */
 #topbar { position: fixed; z-index: 96; top: clamp(10px, 2.2vw, 24px); right: clamp(10px, 2.2vw, 26px); display: flex; gap: 8px; align-items: flex-start; pointer-events: auto; }
 .tb { height: 46px; min-width: 46px; display: inline-flex; align-items: center; justify-content: center; gap: 9px; padding: 0 13px; border: 1px solid #596155; border-radius: 5px; background: #141a15e0; color: #eef2e6; font: 700 16px var(--font-jp); letter-spacing: .04em; cursor: pointer; transition: background .18s, border-color .18s; }
@@ -1137,7 +1158,7 @@ body.playing .tb svg { width: 19px; height: 19px; }
   #title .lb-identity { top: 20%; }
 }
 
-/* キャラクター調整 */
+/* 衣装と髪型 */
 #custom { position: fixed; inset: 0; z-index: 40; pointer-events: none; display: flex; justify-content: flex-end; align-items: center; padding: max(78px, env(safe-area-inset-top)) max(18px, 4vw) max(16px, env(safe-area-inset-bottom)); font-family: var(--font-jp); }
 #custom.hidden { display: none; }
 #custom .cu-card { pointer-events: auto; width: min(520px, 47vw); max-height: 100%; overflow: auto; background: rgba(12,16,13,.8); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border: 1px solid #596155; border-radius: 6px; padding: 16px 22px 18px; color: #eef2e6; }
@@ -1171,13 +1192,22 @@ html:not([lang="en"]) #splash .name { padding-top: 46px; }
 .duel-top { padding-right: 236px; }
 @media (max-width: 860px) { .duel-top { padding-right: 150px; } }
 @media (max-width: 560px) { .duel-top { padding-right: 104px; } }
-/* in English the small second line under a button or a heading only says the same thing again */
-html[lang="en"] .mbtn small, html[lang="en"] .panel .box > .en, html[lang="en"] #title .lb-start .sortie small { display: none; }
+/* The captions repeat translated button labels. Keep unique guidance and counters. */
+.mbtn small, .panel .box > h2 + .en:not(:has(#shop-n)):not(#rs-en):not(#boon-h + .en), #title .lb-start .sortie small,
+#boss-en, [data-place-en], .sk-course-copy small, .sk-detail > [data-en] { display: none; }
+@media(max-width:540px) {
+  #splash #cast { max-width:96%; }
+  #splash #cast #cast-name { min-width:0; overflow-wrap:anywhere; font-size:14px }
+  #splash #cast button { padding-inline:8px }
+}
 /* what belonged to the shop and the honours */
 #shards, #rs-shop, #en-shop, #en-goal, .row:has(> #rs-shards), .row:has(> #en-shards), .row:has(> #eye-chips) { display: none !important; }
 </style>
+<style>/*__NIGHT__*/</style>
+<style>/*__BATTLE__*/</style>
 </head>
 <body>
+
 <div id="stage"></div>
 
 <div id="hud" class="layer hidden">
@@ -1186,22 +1216,50 @@ html[lang="en"] .mbtn small, html[lang="en"] .panel .box > .en, html[lang="en"] 
   <div id="lookzone"></div>
   <div id="shards" title="月片"><b class="gem">◆</b><b id="sh-n">0</b><i id="sh-pop"></i><small id="sh-next"></small></div>
   <div id="obj"><div class="act" id="obj-act">ACT 1</div><div class="ttl" id="obj-ttl"></div><div class="wave" id="obj-wave"></div></div>
-  <div id="boss" class="hidden"><div class="bn"><small id="boss-en"></small><span id="boss-name"></span></div><div class="bar"><b id="boss-lag"></b><i id="boss-hp"></i></div><div class="bar" id="bossbreak"><i id="boss-br"></i></div></div>
-  <div id="combo"><div><span class="n" id="combo-n">0</span></div><div class="h">HIT</div><div class="rk" id="combo-rk"></div><div class="mul" id="combo-mul"></div></div>
+  <div id="boss" class="hidden">
+    <div class="bn">
+      <span id="boss-form" data-noi18n></span>
+      <small id="boss-en"></small><span id="boss-name"></span>
+      <span id="boss-health" data-noi18n></span>
+    </div>
+    <div class="bar" id="life-enemy"><b id="boss-lag"></b><i id="boss-hp"></i></div>
+    <div id="stability" data-noi18n>
+      <span id="stability-label"></span>
+      <div class="bar" id="bossbreak"><i id="boss-br"></i></div>
+      <span id="stability-value"></span>
+    </div>
+  </div>
+  <div id="combo"><div><span class="n" id="combo-n">0</span></div><div class="h" data-meter="hit" data-noi18n></div><div class="rk" id="combo-rk" data-noi18n></div><div class="mul" id="combo-mul" data-noi18n></div></div>
   <div id="tgt"><i id="tgt-i"></i></div>
   <div id="toast"></div>
   <div id="intro"><small>新型機</small><b id="intro-n"></b><span id="intro-t"></span></div>
-  <div id="prompt" class="hidden"><span id="prompt-t">連打！</span><div class="pb"><i id="prompt-b"></i></div></div>
+  <button type="button" id="prompt" class="hidden" data-btn="attack" data-noi18n>
+    <span id="clash-title"><b id="clash-name"></b><i id="clash-clock"></i></span>
+    <span class="pb"><i id="prompt-b"></i></span>
+    <span id="prompt-t"></span>
+    <small data-meter="goal"></small>
+  </button>
   <div id="tut" class="hidden"><div class="st"><span id="tut-n"></span><button id="tut-skip">スキップ</button></div><div class="tt" id="tut-t"></div><div class="tx" id="tut-x"></div><div class="keys" id="tut-k"></div><div class="pg" id="tut-p"></div></div>
   <div id="tut-now" class="hidden"><kbd id="tut-now-k"></kbd><span id="tut-now-t"></span></div>
   <div id="say"><div class="who" id="say-who"></div><div class="txt" id="say-txt"></div></div>
-  <div id="status"><div id="portrait"></div><div class="bars"><div class="nm">カグヤ<small>KAGUYA</small></div><div class="bar" id="hpbar"><b id="hp-lag"></b><i id="hp-fill"></i></div><div class="bar" id="ultbar"><i id="ult-fill"></i></div></div></div>
+  <div id="status">
+    <div id="portrait"></div>
+    <div class="bars">
+      <div class="nm">カグヤ<span id="life-hero" data-noi18n></span></div>
+      <div class="bar" id="hpbar"><b id="hp-lag"></b><i id="hp-fill"></i></div>
+      <div id="art-gauge" data-noi18n>
+        <span id="art-label"></span>
+        <div class="bar" id="ultbar"><i id="ult-fill"></i></div>
+        <span id="art-value"></span>
+      </div>
+    </div>
+  </div>
   <div id="pad">
-    <button class="ab" id="b-ult" data-btn="ult" aria-label="奥義"><i class="cd"></i><span>奥義</span><kbd>Q</kbd></button>
-    <button class="ab" id="b-skill" data-btn="skill" aria-label="朧一閃"><i class="cd"></i><span>閃</span><kbd>E</kbd></button>
-    <button class="ab" id="b-guard" data-btn="guard" aria-label="受け流し"><span>受</span><kbd>K / 右</kbd></button>
-    <button class="ab" id="b-dodge" data-btn="dodge" aria-label="回避"><span>避</span><kbd>SPACE</kbd></button>
-    <button class="ab" id="b-atk" data-btn="attack" aria-label="斬撃"><span>斬</span><kbd>J / 左</kbd></button>
+    <button class="ab" id="b-ult" data-btn="ult" aria-label="奥義"><i class="cd"></i><svg viewBox="0 0 44 44" aria-hidden="true" stroke="currentColor" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M23 5a17 17 0 1 0 15.9 20.2A15.1 15.1 0 0 1 23 5Z"/><path fill="currentColor" stroke="none" d="m28 3 2 11 10 2-10 2-2 11-2-11-10-2 10-2ZM8 27l1.6 5.3L15 34l-5.4 1.4L8 41l-1.6-5.6L1 34l5.4-1.7Z"/></svg><span>奥義</span><kbd data-noi18n>Q</kbd></button>
+    <button class="ab" id="b-skill" data-btn="skill" aria-label="朧一閃"><i class="cd"></i><svg viewBox="0 0 44 44" aria-hidden="true" stroke="currentColor" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M5 24Q28 16 37 6L26 20l13-2Q25 23 8 37l10-14Z" stroke="none" fill="currentColor"/><path d="M10 16Q13 8 25 6M34 27q-5 10-16 10"/></svg><span>閃</span><b id="skill-time" data-noi18n></b><kbd data-noi18n>E</kbd></button>
+    <button class="ab" id="b-guard" data-btn="guard" aria-label="受け流し"><svg viewBox="0 0 44 44" aria-hidden="true" stroke="currentColor" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M22 4 7 10v9q0 12 15 20 15-8 15-20v-9Z"/><path d="m22 9 1.9 10 8 2-8 2L22 35l-2-12-8-2 8-2Z" stroke="none" fill="currentColor"/></svg><span>受</span><kbd data-noi18n>K / 右</kbd></button>
+    <button class="ab" id="b-dodge" data-btn="dodge" aria-label="回避"><svg viewBox="0 0 44 44" aria-hidden="true" stroke="currentColor" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M4 29 18 11h11L14 29Zm15 5 15-19h5L24 34Z" fill="currentColor" stroke="none"/><path d="M5 19h8M3 23h6M7 33h6"/></svg><span>避</span><kbd data-noi18n>SPACE</kbd></button>
+    <button class="ab" id="b-atk" data-btn="attack" aria-label="斬撃"><svg viewBox="0 0 44 44" aria-hidden="true" stroke="currentColor" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M6 35 32 9l6-4-3.8 6.6L9 38Z" fill="currentColor" stroke="none"/><path d="m5.5 24.7 13.8 13.7M6 37l7-7M22 14l6-6M30 22l5-6"/></svg><span>斬</span><kbd data-noi18n>J / 左</kbd></button>
   </div>
   <div id="sys"><button class="sb" id="btn-pause" aria-label="一時停止">Ⅱ</button></div>
   <div id="lowhp"></div>
@@ -1212,22 +1270,23 @@ html[lang="en"] .mbtn small, html[lang="en"] .panel .box > .en, html[lang="en"] 
 
 <div id="bars" class="layer"></div>
 <div id="card" class="layer"><div class="in"><div class="k" id="card-k"></div><div class="s" id="card-s"></div></div></div>
-<div id="cutin" class="layer"><div class="band"><i class="corona"></i><i class="streak"></i><canvas id="cutin-cv" width="900" height="900"></canvas><i class="slash"></i></div><div class="nm" id="cutin-nm"></div></div>
+<div id="cutin" class="layer"><div class="nm" id="cutin-nm"></div><div class="release"></div></div>
 
 <div id="route" class="layer hidden" aria-live="polite">
-  <div class="rt"><h3>城下町・道行</h3><div class="en">THE ROAD TO THE PILLAR</div>
+  <div class="rt"><h3>作戦経路</h3><div class="en">EARTH TO MOON</div>
     <div class="line"><i></i>
       <div class="st"><b></b><span>渋谷</span><small>第七封鎖区</small></div>
       <div class="st"><b></b><span>秋葉原</span><small>電脳街</small></div>
       <div class="st"><b></b><span>浅草</span><small>提灯街</small></div>
       <div class="st"><b></b><span>東京タワー</span><small>紅ノ塔</small></div>
-      <div class="st"><b></b><span>天ノ柱</span><small>城</small></div>
+      <div class="st"><b></b><span>天ノ柱</span><small>最上階</small></div>
+      <div class="st"><b></b><span>静かの海</span><small>最終決戦</small></div>
     </div></div>
 </div>
 <div id="viewerui" class="layer hidden">
-  <div class="prof"><h3>カグヤ</h3><div class="en">KAGUYA — LUNAR BLADE PRINCESS</div>
-    <p>月面帝政〈ルナリア〉元・第二皇女。近衛剣術「月読流」の継承者。光刃刀〈朧月〉を携え、封鎖された東京へ堕ちてきた。</p>
-    <p>身長 168cm ／ 好きなもの：地上の雨、屋台のラーメン ／ 苦手：姉の小言</p></div>
+  <div class="prof"><h3>カグヤ</h3><div class="en">KAGUYA</div>
+    <p>東京の封鎖を解くため、防衛網を突破して天ノ柱を目指す。</p>
+    <p>流派　月読流　／　刀　朧月</p></div>
   <div id="v-say" aria-live="polite"></div>
   <div class="cust hidden" id="cust">
     <h4>カスタマイズ<button class="chip" id="c-close" aria-label="閉じる">閉じる</button></h4>
@@ -1248,10 +1307,79 @@ html[lang="en"] .mbtn small, html[lang="en"] .panel .box > .en, html[lang="en"] 
 </div>
 
 <!-- the title: the name of the game over the street, and one thing to do -->
-<div id="splash" class="layer hidden">
-  <div class="sys"><b></b>TOKYO LOCKDOWN — DAY 047<span>月面帝政 統制下 ／ 35.6595°N 139.7005°E ／ 雨</span></div>
-  <div class="name"><h1 data-t="月蝕トーキョー" data-i18n="logo">月蝕<em>トーキョー</em></h1><div class="sub"><span>ECLIPSE TOKYO — </span>LUNAR BLADE ACTION<i class="alpha" data-noi18n>Alpha</i></div><div class="tag">月が、東京を見下ろしている。——斬り落とせ。</div></div>
-  <div class="go"><b id="splash-go">画面をタップ</b><div class="foot" id="title-foot"></div></div>
+<div id="splash" class="layer entering">
+  <div class="edition" data-noi18n>Version Astra 6.3</div>
+  <div id="cast">
+    <button data-swap="-1" aria-label="前のモデル">‹</button>
+    <button id="cast-name" aria-live="polite" title="カグヤに戻す">カグヤ</button>
+    <button data-swap="1" aria-label="次のモデル">›</button>
+    <button id="cast-duel" hidden>対決</button>
+  </div>
+  <div id="lens">
+    <div class="orbit-hint">ドラッグで回転</div>
+    <button data-lens="face">正面</button><button data-lens="figure">全身</button>
+    <button id="still" aria-label="表示切替" title="表示切替"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6M9 21H3v-6"/><circle cx="12" cy="12" r="3.25"/></svg></button>
+  </div>
+  <div class="masthead">
+    <h1 aria-label="月蝕トーキョー"><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="540" height="394" viewBox="0 0 540 394" aria-hidden="true">
+<defs>
+ <linearGradient id="g-moon" x2="0" y2="1"><stop stop-color="#fff8ef"/><stop offset=".45" stop-color="#fffeff"/><stop offset=".88" stop-color="#eadffd"/><stop offset="1" stop-color="#d1b2f9"/></linearGradient>
+ <linearGradient id="g-kana" x2=".96" y2=".3"><stop stop-color="#d4c3ff"/><stop offset=".45" stop-color="#fbf5ff"/><stop offset="1" stop-color="#ffcde2"/></linearGradient>
+ <linearGradient id="g-rim" x1=".13" x2=".84" y1=".05" y2=".96"><stop stop-color="#90569e"/><stop offset=".38" stop-color="#ba9bee"/><stop offset=".7" stop-color="#f5ccf7"/><stop offset="1" stop-color="#c27ac1"/></linearGradient>
+ <linearGradient id="g-sakura" x1=".2" x2=".8" y1=".08" y2=".98"><stop stop-color="#fedccd"/><stop offset=".55" stop-color="#ffbbdf"/><stop offset="1" stop-color="#ba88e7"/></linearGradient>
+ <radialGradient id="g-nimbus"><stop stop-color="#211033" stop-opacity=".63"/><stop offset=".8" stop-color="#21103a" stop-opacity=".52"/><stop offset=".85" stop-color="#a378df" stop-opacity=".31"/><stop offset="1" stop-color="#6b477f" stop-opacity="0"/></radialGradient>
+ <g id="g-spell" fill-rule="evenodd">
+  <path d="M19 249C57 201 63 162 63 101V61L93 72H185L201 57L226 75L218 83V219Q218 245 181 249L175 232L148 224L149 220H185V82H92V109Q92 216 19 249Z"/>
+  <path d="M75 117H145L170 107L163 126H75ZM64 165H145L170 155L163 174H62Z"/>
+  <path d="M226 132Q265 99 277 62L310 55L304 69Q333 81 348 99L334 115Q319 89 301 74Q275 120 226 132Z"/>
+  <path d="M255 219V129L277 134H285V108L305 102V134H312L324 124L341 136L336 142V184L315 190V184H277V214L305 208L295 192Q324 205 339 232L318 244L310 218L244 246L235 223ZM277 142V155H315V142ZM277 162V177H315V162Z"/>
+  <path d="M355 100L379 109H468L481 97L502 113L496 120V181L472 187V176H379V183L355 190ZM379 118V167H472V118Z"/>
+  <path d="M410 58L439 49L436 65V222L410 225Z"/>
+  <path d="M344 224L469 212L452 185Q489 201 518 236L490 249L476 222L354 246Z"/>
+ </g>
+ <g id="g-tokyo">
+  <path d="M37 266L56 261V282L103 296L91 311L56 294V326L37 332Z"/>
+  <path d="M124 290H203L191 303H112Z"/>
+  <path d="M221 274L300 268L293 280L214 286ZM213 298L310 290L302 302L205 310ZM242 263L260 259L271 329L253 333Z"/>
+  <path d="M330 278H406V326H320L327 315H390V307H329L336 297H390V289H323Z"/>
+  <path d="M431 290H515L503 303H419Z"/>
+ </g>
+</defs>
+<g transform="translate(264 177)">
+ <circle r="190" fill="url(#g-nimbus)"/>
+ <circle r="174" fill="none" stroke="url(#g-rim)" stroke-width="1" stroke-dasharray="41 3 6 7 429 7 6 3 44.6" opacity=".78" transform="rotate(-1)"/>
+
+ <path d="M-49 -151A162 162 0 1 0 49 -151A157 157 0 1 1 -49 -151Z" fill="url(#g-rim)"/>
+ <g transform="translate(0 -150) scale(.84)" fill="#ffdaef"><path transform="rotate(0)" d="M0 -3Q-13 -18 -4 -23L0 -18L4 -23Q13 -18 0 -3Z"/><path transform="rotate(72)" d="M0 -3Q-13 -18 -4 -23L0 -18L4 -23Q13 -18 0 -3Z"/><path transform="rotate(144)" d="M0 -3Q-13 -18 -4 -23L0 -18L4 -23Q13 -18 0 -3Z"/><path transform="rotate(216)" d="M0 -3Q-13 -18 -4 -23L0 -18L4 -23Q13 -18 0 -3Z"/><path transform="rotate(288)" d="M0 -3Q-13 -18 -4 -23L0 -18L4 -23Q13 -18 0 -3Z"/><circle r="2"/></g>
+ <path fill="none" stroke="#f9cdf2" stroke-width="1.15" d="M-28 -150H-74L-82 -142H-128 M28 -150H74L82 -142H128"/>
+</g>
+<g class="sakura" fill="url(#g-sakura)">
+ <path d="M27 117Q10 95 39 74L37 85L46 79Q44 102 27 117Z"/>
+ <path d="M85 24Q71 48 53 38L59 35L53 31Q64 20 85 24Z"/>
+ <path d="M463 76Q468 46 499 45L490 54L501 55Q488 75 463 76Z"/>
+ <path d="M507 69Q527 74 525 95L521 91L518 94Q505 88 507 69Z"/>
+</g>
+<g stroke-linejoin="round">
+ <use xlink:href="#g-spell" fill="#160e2a" stroke="#160e2a" stroke-width="6" opacity=".78"/>
+ <use xlink:href="#g-spell" fill="#9d6dc4" transform="translate(0 2)"/>
+ <use xlink:href="#g-spell" fill="url(#g-moon)"/>
+ <path fill="#cec0f9" opacity=".85" d="M19 249C57 201 63 162 63 101V91L70 99Q70 198 19 249ZM185 82V220L193 212V87ZM410 58L417 63V217L410 217ZM255 129V219L261 212V138ZM355 100V190L361 184V109Z"/>
+ <path fill="#fdd3e7" d="M226 75L201 57L211 79L218 83ZM439 49L436 65V115L428 61ZM481 97L502 113L492 116Z"/>
+ <use xlink:href="#g-tokyo" fill="#160e2a" stroke="#160e2a" stroke-width="5" opacity=".78"/>
+ <use xlink:href="#g-tokyo" fill="url(#g-kana)"/>
+</g>
+<path class="light" fill="#ffe1f1" d="M139 44L141 50L148 52L141 54L139 60L137 54L130 52L137 50ZM369 50L372 62L385 65L372 68L369 80L366 68L353 65L366 62Z"/>
+<g fill="#f7e0ff">
+ <g fill-rule="evenodd" transform="translate(111 356) scale(1.06)"><path transform="translate(0)" d="M0 0H14L12 3H3.5V8.5H12L10.5 11.5H3.5V17H14L12 20H0Z"/><path transform="translate(24)" d="M4 0H15L13 3H5L3.5 4.5V15.5L5 17H15L13 20H4L0 16V4Z"/><path transform="translate(49)" d="M0 0H3.5V17H14L12 20H0Z"/><path transform="translate(73)" d="M1 0H4.5V20H1Z"/><path transform="translate(88)" d="M0 0H12L15.5 3.5V9L12 12.5H3.5V20H0ZM3.5 3V9.5H11L12 8.5V4L11 3Z"/><path transform="translate(114)" d="M3.5 0H15L13 3H4.5L3.5 4V7.5L4.5 8.5H12L15.5 12V16.5L12 20H0L2 17H11L12 16V12.5L11 11.5H3.5L0 8V3.5Z"/><path transform="translate(140)" d="M0 0H14L12 3H3.5V8.5H12L10.5 11.5H3.5V17H14L12 20H0Z"/><path transform="translate(178)" d="M0 0H17L15 3H9.5V20H6V3H0Z"/><path transform="translate(205)" d="M4 0H12L16 4V16L12 20H4L0 16V4ZM5 3L3.5 4.5V15.5L5 17H11L12.5 15.5V4.5L11 3Z"/><path transform="translate(231)" d="M0 0H3.5V8.5H5.5L12 0H16L8.5 9.5L16.5 20H12L5.5 11.5H3.5V20H0Z"/><path transform="translate(257)" d="M0 0H4L8.5 8.5L13 0H17L10.25 12V20H6.75V12Z"/><path transform="translate(284)" d="M4 0H12L16 4V16L12 20H4L0 16V4ZM5 3L3.5 4.5V15.5L5 17H11L12.5 15.5V4.5L11 3Z"/></g>
+ <path d="M34 366L83 365V367ZM506 366L457 365V367ZM90 366L95 361L100 366L95 371ZM440 366L445 361L450 366L445 371Z"/>
+</g>
+</svg></h1>
+  </div>
+  <div class="entry">
+    <button type="button" id="splash-go" disabled><span>ゲーム開始</span><svg viewBox="0 0 36 36" fill="currentColor" aria-hidden="true"><path d="M25 3A14 14 0 1 0 33 19A12.5 12.5 0 1 1 25 3Z"/><path d="M24 5L26.1 11.9L33 14L26.1 16.1L24 23L21.9 16.1L15 14L21.9 11.9Z"/></svg></button>
+    <div id="loading"><div class="bar"><p id="load-t">読み込み中</p><i></i></div></div>
+  </div>
+  <button id="cover-how" class="cover-how" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h8q4 0 5 6l1 5q0 4-3 2l-3-3H8l-3 3q-3 2-3-2l1-5Q4 6 8 6zM6 11h4M8 9v4M15 12h.2M18 10h.2"/></svg>操作ガイド</button>
 </div>
 
 <!-- The lobby: she has the screen, and the four things there are to do are one small deck at the bottom right. -->
@@ -1259,19 +1387,20 @@ html[lang="en"] .mbtn small, html[lang="en"] .panel .box > .en, html[lang="en"] 
   <div class="lb-top">
     <div class="lb-plate">
       <i class="crest" aria-hidden="true"></i>
-      <div class="who"><b>月蝕トーキョー<em class="alpha" data-noi18n>Alpha</em></b></div>
+      <div class="who"><b>月蝕トーキョー</b></div><button id="return-cast">人物鑑賞</button>
     </div>
   </div>
   <div class="lb-identity">
-    <div class="lb-role"><i aria-hidden="true"></i> LUNAR BLADE</div>
-    <h1>KAGUYA<span>カグヤ</span></h1>
-    <p>月が落ちる、その日まで。</p>
+    <div class="lb-role">月読流</div>
+    <h1>カグヤ</h1>
+    <p id="wear-name">宵藤</p>
   </div>
   <div class="lb-say" id="lb-say" aria-live="polite"><b id="lb-who">カグヤ</b><p id="lb-txt" data-noi18n></p></div>
   <div class="lb-modes" id="lb-modes" aria-label="プレイモード">
+    <button class="md main" id="m-moon"><span>月下演武</span><small>奥義を試せる三連戦</small><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M25 23A13 13 0 0 1 12 4 13 13 0 1 0 25 23ZM22 3l2 7 6 2-6 2-2 6-2-6-7-2 7-2Z"/></svg></button>
     <button class="md play main" id="m-start"><span>ストーリー</span><small id="m-start-s"></small><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 8c-3-3-8-3-11-2v19c3-1 8-1 11 2 3-3 8-3 11-2V6c-3-1-8-1-11 2Zm0 0v19"/></svg></button>
-    <button class="md play tile" id="m-endless" aria-label="無限モード：倒れるまで戦い続ける"><span>無限</span><small id="m-endless-s">倒れるまで戦う</small><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 16c-5-8-12-9-12 0s7 8 12 0 12-9 12 0-7 8-12 0Z"/></svg></button>
-    <button class="md play tile" id="m-duels"><span>1 vs 1</span><small>騎士と一騎討ち</small><svg viewBox="0 0 32 32" aria-hidden="true"><path d="m7 5 20 20M5 7l2-2 5 1 14 14-6 6L6 12 5 7Zm20-2L5 25M27 7l-2-2-5 1M12 20l-6 6M20 12l6-6M3 23l6 6M23 3l6 6"/></svg></button>
+    <button class="md play tile" id="m-endless" aria-label="無限モード：倒れるまで戦い続ける"><span>無限</span><small id="m-endless-s">生き残り戦</small><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 16c-5-8-12-9-12 0s7 8 12 0 12-9 12 0-7 8-12 0Z"/></svg></button>
+    <button class="md play tile" id="m-duels"><span>一騎討ち</span><small>相手を選ぶ</small><svg viewBox="0 0 32 32" aria-hidden="true"><path d="m7 5 20 20M5 7l2-2 5 1 14 14-6 6L6 12 5 7Zm20-2L5 25M27 7l-2-2-5 1M12 20l-6 6M20 12l6-6M3 23l6 6M23 3l6 6"/></svg></button>
     <button class="md dress" id="m-char"><span>キャラクター</span><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 7h20M6 16h20M6 25h20"/><circle cx="12" cy="7" r="3"/><circle cx="21" cy="16" r="3"/><circle cx="12" cy="25" r="3"/></svg></button>
   </div>
   <div class="lb-back" id="lb-back">画面に触れると表示が戻ります</div>
@@ -1290,15 +1419,16 @@ html[lang="en"] .mbtn small, html[lang="en"] .panel .box > .en, html[lang="en"] 
 </div>
 
 <!-- always there, top right: the options, and the language -->
-<div id="topbar" data-noi18n>
-  <button class="tb" id="m-opt" aria-label="Options" title="Options"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/></svg></button>
-  <div class="tb-lang"><button class="tb" id="tb-lang" aria-label="Language" title="Language"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><span id="tb-lang-t">日本語</span></button><div class="tb-menu hidden" id="tb-lang-menu"></div></div>
+<div id="topbar">
+  <button class="tb" id="tb-full" aria-label="全画面" title="全画面"><svg viewBox="0 0 24 24"><path d="M3 9V4h6M15 4h6v5M21 15v5h-6M9 20H3v-5"/></svg></button>
+  <button class="tb" id="m-opt" aria-label="オプション" title="オプション"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/></svg></button>
+  <div class="tb-lang"><button class="tb" id="tb-lang" aria-label="言語" title="言語"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><span id="tb-lang-t" data-noi18n>日本語</span></button><div class="tb-menu hidden" id="tb-lang-menu" data-noi18n></div></div>
 </div>
 
-<!-- キャラクター調整: her hair, her eyes, the light of her blade, what she wears — one room for all of it -->
+<!-- 衣装と髪型: her hair, her eyes, the light of her blade, what she wears — one room for all of it -->
 <div id="custom" class="hidden">
   <div class="cu-card" data-i18n="cu">
-    <div class="sub" data-noi18n>CHARACTER</div><h2>キャラクター調整</h2>
+    <div class="sub">CHARACTER</div><h2>衣装と髪型</h2>
     <div class="cu-row"><span>髪型</span><div class="chips" data-k="cut"></div></div>
     <div class="cu-row"><span>髪の色</span><div class="chips" data-k="hair"></div></div>
     <div class="cu-row"><span>瞳</span><div class="chips" data-k="eye"></div></div>
@@ -1306,13 +1436,12 @@ html[lang="en"] .mbtn small, html[lang="en"] .panel .box > .en, html[lang="en"] 
     <div class="cu-row"><span>剣の光</span><div class="chips" data-k="blade"></div></div>
     <div class="cu-row"><span>服</span><div class="chips" data-k="style"></div></div>
     <div class="cu-row" id="cu-suitcol"><span>スーツの色</span><div class="chips" data-k="suit"></div></div>
-    <p class="cu-note">ドラッグで回せます。触れると、カグヤが応えます。</p>
-    <div class="row"><button class="cu-btn main" id="cu-done" type="button">これでいい</button><button class="cu-btn" id="cu-view" type="button">顔を見る</button><button class="cu-btn" id="cu-reset" type="button">元に戻す</button></div>
+    <p class="cu-note">カグヤをドラッグして後ろ姿も確認できます。</p>
+    <div class="row"><button class="cu-btn main" id="cu-done" type="button">決定</button><button class="cu-btn" id="cu-view" type="button">顔を見る</button><button class="cu-btn" id="cu-reset" type="button">元に戻す</button></div>
   </div>
-  <div id="cu-say"><b>カグヤ</b><span id="cu-say-t" data-noi18n></span></div>
+  <div id="cu-say"><b>カグヤ</b><span id="cu-say-t"></span></div>
 </div>
 
-<div id="prologue" class="layer hidden"><p id="pro-p"></p><div class="skip">TAP / CLICK でスキップ</div></div>
 
 <div id="p-how" class="layer panel hidden"><div class="box">
   <h2>操作説明</h2><div class="en">CONTROLS</div>
@@ -1322,11 +1451,15 @@ html[lang="en"] .mbtn small, html[lang="en"] .panel .box > .en, html[lang="en"] 
     <kbd>K / 右クリック</kbd><span>受け流し。刃が白く光った瞬間に押すと弾く。赤い予兆は弾けない</span>
     <kbd>SPACE</kbd><span>回避。紙一重で避けると、時が遅くなる</span>
     <kbd>E</kbd><span>朧一閃：突進して斬る</span>
-    <kbd>Q</kbd><span>奥義：ゲージが満ちたら</span>
+    <kbd>Q</kbd><span data-meter="chargeHelp" data-noi18n></span>
+    <kbd data-meter="balance" data-noi18n></kbd><span data-meter="balanceHelp" data-noi18n></span>
+    <kbd data-meter="clash" data-noi18n></kbd><span data-meter="clashHelp" data-noi18n></span>
     <kbd>マウス / 矢印</kbd><span>カメラ（タッチ：右側をドラッグ）</span>
     <kbd>ESC / P</kbd><span>一時停止・戻る</span>
     <kbd>パッド</kbd><span>X 斬る　A 回避　B 受け流し　Y 朧一閃　RB 奥義</span>
-    <kbd>返し刃</kbd><span>弾いた直後の一太刀は、深く入る</span>
+    <kbd>追い斬り</kbd><span>回避や撃破の直後に斬ると、間合いを詰めて追撃</span>
+    <kbd>朧一閃</kbd><span>弾き、紙一重回避、五段目の命中で再使用が早まる</span>
+    <kbd>返し刃</kbd><span>弾いた直後の一撃は威力が上がる</span>
   </div>
   <div class="btns"><button class="mbtn" data-close="p-how">閉じる<small>CLOSE</small></button></div>
 </div></div>
@@ -1340,12 +1473,15 @@ html[lang="en"] .mbtn small, html[lang="en"] .panel .box > .en, html[lang="en"] 
 <div id="p-opt" class="layer panel hidden"><div class="box">
   <h2>オプション</h2><div class="en">OPTIONS</div>
   <div class="sc">
-  <div class="row"><span>言語<small class="rs" data-noi18n>LANGUAGE</small></span><span class="chips" id="lang-chips" data-noi18n></span></div>
+  <div class="row"><span>言語</span><span class="chips" id="lang-chips" data-noi18n></span></div>
   <div class="row"><span>難易度</span><span class="chips" id="diff-chips"></span></div>
   <div class="row"><span>画質</span><span class="chips" id="q-chips"></span></div>
-  <div class="row"><span>音量</span><span class="chips" id="vol-chips"></span></div>
+  <div class="row audio-row"><span id="se-label">効果音（SE）</span><span class="chips" id="se-chips" role="group" aria-labelledby="se-label"></span></div>
+  <div class="row audio-row"><span id="bgm-label">BGM</span><span class="chips" id="bgm-chips" role="group" aria-labelledby="bgm-label"></span></div>
+  <div class="row audio-row"><span id="vol-label">音量</span><span class="chips" id="vol-chips" role="group" aria-labelledby="vol-label"></span></div>
+  <div class="row"><span>パッドの振動</span><span class="chips" id="rumble-chips"></span></div>
   <div class="row" id="jig-row"><span>揺れ</span><span class="chips" id="jig-chips"></span></div>
-  <div class="row"><span>ダイナミックモード<small class="rs">オフ：揺れを止め、体型を控えめに固定</small></span><span class="chips" id="dyn-chips" data-noi18n></span></div>
+  <div class="row"><span>ダイナミックモード<small class="rs">オフ：揺れを止め、体型を控えめに固定</small></span><span class="chips" id="dyn-chips"></span></div>
   <p class="note" id="opt-note"></p>
   </div>
   <div class="btns"><button class="mbtn" data-close="p-opt">閉じる<small>CLOSE</small></button></div>
@@ -1353,15 +1489,16 @@ html[lang="en"] .mbtn small, html[lang="en"] .panel .box > .en, html[lang="en"] 
 
 <!-- ストーリー: where the story is taken up — from the start, from where it was left, or from any place already reached -->
 <div id="p-story" class="layer panel hidden"><div class="box">
-  <h2>ストーリー</h2><div class="en" data-noi18n>STORY</div>
+  <h2>ストーリー</h2><div class="en">STORY</div>
   <div class="sc">
+  <p class="note">東京の封鎖を解くため、天ノ柱を抜けて月の帝のもとへ。</p>
   <div class="st-main" id="st-main">
     <button class="st-go" id="st-cont"><span>続きから</span><small id="st-cont-s"></small></button>
     <button class="st-go" id="st-new"><span>はじめから</span><small>第1幕「渋谷」から</small></button>
   </div>
-  <div class="st-head"><span>場面を選ぶ</span><small>たどり着いた場面から、もう一度</small></div>
+  <div class="st-head"><span>場面を選ぶ</span><small>到達済みの場面から再開</small></div>
   <div id="st-scenes"></div>
-  <div class="row st-skip"><span>場面スキップ<small class="rs">まだ着いていない場面も選べるようにする</small></span><span class="chips" id="st-skip" data-noi18n></span></div>
+  <div class="row st-skip"><span>場面スキップ<small class="rs">未到達の場面も選択できる</small></span><span class="chips" id="st-skip"></span></div>
   </div>
   <div class="btns"><button class="mbtn" data-close="p-story">閉じる<small>CLOSE</small></button></div>
 </div></div>
@@ -1375,16 +1512,16 @@ html[lang="en"] .mbtn small, html[lang="en"] .panel .box > .en, html[lang="en"] 
 </div></div>
 <div id="p-gift" class="layer panel hidden"><div class="box">
   <h2>本日の補給</h2><div class="en">DAILY SUPPLY</div>
-  <div class="sc"><p id="gift-note">イナバが今日の分の月片を届けに来ました。七日でひと回り。来なかった日があっても、続きから受け取れます。</p><div id="gift-list"></div></div>
+  <div class="sc"><p id="gift-note">補給は7日分で一巡します。間が空いても続きから受け取れます。</p><div id="gift-list"></div></div>
   <div class="btns"><button class="mbtn" id="gift-take"><span id="gift-take-t">受け取る</span><small id="gift-take-s">RECEIVE</small></button><button class="mbtn" id="gift-later" data-close="p-gift">あとで<small>LATER</small></button></div>
 </div></div>
 <div id="p-boon" class="layer panel hidden"><div class="box wide">
-  <h2 id="boon-h">月の恩寵</h2><div class="en">CHOOSE ONE — この夜のあいだ続く</div>
+  <h2 id="boon-h">月の恩寵</h2><div class="en">今回の挑戦で使う効果を1つ選択</div>
   <div id="boon-list"></div>
   <div id="boon-foot"><div id="boon-have"></div><button class="chip" id="boon-reroll">引き直す</button></div>
 </div></div>
 <div id="p-endless" class="layer panel hidden"><div class="box">
-  <h2 id="en-title">夜は、まだ明けない。</h2><div class="en">ENDLESS NIGHT</div>
+  <h2 id="en-title">無限モードの記録</h2><div class="en">ENDLESS NIGHT</div>
   <div class="sc">
   <div class="rank" id="en-wave"></div>
   <div class="row"><span>最高記録</span><b id="en-best"></b></div>
@@ -1393,12 +1530,12 @@ html[lang="en"] .mbtn small, html[lang="en"] .panel .box > .en, html[lang="en"] 
   <div id="en-build"></div>
   <p class="note" id="en-goal"></p>
   </div>
-  <div class="btns"><button class="mbtn" id="en-retry">もう一夜<small>AGAIN</small></button><button class="mbtn" id="en-shop">勲を確認<small>RECORDS</small></button><button class="mbtn" id="en-title-b">タイトルへ<small>QUIT</small></button></div>
+  <div class="btns"><button class="mbtn" id="en-retry">再挑戦<small>AGAIN</small></button><button class="mbtn" id="en-shop">勲を確認<small>RECORDS</small></button><button class="mbtn" id="en-title-b">タイトルへ<small>QUIT</small></button></div>
 </div></div>
 <div id="p-over" class="layer panel hidden"><div class="box">
-  <h2>月は、まだ高い。</h2><div class="en">DEFEATED</div>
+  <h2>敗北</h2><div class="en">DEFEATED</div>
   <div class="sc">
-  <p>膝をついたのは一度きり。——もう一度、斬り込む。</p>
+  <p>ここで難易度を変更できます。</p>
   <div class="row"><span>難易度</span><span class="chips" id="ov-diff"></span></div>
   </div>
   <div class="btns"><button class="mbtn" id="ov-retry">再挑戦<small>RETRY FROM CHECKPOINT</small></button><button class="mbtn" id="ov-title">タイトルへ<small>QUIT</small></button></div>
@@ -1419,7 +1556,7 @@ html[lang="en"] .mbtn small, html[lang="en"] .panel .box > .en, html[lang="en"] 
   <div class="btns"><button class="mbtn" id="rs-next">次へ<small>CONTINUE</small></button><button class="mbtn" id="rs-shop">勲を確認<small>RECORDS</small></button></div>
 </div></div>
 
-<div id="loading" class="layer"><div class="moon"></div><div class="lt"><small>ECLIPSE TOKYO</small>月蝕トーキョー</div><div class="bar"><p id="load-t">剣姫を編成中…</p><i></i></div></div>
+
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>if (!window.THREE) document.getElementById('load-t').textContent = '描画ライブラリを読み込めませんでした。通信環境を確認して、再読み込みしてください。';</script>

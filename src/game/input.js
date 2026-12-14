@@ -132,6 +132,7 @@ export class Input {
     window.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' && e.buttons === 0 && this._ptr[e.pointerId]) this.releasePointer(e.pointerId); }, { capture: true, passive: true });
     const noFinger = (e) => { if (!e.touches || e.touches.length === 0) this.releaseTouches(); };
     window.addEventListener('touchend', noFinger, { capture: true, passive: true }); window.addEventListener('touchcancel', noFinger, { capture: true, passive: true });
+    this.rumble = 0; this.padInUse = false; this.actuator = null;
     this._padPrev = {}; this._padOff = false; this.padB = null; this.padAx = [0, 0];
   }
   // fresh: a real press just happened (a key went down, a button was clicked, a finger landed). It counts as a press even if the
@@ -141,7 +142,7 @@ export class Input {
     const was = b.down;
     if (v) b._src[src] = true; else delete b._src[src];
     b.down = false; for (const k in b._src) { b.down = true; break; }
-    if (v && (!was || fresh)) { b.pressed = true; if (!was) b.t = 0; }
+    if (v && (!was || fresh)) { this.padInUse = src[0] === 'g'; b.pressed = true; if (!was) b.t = 0; }
     if (!b.down && was) b.released = true;
   }
   // every source whose name passes the test lets go
@@ -167,6 +168,7 @@ export class Input {
   }
   // nothing is held: the window lost the focus, the tab was hidden, a panel took the screen
   releaseAll() {
+    this.padInUse = false;
     this.keys = {};
     this._drop(() => true); this._ptr = {};
     this._mouseLook = false; this._dragLook = false; this._padPrev = {};
@@ -175,6 +177,16 @@ export class Input {
     for (const b of document.querySelectorAll('[data-btn].down')) b.classList.remove('down');
   }
   exitLock() { if (this.locked && document.exitPointerLock) { this._ownExit = performance.now(); document.exitPointerLock(); } }
+  // A shared pulse per stroke, never one per victim. The high motor marks
+  // the edge of the cut, the low motor only comes up for a heavy contact.
+  feedback(duration, strong, weak) {
+    if (!this.rumble || !this.padInUse || !this.actuator || document.hidden) return;
+    try {
+      this.actuator.playEffect('dual-rumble', {
+        duration, strongMagnitude: strong*this.rumble, weakMagnitude: weak*this.rumble
+      })?.catch(() => {});
+    } catch { /* Pad detached or this platform does not expose its motors. */ }
+  }
   // call once per frame before game logic
   poll(dt) {
     const k = this.keys;
@@ -189,6 +201,12 @@ export class Input {
     // take the one with the standard layout, else the first that has sticks and buttons at all)
     let pad = null;
     for (const g of pads) { if (!g || !g.connected || !g.buttons || g.buttons.length < 4 || !g.axes || g.axes.length < 2) continue; if (g.mapping === 'standard') { pad = g; break; } if (!pad) pad = g; }
+    if (this.padIndex !== pad?.index) {
+      this._drop(k => k[0] === 'g');
+      this._padPrev = {}; this.padInUse = false;
+      this.padIndex = pad?.index;
+    }
+    this.actuator = pad?.vibrationActuator?.playEffect ? pad.vibrationActuator : null;
     for (const gp of pad ? [pad] : []) {
       const dz = (v) => (Math.abs(v) < 0.18 ? 0 : v);
       const gx = dz(gp.axes[0] || 0), gy = dz(gp.axes[1] || 0);

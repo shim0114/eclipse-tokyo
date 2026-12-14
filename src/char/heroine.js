@@ -9,6 +9,7 @@ import { buildSantaWear, santaHatGeometry, SANTA_GLSL } from './heroine_santa.js
 import { buildSuitBody, SUIT_SHOULDER } from './suit_body.js';
 import { buildSuitGear } from './suit_gear.js';
 import { buildFrameBody, FRAME_SHOULDER } from './frame_suit.js';
+import { buildStreamlineJewels, buildStreamlineSilk } from './streamline.js';
 import { buildClassicBody, isClassicOutfit, buildLunaRenewBody, LUNA_STYLE } from './classic_body.js';
 import { buildClassicGear, buildClassicHeadset } from './classic_gear.js';
 import { buildClassicCape } from './classic_cape.js';
@@ -20,6 +21,8 @@ import { FACE, FACE_DEF, EYES, MOUTHS } from './face_tex.js';
 import { PAL_KAGUYA } from './palettes.js';
 import { DEFAULT_LOOK, normalizeOutfit } from './palettes.js';
 import { hairUniforms } from './heroine_head.js';
+import { addHairJewel, addEarring } from './hair_jewel.js';
+import { stepHeadSprings } from './hair_motion.js';
 const TALK_SHAPES = [MOUTHS.ah, MOUTHS.ah, MOUTHS.oh, MOUTHS.ee];
 import { SoftSystem } from './soft.js';
 import { buildHand_, GRIP } from './hands.js';
@@ -45,13 +48,14 @@ Surf surface(vec3 p, vec3 N){
   base = mix(base, tipCol, tip * 0.72);
   vec3 innerCol = mix(C_HAIR_IN * 0.8, C_HAIR_IN2, t);
   float inn = inner * smoothstep(0.04, 0.25, t);
-  base = mix(base, innerCol, inn);
+  // Keep the underlayer dark at the nape. The accent emerges along the lengths.
+  base = mix(base, innerCol, inn * mix(1.0, .36 + .56 * smoothstep(.31, .86, t), uHairSilk));
   hairTones(base);
   // The light on long hair: a band across it where it leaves the head and turns down the back, cut like the ring on the
   // crown — each lock takes it at its own height and length, and it slides with the eye.
   vec3 Vh = normalize(cameraPosition - vW);
   // (the same strokes as on the crown, one or two to a lock, where the hair has left the head and turns down the back)
-  float t0 = 0.40 + 0.04 * h1 - Vh.y * 0.04, mid = 1.0 - abs(ac);
+  float t0 = 0.37 + 0.09 * h1 - Vh.y * 0.04, mid = 1.0 - abs(ac);
   float band = hairStroke(sid * 1.7 + ac * 0.46 + 0.5 + h2, (t0 - t) * 0.62, 1.35) * (1.0 - inner) * step(0.12, h2);
   float lit = smoothstep(-0.25, 0.3, dot(N, uLightDir)), facing = smoothstep(0.05, 0.45, dot(N, Vh));
   float fair = smoothstep(0.06, 0.55, dot(C_HAIR, vec3(0.3, 0.5, 0.2)));
@@ -59,8 +63,37 @@ Surf surface(vec3 p, vec3 N){
   float across = smoothstep(0.02, 0.3, mid);
   // a second, softer one lower down, where the hair rounds over the back
   float t1 = 0.66 + 0.08 * h2 - Vh.y * 0.05;
-  float soft = exp(-pow((t - t1) / (0.05 + 0.03 * h1), 2.0)) * across * (1.0 - inner);
-  base = mix(base, C_HAIR_HI, soft * 0.22 * lit * facing * uHairSilk);
+  float d = (t - t1) / (0.05 + 0.03 * h1);
+  float soft = exp(-d*d) * across * (1.0 - inner);
+  base = mix(base, C_HAIR_HI, soft * 0.18 * lit * facing * uHairSilk);
+  base = hairSilk(base, t, ac, sid, (1.0 - inner * 0.68) * (0.37 + 0.63 * lit * facing) * uHairSilk);
+  // Even with the key behind her, the long locks pick up a cool reflection.
+  gShadeCol = mix(gShadeCol, base, (0.32 + 0.40 * tip) * uHairSilk);
+  gShadeCol += C_HAIR_HI * (0.07 + 0.10 * h2) * across * smoothstep(.13,.61,t) * (1.0 - fair) * uHairSilk;
+  float lobe=exp(-pow(abs((t-t0)/.052),2.));
+  base+=vec3(.036,.025,.112)*lobe*across*(.27+.72*lit)*(1.-fair)*(1.-inner);
+  base=mix(base,C_HAIR_HI,(.048+.047*lit)*smoothstep(.045,.24,t)*(1.-smoothstep(.37,.88,t))*across);
+  base+=vec3(.026,.023,.072)*(1.-fair)*(1.-smoothstep(.0,.36,t));
+  #ifdef LUNAR_SILK
+  // Two slender coloured ribbons turn across the locks with the rig.
+  // Fade the narrow glint as soon as it becomes a subpixel line.
+  float grain=.58*ac+.15*sin(t*8.+h1*7.)+.12*h2;
+  float bandLight=1.-smoothstep(.06,.38,abs(grain));
+  float stroke=1.-smoothstep(.006,.068+fwidth(ac),abs(grain+.176));
+  float zone=smoothstep(.085,.29,t)*(1.-smoothstep(.65,.99,t));
+  float reflected=zone*(.41+.57*facing)*(1.-.58*inner);
+  base=mix(base,C_HAIR_HI,reflected*(.084*bandLight+.174*stroke));
+  base=mix(base,C_HAIR_IN,.12*smoothstep(.49,.86,t));
+  gShadeCol=mix(gShadeCol,base,.24+.14*bandLight);
+  gLine=mix(gLine,base,.39*(1.-smoothstep(.11,.54,t)));
+  // A wide light boundary carries the scalp tone into the first free
+  // segments. Tight cel bands here reveal the quads of a bending lock.
+  float cap=1.-smoothstep(.13,.38,t);
+  float key=dot(N,uLightDir)+.21*band;
+  gLit=mix(smoothstep(-.092,.09,key),smoothstep(-.31,.32,key),cap);
+  gShadeCol=mix(gShadeCol,base,.265*cap);
+  #endif
+  gSelf=.31;
   s.shadow = 0.25 * band;
   s.base = base;
   s.emis = base * (tip * 0.07 + inn * 0.18) * mix(1.0, 0.15, uHairSilk);
@@ -196,21 +229,6 @@ function buildSword(pal, form = 'katana') {
   return { own, group: g, blade, bladeU, form, F, baseLocal: V3(0, base, 0), tipLocal: V3(-F.curve, base + L, 0), length: L };
 }
 
-function crescentGeo(R, r, off, depth) {
-  // outer disc (radius R) minus a disc of radius r centred at (off, 0): crescent opening to +X
-  const sh = new THREE.Shape();
-  const N = 30;
-  const xi = (R * R - r * r + off * off) / (2 * off);
-  const yi = Math.sqrt(Math.max(1e-9, R * R - xi * xi));
-  const t0 = Math.atan2(yi, xi), t1 = Math.atan2(yi, xi - off);
-  const pts = [];
-  for (let i = 0; i <= N; i++) { const a = t0 + (i / N) * (Math.PI * 2 - 2 * t0); pts.push([Math.cos(a) * R, Math.sin(a) * R]); }
-  for (let i = 1; i < N; i++) { const a = (Math.PI * 2 - t1) - (i / N) * (Math.PI * 2 - 2 * t1); pts.push([off + Math.cos(a) * r, Math.sin(a) * r]); }
-  pts.forEach((p, i) => (i ? sh.lineTo(p[0], p[1]) : sh.moveTo(p[0], p[1])));
-  sh.closePath();
-  return new THREE.ExtrudeGeometry(sh, { depth, bevelEnabled: true, bevelThickness: depth * 0.4, bevelSize: depth * 0.4, bevelSegments: 2, curveSegments: 4 });
-}
-
 // Ribbon bows: flat lobes radiating from a knot. Each lobe is narrow at the knot, flares to a rounded end with a soft notch,
 // and curves out of its plane (curve > 0 bends towards +Z as it goes out).
 function bowGeometry(K, lobes, o) {
@@ -270,7 +288,7 @@ export class Heroine {
     const lunaRe = this.lunaRe = frame && wear === LUNA_STYLE;
     if (lunaRe) this.classic = true;
     this.santaHat = (santa || wear === 6) && !opt.mask;
-    rig.headScale = rival ? 1.035 : luna ? LUNA_HEAD : this.look.outfit === 'knit' || leather || wafuku || santa ? 1.035 : HEAD_SCALE;
+    rig.headScale = this.costume === 'naval' ? .975 : rival ? 1.035 : luna ? LUNA_HEAD : this.look.outfit === 'knit' || leather || wafuku || santa ? 1.035 : HEAD_SCALE;
     const body = rival ? buildRivalBody(rig, pal, this.costume, lite) : lunaRe ? buildLunaRenewBody(rig, pal, lite) : frame ? buildFrameBody(rig, pal, lite) : leather ? buildLeatherBody(rig, pal, lite) : this.classic ? buildClassicBody(rig, pal, this.look.outfit, lite) : luna ? buildSuitBody(rig, pal, lite) : buildHeroineBody(rig, pal, this.look.outfit, lite);
     this.body = body;
     this.group.add(body.mesh);
@@ -289,7 +307,7 @@ export class Heroine {
       this.group.add(this.skirt.mesh); this.sets.push(this.skirt.set); this._ownGeo.push(this.skirt.geometry);
       this.bodyMorphs.push(prepareBodyMorph(this.skirt.mesh));
     } else if (!this.classic) {
-      this.garments = rival ? buildRivalLayers(rig, pal, this.costume, body.mesh.geometry) : leather ? buildLeatherLayers(rig, pal, lite) : wear === 5 ? buildFrameLeatherLayers(rig, pal, lite) : [];
+      this.garments = rival ? buildRivalLayers(rig, pal, this.costume, body.mesh.geometry) : leather ? buildLeatherLayers(rig, pal, lite) : wear === 5 && !pal.firefly ? buildFrameLeatherLayers(rig, pal, lite) : [];
       for (const layer of this.garments) {
         this.group.add(layer.mesh); this.sets.push(layer.set); this._ownGeo.push(layer.geometry);
         this.bodyMorphs.push(prepareBodyMorph(layer.mesh));
@@ -303,6 +321,7 @@ export class Heroine {
     this._sword();
     this._hair();
     this._cape();
+    if (!rival && !opt.mask) for (const system of this.softs) system.followPose = true;
     if (opt.mask) this._mask();
     // face state
     this.expr = FACE.neutral; this.blinkT = 2 + Math.random() * 2; this.blinkPhase = -1;
@@ -365,19 +384,9 @@ Surf surface(vec3 p, vec3 N){
     const hl = this._headLocalGroup();
     if (isRivalCostume(this.costume)) { this.tailRoots = []; this.earrings = []; addRivalOrnaments(this, this.costume); return; }
     const gold = solidSurf({ color: this.pal.gold, spec: 0.65, gloss: 48 });
-    const white = solidSurf({ color: [0.95, 0.94, 0.98], spec: 0.4, gloss: 50 });
-    const glow = solidSurf({ color: this.pal.gem, emis: this.pal.gemE });
-    const glowSoft = solidSurf({ color: this.pal.gem, emis: this.pal.gemE.map((v) => v * 0.42) });
-    // crescent hairpin (her left)
-    const cr = this._mk(crescentGeo(0.03, 0.026, 0.012, 0.003), gold, { outlineW: 0.001 });
-    cr.position.set(0.079, 1.693, 0.052); cr.rotation.set(0.1, 1.15, 0.5); hl.add(cr);
-    const gem = this._mk(new THREE.OctahedronGeometry(0.0085, 0), glow, { outline: false });
-    gem.position.set(0.09, 1.672, 0.058); gem.scale.y = 1.5; hl.add(gem);
-    this.gem = gem;
-    if (this.santaHat) {
-      // the Santa hat (heroine_santa.js): its band lies where the hairpin sits, so the pin stays in the drawer; the tip
-      // hangs over to her left about the point where the crown folds, on the same spring as the ahoge
-      cr.visible = gem.visible = false;
+    if (!this.santaHat) this.pendant = addHairJewel(this, hl);
+    else {
+      // The hat band sits where the pin would go.
       const hat = santaHatGeometry(), uni = () => ({ C_BLACK: { value: new THREE.Vector3(...this.pal.suit) }, C_WHITE: { value: new THREE.Vector3(...this.pal.white) }, C_VIOLET: { value: new THREE.Vector3(...this.pal.accent) } });
       const still = this._mk(hat.still, SANTA_GLSL, { aData: true, doubleSide: true, uniforms: uni(), outlineW: 0.0009 });
       hl.add(still);
@@ -399,11 +408,7 @@ Surf surface(vec3 p, vec3 N){
       cuff.rotation.y = Math.PI / 2; cuff.position.set(-0.088, 1.609, -0.003); hl.add(cuff);
     }
     // earrings (where the ears show: under the blunt side locks of a hime cut there is nothing to hang them from)
-    if (!hairStyle(this.look.hair).hime) for (const m of [1, -1]) {
-      const e = this._mk(new THREE.OctahedronGeometry(0.0075, 0), glowSoft, { outline: false });
-      e.scale.set(0.7, 1.9, 0.7); e.position.set(m * 0.083, 1.563, 0.012); hl.add(e);
-      this.earrings.push(e);
-    }
+    if (!hairStyle(this.look.hair).hime) for (const side of [1, -1]) this.earrings.push(addEarring(this, hl, side));
     // rabbit-ear ribbon tied at the top-back of the head (it echoes her drone, and is the silhouette you follow in play)
     // ties where a tail leaves the head
     for (const tr of this.tailRoots) {
@@ -448,7 +453,9 @@ Surf surface(vec3 p, vec3 N){
       hl.add(pv);
       this.headRibbon = pv;
     }
-    this.gear = this.classic ? buildClassicGear(this, bowGeometry) : this.frame ? [] : buildSuitGear(this);
+    this.gear = this.classic ? buildClassicGear(this, bowGeometry) : this.frame
+      ? this.look.suitStyle && !this.pal.frameShape ? [buildStreamlineJewels(this)] : []
+      : buildSuitGear(this);
   }
 
   _sword() {
@@ -509,6 +516,8 @@ Surf surface(vec3 p, vec3 N){
     const head = this.rig.b('head'), chest = this.rig.b('chest');
     const hb = this.rig.baseBind[this.rig.index.head], cb = this.rig.baseBind[this.rig.index.chest];
     const stH = hairStyle(this.look.hair), back = stH.back, bob = back === 'bob', silk = !!stH.silk, blunt = !!stH.blunt, style = this.look.hair;
+    const lunar=this.frame && style==='silk' && !this.costume && !this.pal.firefly;
+    const train=this.frame && silk && this.pal.suitStyle === 2 && !this.costume;
     const N = bob ? 6 : 15;
     // the curtain down the back: waist-length, or a bob that turns in under the jaw
     const add = (phiDeg, layer) => {
@@ -545,27 +554,57 @@ Surf surface(vec3 p, vec3 N){
     // back of the head (those places are fixed to it) and from the nape hangs free. So there is no rim that the hair falls from
     // under — the head and the hair down the back are one mass. phi: round the back from behind (0) toward her left.
     const hairC = this._headLocal([0, 1.652, -0.018]);
-    const long = (phiDeg, layer) => {
+    const long = (phiDeg, layer, wisp = false) => {
       const phi = phiDeg * DEG, sx = Math.sin(phi), cz = -Math.cos(phi), az = 180 - phiDeg, k = strands.length;
       // on the skull the lock is thin and all but in the surface; it comes out of it by degrees, at a height a little its own
       const e0 = layer ? 8 : 25 - 3.5 * ((k * 7) % 3), E = layer ? [e0, -5, -18] : [0, 1, 2, 3, 4].map((i) => e0 + ((-24 - e0) * i) / 4);
-      const LIFT = layer ? [-0.006, -0.002, 0.0005] : [-0.0045, -0.0012, 0.0014, 0.0027, 0.0034];
-      const pts = E.map((el, i) => hairCapPoint(style, az, el, LIFT[i] + (layer || k % 2 ? 0 : 0.0012)));      // (every other lock a little proud of its neighbours)
+      const LIFT = layer ? (lunar ? [-.014,-.009,-.006] : [-0.006, -0.002, 0.0005])
+        : lunar ? [-.008,-.005,-.0019,.001,.0034] : [-0.0045, -0.0012, 0.0014, 0.0027, 0.0034];
+      // Bury the wide roots beneath the reflective band on the crown.
+      // Let them curve out again at slightly different angles and heights.
+      const pts = E.map((el, i) => {
+        const sweep = lunar && !layer ? Math.sin(i * .75) * (3.1 + 2.2*Math.sin(phi*4.6)) : 0;
+        return hairCapPoint(style, az + sweep, el, LIFT[i] + (layer || k % 2 ? 0 : 0.0012));
+      });
       const m = pts.length, S = pts[m - 1];
       const uneven = (k % 3 === 1 ? 1 : k % 3 === 2 ? 0.45 : 0) * (blunt ? 0.018 : 0.055);      // (their ends at uneven lengths; cut straight, nearly level)
       const lenScale = (1 - 0.52 * Math.pow(Math.abs(phiDeg) / 100, 2)) * (layer ? 0.9 : 1) * (1 - uneven);      // (the sides end above the elbow: nothing stands out past the waist)
-      const n = 15, seg = 0.0425 * lenScale;
+      const n = lunar && !this.lite && !layer && !wisp ? 21 : 18;
+      const seg = .7072 * lenScale * (wisp ? .91 : 1) / (n - 1);
       const hx1 = sx * 0.108 * (layer ? 0.82 : 1), hz1 = -0.034 + cz * (layer ? 0.105 : 0.128);
-      for (let i = 1; i < n; i++) { const d = i * seg; let u = Math.min(1, d / 0.13); u = u * u * (3 - 2 * u); pts.push([S[0] + (hx1 - S[0]) * u, S[1] - d, S[2] + (hz1 - S[2]) * u - 0.02 * Math.min(1, d / 0.5)]); }
+      // A shallow S-curve travels across the mass, with loose strands curling away
+      // above it. Vary depth as well as width so the tips peel apart during a turn.
+      for (let i = 1; i < n; i++) {
+        const d = i * seg, t = i / (n - 1);
+        let u = Math.min(1, d / (lunar ? .206 : .13)); u = u * u * (3 - 2 * u);
+        const wave = (blunt?.014:wisp?.082:.043)*Math.sin(8.25*t+phi*1.47-.86)*Math.pow(t,1.21)
+          + .018*t*Math.cos(12*t+phi*3);
+        const fan = sx*((wisp?.066:.040)*Math.sin(Math.PI*t)+.030*t);
+        const depth = (wisp ? .058 : .029) * Math.sin(Math.PI*t) + .012 * Math.sin(phi*3 + 4.2*t) * t
+          + (train ? .034*(1-Math.cos(Math.PI*Math.max(0,(d-.305)/.41))) : 0)
+          + (lunar ? .021 * (phiDeg / 86) ** 2 : .046 * Math.max(0, (Math.abs(phiDeg) - 65) / 23));
+        pts.push([S[0] + (hx1 - S[0] + fan + wave) * u, S[1] - d, S[2] + (hz1 - S[2] - depth) * u - .027 * Math.min(1, d/.5)]);
+      }
       const rest = pts.map((q) => this._headLocal(q)), rest2 = rest.map((v) => V3(hb.x + v.x - cb.x, hb.y + v.y - cb.y, hb.z + v.z - cb.z));
       const w2 = pts.map((_, i) => { if (i < m) return 0; let w = Math.min(1, Math.max(0, ((i - m + 1) / (n - 1) - 0.1) / 0.34)); w = w * w * (3 - 2 * w); return w * 0.94; });
-      const t1 = blunt ? 0.86 : 0.74, cut = blunt ? 0.42 : 0.72, pw = blunt ? 2 : 1.5, tm = (m - 1) / (pts.length - 1);      // (tm: where it leaves the head)
+      const t1 = blunt ? 0.86 : 0.59 + .10 * (k % 3) / 2, cut = blunt ? 0.42 : lunar ? .963 : .93, pw = blunt ? 2 : 1.44, tm = (m - 1) / (pts.length - 1);      // (tm: where it leaves the head)
       const ss = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
-      const profile = (t) => (t < tm * 0.5 ? 0.3 + 0.7 * ss(t / (tm * 0.5)) : t < t1 ? 1 : 1 - cut * Math.pow((t - t1) / (1 - t1), pw));
-      strands.push({ bone: head, rest, bone2: chest, rest2, w2, normal: V3(sx, 0, cz), width: layer ? 0.05 : 0.058, thick: 0.013, profile,
-        thickProfile: (t) => (0.3 + 0.7 * ss((t - tm * 0.8) / 0.2)) * Math.min(1, profile(t) * 1.2), tipExt: blunt ? 0.007 : 0.016,
-        outlineProfile: (t) => ss((t - tm * 0.25) / (tm * 0.75)), center: hairC, round: m + 2,
-        damping: 0.94, radius: 0.014, pin: m, outline: 1.0, stiff0: 0.55, stiff1: 0.006, stiffPow: 3.2 });
+      const rootLength=tm*(lunar ? .94 : .5);
+      const profile = (t) => {
+        // At the scalp, adjacent roots are about 22 mm apart. A 47 mm
+        // section lets one flat lock cut right through two neighbours.
+        // Spread to full width only as the free lengths fan out.
+        const spread = lunar && !layer && !wisp ? .64 + .36 * ss((t-tm)/.31) : 1;
+        return spread * (t < rootLength ? 0.3 + 0.7 * ss(t / rootLength) : t < t1 ? 1 : 1 - cut * Math.pow((t - t1) / (1 - t1), pw));
+      };
+      strands.push({ bone: head, rest, bone2: chest, rest2, w2, normal: V3(sx, 0, cz), width: wisp ? .0085 : layer ? .042 : .047, thick: wisp ? .003 : .011, profile,
+        thickProfile: (t) => (0.3 + 0.7 * ss((t - tm * 0.8) / 0.2)) * Math.min(1, profile(t) * 1.2), tipExt: blunt ? .007 : lunar ? .023 : .016,
+        outlineProfile: (t) => ss((t - tm * 0.25) / (tm * 0.75)), center: hairC, round: m + (lunar ? 4 : 2),
+        // Transport the arc with the torso. Residual velocity alone can
+        // flip an entire long chain on the next contact with the train.
+        damping: train ? .48 : .914 + .006 * (k % 3), radius: wisp ? .010 : lunar && layer ? .006 : .014, pin: m, outline: wisp ? .44 : .80,
+        stiff0: .55, stiff1: train ? .028 : (wisp ? .007 : .010) + .0007 * (k % 4),
+        stiffPow: 3.2, bend: train ? .55 : .47, carry: train ? .86 : layer ? .26 : .16 });
     };
     // a tail: a bundle that leaves the head along `out`, then hangs
     const tail = (root, out, count, len, spread) => {
@@ -593,31 +632,56 @@ Surf surface(vec3 p, vec3 N){
     if (back === 'twin') for (const tr of this.tailRoots) tail(tr.p, tr.o, 6, 0.62, 0.0125);
     else if (back === 'pony') tail(this.tailRoots[0].p, this.tailRoots[0].o, 8, 0.68, 0.0155);
     else if (silk && this.frame) {
-      for (let i = 0; i < 11; i++) long(-88 + (i * 176) / 10, 0);
+      for (let i = 0; i < 15; i++) long(-86 + (i * 172) / 14, 0);
       for (let i = 0; i < 6; i++) long(-70 + (i * 140) / 5, 1);
+      if (!this.lite && !blunt) for (const angle of [-83,-69,-57,-33,-12,15,38,59,73,83]) long(angle, 0, true);
     } else {
       const outerCount = silk ? 17 : 13, innerCount = silk ? 8 : 6;
       for (let i = 0; i < outerCount; i++) add(-88 + (i * 176) / (outerCount - 1), 0);
       for (let i = 0; i < innerCount; i++) add(-70 + (i * 140) / (innerCount - 1), 1);
     }
-    if (silk && this.frame) for (const side of [-1, 1]) for (let layer = 0; layer < 2; layer++) {
+    if (silk && this.frame) for (const side of [-1, 1]) for (let layer = 0; layer < (blunt || this.lite?2:3); layer++) {
       // the hair before the ear: out of the cap above the temple, down past the ear, over the shoulder to the breast
-      const off = layer * 0.012, az = side * (72 + layer * 13);
+      const off = layer * 0.012, az = side * (67 + layer * 10);
       const sk = [[22, -0.0045], [10, -0.001], [-3, 0.0016], [-15, 0.003]].map(([el, lf]) => hairCapPoint(style, az, el, lf));
-      const low = blunt ? [[0.100 + off, 1.5, 0.05], [0.121 + off, 1.39, 0.094], [0.121 + off, 1.28, 0.122], [0.109 + off, 1.165 + layer * 0.06, 0.122]]
-        : [[0.097 + off, 1.5, 0.05], [0.118 + off, 1.39, 0.092], [0.116 + off, 1.29, 0.118], [0.098 + off, 1.2 + layer * 0.05, 0.112]];
+      // Feather the root over the head collider before the free
+      // section begins, avoiding a sudden outward jump at the ear.
+      if(lunar)for(let i=1;i<sk.length;i++){
+        const px=sk[i][0],py=sk[i][1]-1.64,pz=sk[i][2]+.012;
+        const target=Math.sqrt(Math.max(0,.109*.109-py*py));
+        const ratio=1+Math.max(0,target/Math.hypot(px,pz)-1)*(i/3)**2;
+        sk[i][0]=px*ratio;sk[i][2]=pz*ratio-.012;
+      }
+      // Guide the two front curtains around the collar before releasing
+      // them over the shoulder. Each successive lock ends higher. Keeping
+      // the result monotone in Y avoids folding the tips back on themselves.
+      const low = lunar ? [
+        [.086+off,1.543,.065],[.099+off,1.473,.084+off*.34],
+        [.123+off,1.398,.128],[.14+off,1.332+.016*layer,.149],
+        [.135+off,1.266+.032*layer,.162-.32*off],[.099+off,1.174+.052*layer,.148-.42*off],
+        [.093+off,1.105+.065*layer+.012*side,.126-.5*off],
+        [.124+off*1.59,1.038+.071*layer+.031*side,.12-.74*off]
+      ] : blunt ? [[0.100 + off, 1.5, 0.05], [0.121 + off, 1.39, 0.094], [0.121 + off, 1.28, 0.122], [0.109 + off, 1.165 + layer * 0.06, 0.122]]
+        : [[.087+off,1.52,.067],[.112+off,1.422,.101],[.138+off,1.342,.139],
+        [.124+.67*off,1.274,.157],[.092+off*2,1.176+.018*layer,.143],[.106+off*2,1.098+.052*layer+.045*side,.099]];
       const curve = new THREE.CatmullRomCurve3([V3(sk[3][0], sk[3][1], sk[3][2])].concat(low.map(([x, y, z]) => V3(side * x, y, z))));
-      const pts = sk.slice(0, 3).map((q) => V3(q[0], q[1], q[2])).concat(curve.getPoints(14));
+      const pts = sk.slice(0, 3).map((q) => V3(q[0], q[1], q[2])).concat(lunar?curve.getSpacedPoints(this.lite?20:29):curve.getPoints(14));
       const rest = pts.map(v => this._headLocal([v.x, v.y, v.z]));
       const rest2 = rest.map(v => V3(hb.x + v.x - cb.x, hb.y + v.y - cb.y, hb.z + v.z - cb.z));
-      const w2 = rest.map((_, i) => { const k = Math.min(1, Math.max(0, (i - 3) / 9)); return k * k * (3 - 2 * k) * 0.94; });
+      const w2 = rest.map((_, i) => { const k = Math.min(1, Math.max(0, (i - 3) / (lunar?.52*(rest.length-4):9))); return k * k * (3 - 2 * k) * 0.94; });
       const ss = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); }, tm = 3 / (pts.length - 1);
       const end = blunt ? (t) => (t < 0.88 ? 1 : 1 - 0.5 * Math.pow((t - 0.88) / 0.12, 2)) : (t) => Math.pow(Math.max(0, 1 - Math.pow(Math.max(0, (t - 0.45) / 0.55), 1.9)), 0.66);
       const profile = (t) => (t < tm * 0.6 ? 0.3 + 0.7 * ss(t / (tm * 0.6)) : end(t));
-      strands.push({ bone: head, rest, bone2: chest, rest2, w2, normal: V3(side * 0.9, 0, 0.42).normalize(),
-        width: blunt ? (layer ? 0.02 : 0.038) : layer ? 0.016 : 0.034, thick: layer ? 0.006 : 0.0085, profile,
+      strands.push({ bone: head, rest, bone2: chest, rest2, w2, normal: V3(side * .57, 0, .82).normalize(),
+        width: blunt ? (layer ? 0.02 : 0.038) : layer===2?.006:layer?.016:.031, thick: layer===2?.002:layer?.005:.0078, profile,
         thickProfile: (t) => (0.4 + 0.6 * ss((t - tm * 0.8) / 0.2)) * Math.min(1, profile(t) * 1.2), outlineProfile: (t) => 0.58 * ss((t - tm * 0.25) / (tm * 0.75)) / 0.58, center: hairC, round: 5,
-        tipExt: 0.006, damping: 0.95, radius: 0.009, pin: 4, outline: 0.58, stiff0: 0.72, stiff1: 0.022, stiffPow: 2.5, gravityScale: 0.45,
+        tipExt: .006, damping: layer ? .949 : .934, radius: .009, pin: 4, outline: layer===2?.26:.47, stiff0: .76, stiff1: layer ? .047 : .052, stiffPow: 2.5, gravityScale: .45, bend: .72, carry: .31,
+        ...(lunar?{
+          width:[.025,.012,.0045][layer],thick:[.0072,.004,.0019][layer],outline:[.4,.34,.2][layer],
+          faceLock:true, damping:.916+.006*layer,stiff0:.7,stiff1:[.045,.036,.023][layer],
+          bend:this.lite?.385:.312,carry:.21+.067*layer,gravityScale:.37,
+          radius:.008,tipExt:.004,
+        }:{}),
       });
     }
     else if (silk) for (const side of [-1, 1]) for (let layer = 0; layer < 2; layer++) {
@@ -642,16 +706,32 @@ Surf surface(vec3 p, vec3 N){
         stiff0: 0.72, stiff1: 0.022, stiffPow: 2.5, gravityScale: 0.45,
       });
     }
-    const set = makeToonSet(HAIR_STRAND_SURF, { aData: true, sNormal: true, uniforms: hairUniforms(this.pal) });
+    const set = makeToonSet(HAIR_STRAND_SURF, { defines:lunar?{LUNAR_SILK:1}:{},aData: true, sNormal: true, uniforms: hairUniforms(this.pal) });
     set.uniforms.uOutlineW.value = this.frame ? 0.001 : 0.0013;
     this.sets.push(set);
     const mats = [set.main, set.outline, set.shadow];
-    this.hair = new SoftSystem(strands, mats, { ring: 8, gravity: -7.5, colliders: this._colliders(), strandId: true, sNormal: 0.72 });
+    let colliders = this._colliders();
+    // The two panels of 宵藤 ride several centimetres above the body.
+    // Give only the hair a broader envelope, so the free tips slide over
+    // the fabric. The train still hangs from the original waist anchors.
+    if (train) {
+      colliders = colliders.concat([-1, 0, 1].map(side => ({
+        bone: this.rig.b('hips'), w: V3(0, 0, 0),
+        local: this._boneLocal('hips', [side*.096, .89, side ? -.093 : -.109]),
+        r: .153,
+      })));
+    }
+    this.hair = new SoftSystem(strands, mats, { hz:this.lite?60:120, ring: this.lite?8:10, gravity: -7.5, colliders, strandId: true, sNormal: 0.72 });
     applyToonSet(this.hair.geometry, set);
     this.scene.add(this.hair.mesh);
   }
   _cape() {
     if (this.wafuku) { this.softs = buildWafukuSoft(this); return; }
+    if (this.frame && (this.pal.suitStyle | 0) === 2 && !this.costume) {
+      this.cape = buildStreamlineSilk(this);
+      this.softs = [this.hair, this.cape];
+      return;
+    }
     if (this.frame && (this.pal.suitStyle | 0) === 7) { this.softs = [this.hair, buildChinaPanels(this)]; return; }      // (華紋's two long panels)
     if ((this.frame && !this.lunaRe) || this.look.outfit === 'knit' || this.look.outfit === 'leather' || this.santa || isRivalCostume(this.costume)) { this.softs = [this.hair]; return; }
     const P = this.pal, u3 = (a) => ({ value: new THREE.Vector3(a[0], a[1], a[2]) });
@@ -726,6 +806,8 @@ Surf surface(vec3 p, vec3 N){
     if (!BODY_MODE.dynamic) { bust = BODY_MODE.bust; hip = BODY_MODE.hip; }
     const shape = bodyShape(bust, hip, waist);
     Object.assign(this.look, shape);
+    // Shizuru's hip height is shared by her body, garments, rig and hair contacts.
+    if (this.costume === 'naval') shape.legLift = .034;
     for (const target of this.bodyMorphs) applyBodyMorph(target, shape);
     this.rig.setProportions(shape);
     for (const ghost of this.ghosts || []) {
@@ -845,7 +927,7 @@ Surf surface(vec3 p, vec3 N){
   setFlash(r, g, b, a) { for (const s of this.sets) s.uniforms.uFlash.value.set(r, g, b, a); }
   // call after bones are posed for this frame
   update(dt, floorY = 0) {
-    // face / blink (eyes and mouth are separate layers; blinking only swaps the eyes)
+    // Eyes and lips have independent timing.
     this.blinkT -= dt;
     const def = FACE_DEF[this.expr] || FACE_DEF[0];
     let eye = def[0];
@@ -862,22 +944,27 @@ Surf surface(vec3 p, vec3 N){
       if (this._tm !== null && this._tm !== undefined && def[1] !== MOUTHS.shout) mouth = this._tm;
     }
     const blinkable = eye === EYES.open || eye === EYES.sharp || eye === EYES.smile || eye === EYES.wide;
+    let shut = 0;
     if (blinkable) {
       if (this.blinkT < 0) { this.blinkPhase = 0; this.blinkT = 2.0 + Math.random() * 3.6; if (Math.random() < 0.18) this.blinkT = 0.32; }
       if (this.blinkPhase >= 0) {
         this.blinkPhase += dt;
         const p = this.blinkPhase;
-        const half = eye === EYES.sharp ? EYES.sharpHalf : EYES.half;
-        if (p < 0.045) eye = half; else if (p < 0.115) eye = EYES.closed; else if (p < 0.16) eye = half; else this.blinkPhase = -1;
+        // A quick downstroke, brief contact, then a slower release.
+        // Kaguya's lids close independently of her brows and blush.
+        const u = Math.max(0, Math.min(1, p / .068, (.197 - p) / .106));
+        shut = u * u * (3 - 2 * u);
+        if (shut > .925 && !this.head.lidBlend) { eye = EYES.closed; shut = 0; }
+        if (p >= .197) this.blinkPhase = -1;
       }
-    }
-    // Manual pose previews own their blink and lip-sync envelope. In play, the original expression system runs unchanged.
+    } else this.blinkPhase = -1;
+    // Manual pose previews own their blink and lip-sync envelope.
     const manual = this.studioFace;
-    this.head.set.uniforms.uFaceManual.value = manual ? 1 : 0;
+    this.head.set.uniforms.uFaceManual.value = manual ? 1 : -shut;
     if (manual) {
       const value = (key, fallback, lo, hi) => Number.isFinite(+manual[key]) ? Math.max(lo, Math.min(hi, +manual[key])) : fallback;
       const eo = value('eyeOpen', 1, 0, 1), mo = value('mouthOpen', 0, 0, 1);
-      eye = eo <= 0.035 ? EYES.closed : def[0];
+      eye = eo <= 0.035 && !this.head.lidBlend ? EYES.closed : def[0];
       mouth = mo <= 0.025 ? def[1] : MOUTHS.shout;
       this.head.set.uniforms.uFaceControl.value.set(eo, value('browY', 0, -1, 1), value('browShape', 0, -1, 1), mo);
     }
@@ -903,26 +990,19 @@ Surf surface(vec3 p, vec3 N){
       // a wide shift of the eyes comes with a blink
       if (Math.abs(tx - g.px) > 0.0035 && this.blinkPhase < 0) this.blinkT = Math.min(this.blinkT, 0.05);
       g.px = tx;
-      const k = Math.min(1, dt * 26);
+      const k = 1 - Math.exp(-dt * 32);
       g.x += (tx + g.sx - g.x) * k; g.y += (ty + g.sy - g.y) * k;
       this.head.set.uniforms.uGaze.value.set(g.x, g.y);
-      const ub = this.head.set.uniforms.uBlush; ub.value += ((this.blush || 0) - ub.value) * Math.min(1, dt * 2.5);
-    }
-    // ahoge and ribbon ears: little springs that lag behind head motion
-    if (this.hairCap.ahoge || this.headRibbon || this.santaTip) {
-      const a = this._ah || (this._ah = { p: new THREE.Vector3(), init: false, list: [[this.hairCap.ahoge, 1, 150, 8], [this.headRibbon, 0.45, 110, 9], [this.santaTip, 0.7, 70, 6.5]].filter((e) => e[0]).map((e) => ({ o: e[0], g: e[1], k: e[2], c: e[3], rx: 0, rz: 0, vx: 0, vz: 0 })) });
-      hbone.getWorldPosition(_av);
-      if (!a.init) { a.p.copy(_av); a.init = true; }
-      _av2.copy(_av).sub(a.p).divideScalar(Math.max(dt, 1e-3)); a.p.copy(_av);
-      _av2.applyQuaternion(_fq);
-      const sdt = Math.min(dt, 1 / 30), cl = (v) => Math.max(-0.55, Math.min(0.55, v));
-      for (const e of a.list) {
-        const tx = cl(-_av2.z * 0.07 + _av2.y * 0.03) * e.g, tz = cl(_av2.x * 0.07) * e.g;
-        e.vx += ((tx - e.rx) * e.k - e.vx * e.c) * sdt; e.rx += e.vx * sdt;
-        e.vz += ((tz - e.rz) * e.k - e.vz * e.c) * sdt; e.rz += e.vz * sdt;
-        e.o.rotation.set(e.rx, 0, e.rz);
+      // In a soft smile, the lids relax and follow the vertical gaze a little
+      // after the eyes. A blink closes the remaining gap from that pose.
+      const rest = this.expr === FACE.soft ? Math.max(.08, Math.min(.2, .14 - 18 * g.y)) : 0;
+      g.lid = rest + ((g.lid ?? rest) - rest) * Math.exp(-dt * 12);
+      if (!manual && eye === EYES.open && g.lid > .002) {
+        this.head.set.uniforms.uFaceManual.value = -(shut + (1 - shut) * g.lid);
       }
+      const ub = this.head.set.uniforms.uBlush; ub.value += ((this.blush || 0) - ub.value) * (1 - Math.exp(-dt * 2.5));
     }
+    stepHeadSprings(this, dt, hbone, _fq);
     // blade power
     this.bladeOn += (this.bladeTarget - this.bladeOn) * Math.min(1, dt * 14);
     const bo = this.bladeOn;
@@ -960,8 +1040,6 @@ Surf surface(vec3 p, vec3 N){
       for (const j of J) j.update(jdt, jg);
     }
     this.group.updateMatrixWorld(true);
-    // ornaments
-    if (this.gem) this.gem.rotation.y += dt * 2.0;
     // soft bodies
     for (const s of this.softs) { s.floorY = floorY; s.updateColliders(); s.update(dt); }
   }

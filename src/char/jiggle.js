@@ -59,20 +59,24 @@ export class Jiggle {
         const dx = _t.x - this.tp.x, dy = _t.y - this.tp.y, dz = _t.z - this.tp.z, sp = Math.hypot(dx, dy, dz) / dt;
         if (sp > this.vmax) { const f = 1 - this.vmax / sp; this.shift(dx * f, dy * f, dz * f); }
       }
-      const w = Math.PI * 2 * this.freq, k = w * w, c = 2 * this.damp * w;
-      const n = Math.max(1, Math.min(10, Math.ceil(dt / 0.006)));
-      const h = dt / n;
-      // anchor velocity over this frame: the damper works against motion relative to the body, so steady travel leaves no lag
-      const ax = (_t.x - this.tp.x) / dt, ay = (_t.y - this.tp.y) / dt, az = (_t.z - this.tp.z) / dt;
-      for (let i = 1; i <= n; i++) {
-        // the anchor glides from where it was last frame to where it is now (sampled at the start of each sub-step,
-        // like the mass, so travelling at a steady speed leaves exactly no offset)
-        _x.copy(this.tp).lerp(_t, (i - 1) / n);
-        this.v.x += (k * (_x.x - this.p.x) - c * (this.v.x - ax)) * h;
-        this.v.y += (k * (_x.y - this.p.y) - c * (this.v.y - ay)) * h;
-        this.v.z += (k * (_x.z - this.p.z) - c * (this.v.z - az)) * h;
-        this.p.addScaledVector(this.v, h);
+      // Solve the damped oscillator in the moving anchor's frame exactly for
+      // this interval. No change in spring stiffness as the frame rate varies.
+      const w = Math.PI * 2 * this.freq, a = this.damp * w, b2 = w * w - a * a;
+      let c, s;
+      if (Math.abs(b2) < 1e-8) {
+        c = Math.exp(-a * dt); s = dt * c;
+      } else if (b2 > 0) {
+        const b = Math.sqrt(b2), decay = Math.exp(-a * dt);
+        c = decay * Math.cos(b * dt); s = decay * Math.sin(b * dt) / b;
+      } else {
+        const b = Math.sqrt(-b2), slow = Math.exp((-a + b) * dt), fast = Math.exp((-a - b) * dt);
+        c = .5 * (slow + fast); s = .5 * (slow - fast) / b;
       }
+      _x.subVectors(_t, this.tp).multiplyScalar(1 / dt); // constant anchor velocity
+      _d.subVectors(this.p, this.tp);
+      this.v.sub(_x);
+      this.p.copy(_t).addScaledVector(_d, c + a * s).addScaledVector(this.v, s);
+      this.v.multiplyScalar(c - a * s).addScaledVector(_d, -w * w * s).add(_x);
     }
     this.tp.copy(_t);
     // lag behind the anchor, with a soft limit

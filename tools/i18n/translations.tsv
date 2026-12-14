@@ -83,7 +83,7 @@ UIを隠す	Hide UI	隐藏界面	UI 숨기기
 倒れるまで戦う	Fight until you fall	战斗到倒下	쓰러질 때까지 싸운다
 一対一決闘	One-on-One Duel	一对一决斗	1대1 결투
 5人の騎士 / 三形態	5 knights / three forms	5位骑士 / 三种形态	5명의 기사 / 3형태
-ACT 01 / 渋谷	ACT 01 / Shibuya	ACT 01 / 涩谷	ACT 01 / 시부야
+ACT 01 / 渋谷	ACT 01 / Shibuya	第01幕 / 涩谷	제01막 / 시부야
 物語モード	Story Mode	故事模式	스토리 모드
 決闘の戦績	Duel records	决斗战绩	결투 전적
 戦績	Records	战绩	전적
@@ -131,6 +131,7 @@ K / 右クリック	K / Right click	K / 右键单击	K / 우클릭
 難易度	Difficulty	难度	난이도
 画質	Graphics	画质	화질
 音量	Volume	音量	음량
+効果音（SE）	Sound effects	音效	효과음
 目の大きさ	Eye size	眼睛大小	눈 크기
 確認用	For review	确认用	확인용
 場面スキップ	Scene skip	场景跳转	장면 건너뛰기
@@ -1327,3 +1328,392 @@ cu:普通	Normal	普通	보통
 ラストステージ	Last Stage	最终关	라스트 스테이지
 鬼火	Oni Fire	鬼火	도깨비불
 鬼神	Oni God	鬼神	귀신
+月下演武	Lunar Tide	月下演武	월하 연무
+三連戦　奥義満タン	3 waves · Ultimate ready	三波战斗　奥义已满	3연전 · 궁극기 충전 완료
+ゲーム開始	Start Game	开始游戏	게임 시작
+月を映す水面で、刀兵と近衛機を倒す。	Defeat the troopers and elite guard on the moonlit water.	在倒映月色的水面击败刀兵和近卫机。	달빛이 비치는 수면 위에서 검병과 근위기를 쓰러뜨리세요.
+白い閃きを弾き、反撃しよう。	Parry the white flash, then counter.	弹反白光，立刻反击。	하얀 섬광을 튕겨낸 후 반격하세요.
+敵が現れたら奥義で一掃しよう。	Use your Ultimate when the enemies appear.	敌人出现时，用奥义一扫而空。	적이 나타나면 궁극기로 쓸어버리세요.
+最後の一団。大槌の赤い予兆は回避しよう。	Last wave. Dodge the hammer when the red warning appears.	最后一波。红色预警时闪避大锤。	마지막 부대입니다. 붉은 예고가 뜨면 망치를 피하세요.
+波紋	Ripples	波纹	파문
+残月	Setting Moon	残月	잔월
+花吹雪	Petal Storm	落花如雪	꽃보라
+月蝕トーキョー | ECLIPSE TOKYO · Version Astra 6.3	Eclipse Tokyo · Version Astra 6.3	月蚀东京 · Astra 6.3 版	월식 도쿄 · Astra 6.3 버전
+作戦経路	Mission Route	行动路线	작전 경로
+最上階	Top Floor	顶层	최상층
+東京の封鎖を解くため、防衛網を突破して天ノ柱を目指す。	Break through the defenses and reach the Pillar of Heaven to lift the lockdown on Tokyo.	突破防线，前往天之柱，解除东京封锁。	방어망을 뚫고 하늘의 기둥에 도달해 도쿄의 봉쇄를 해제하자.
+流派 月読流 ／ 刀 朧月	Style  Tsukuyomi  /  Blade  Oborozuki	流派 月读流 ／ 佩刀 胧月	유파 츠쿠요미류 / 검 오보로즈키
+前のモデル	Previous model	上一个模型	이전 모델
+カグヤに戻す	Back to Kaguya	切换回辉夜	카구야로 돌아가기
+次のモデル	Next model	下一个模型	다음 모델
+対決	Duel	对决	대결
+ドラッグで回転	Drag to rotate	拖动旋转	드래그하여 회전
+正面	Front	正面	정면
+表示切替	Switch view	切换视图	보기 전환
+読み込み中	Loading	加载中	불러오는 중
+人物鑑賞	Character Viewer	角色鉴赏	캐릭터 감상
+月読流	Tsukuyomi Style	月读流	츠쿠요미류
+宵藤	Dusk Wisteria	宵藤	황혼의 등꽃
+奥義を試せる三連戦	Three waves with your Ultimate ready	开场即可使用奥义的三连战	시작부터 오의를 쓸 수 있는 3연전
+生き残り戦	Survival	生存战	생존전
+相手を選ぶ	Choose an opponent	选择对手	상대 선택
+全画面	Full screen	全屏	전체 화면
+日本語	Japanese	日语	일본어
+衣装と髪型	Outfit & Hair	服装与发型	의상과 헤어스타일
+服	Clothes	服饰	옷
+カグヤをドラッグして後ろ姿も確認できます。	Drag Kaguya to see her from behind.	拖动辉夜即可查看背面。	카구야를 드래그해 뒷모습도 확인해 보세요.
+決定	Confirm	确定	확인
+弾いた直後の一撃は威力が上がる	The first strike after a parry deals more damage	弹反后的第一击伤害更高	튕겨내기 직후 첫 공격의 위력이 증가합니다
+防衛網を突破し、天ノ柱でミカゲを倒して東京の封鎖を解く。	Break through the defenses and defeat Mikage at the Pillar of Heaven to lift the lockdown on Tokyo.	突破防线，在天之柱击败御影，解除东京封锁。	방어망을 뚫고 하늘의 기둥에서 미카게를 쓰러뜨려 도쿄의 봉쇄를 해제하자.
+第1幕「渋谷」から	Start at Act 1, “Shibuya”	从第1幕“涩谷”开始	제1막 ‘시부야’부터 시작
+到達済みの場面から再開	Resume from a scene you've reached	从已到达的场景继续	도달한 장면부터 이어 하기
+未到達の場面も選択できる	Select any scene, even those you haven't reached	可选择尚未到达的场景	아직 도달하지 않은 장면도 선택 가능
+今回の挑戦で使う効果を1つ選択	Choose one effect for this run	为本轮挑战选择一个效果	이번 도전에 적용할 효과를 하나 선택하세요
+ここで難易度を変更できます。	You can change the difficulty here.	可在这里更改难度。	여기서 난이도를 변경할 수 있습니다.
+街を読み込み中	Loading city	正在加载城市	도시 불러오는 중
+人物を読み込み中	Loading characters	正在加载角色	캐릭터 불러오는 중
+舞台を読み込み中	Loading stage	正在加载场景	스테이지 불러오는 중
+描画の準備中	Preparing graphics	正在准备画面	화면 준비 중
+」の続きから	” — Resume	”继续	’부터 이어 하기
+幕	Act	幕	막
+黒	Black	黑色	검정
+茶	Brown	棕色	갈색
+銀	Silver	银色	은색
+真紅	Crimson	深红	진홍색
+琥珀	Amber	琥珀色	호박색
+金	Gold	金色	금색
+若葉	Leaf Green	嫩绿	연두색
+翠	Emerald	翠绿	비취색
+水	Aqua	水蓝	하늘색
+蒼	Azure	苍蓝	푸른색
+菫	Violet	紫罗兰	보라색
+藤	Wisteria	藤紫	등꽃색
+桃	Pink	桃粉	분홍색
+紅×蒼	Red × Azure	红 × 苍蓝	빨강 × 파랑
+金×菫	Gold × Violet	金 × 紫罗兰	금색 × 보라
+翠×金	Emerald × Gold	翠绿 × 金	비취 × 금색
+水×桃	Aqua × Pink	水蓝 × 桃粉	하늘 × 분홍
+宵	Dusk	暮色	땅거미
+栗	Chestnut	栗色	밤색
+亜麻	Flaxen	亚麻色	아마색
+白	White	白色	흰색
+紅	Red	红色	빨강
+橙	Orange	橙色	주황색
+翡翠	Jade	翡翠绿	옥색
+藍	Indigo	靛蓝	남색
+桜	Sakura	樱粉	벚꽃색
+墨×紅	Ink × Red	墨黑 × 红	먹색 × 빨강
+銀×藤	Silver × Wisteria	银 × 藤紫	은색 × 등꽃색
+流し	Side-swept	斜刘海	옆으로 넘긴 앞머리
+ぱっつん	Blunt fringe	齐刘海	일자 앞머리
+紺	Navy	藏蓝	짙은 남색
+臙脂	Burgundy	酒红	자주색
+流線	Streamline	流线	유선
+刻印	Sigil	刻印	각인
+華紋	Floral Brocade	华纹	화문
+チャイナ	Qipao	旗袍	치파오
+弧光	Arc Light	弧光	호광
+私服	Casual	便装	사복
+レザー	Leather	皮衣	가죽 재킷
+トレーニング	Training	训练服	훈련복
+紅月の衛士	Crimson Moon Guard	红月卫士	붉은 달의 수호병
+黒龍	Black Dragon	黑龙	흑룡
+夜叉	Yasha	夜叉	야차
+白面	White Mask	白面	백면
+金剛	Vajra	金刚	금강
+青藍	Cobalt	青蓝	청람
+遠見	Far Sight	远望	천리안
+荒神	Wrath	荒神	황신
+鬼灯	Hozuki	鬼灯	호오즈키
+飛翔	Flight	飞翔	비행
+紫電天翔を再生	Play Violet Lightning Soar	播放紫电天翔	자전천상 재생
+分身戦	Mirror Duel	分身战	분신전
+シズルの最終形態と練習	Practice against Shizuru's final form	与最终形态的静流练习对战	시즈루의 최종 형태와 연습 대결
+薄め	Light	浅	연하게
+普通	Normal	适中	보통
+濃いめ	Deep	深	진하게
+あら、毛先がはねてる？	Oh, is my hair sticking up?	咦，发梢翘起来了吗？	어머, 머리끝이 삐쳤나?
+そっとね。	Gently, now.	轻一点哦。	살살 해 줘.
+じっと見られると、照れるんだけど。	You're making me blush, staring like that.	你一直这么盯着我，我会害羞的。	그렇게 빤히 보면 쑥스럽잖아.
+何かついてる？	Is there something on me?	我身上沾了什么吗？	뭐 묻었어?
+びっくりした。声をかけてからにして。	You startled me. Say something first.	吓我一跳。先打声招呼嘛。	깜짝이야. 먼저 말 좀 해 줘.
+ちょっと、そこはだめ。	Hey, hands off.	喂，那里不行。	잠깐, 거긴 안 돼.
+後ろも見てくれる？	How does it look from the back?	也帮我看看背面吧？	뒤쪽도 봐 줄래?
+気に入った？	Like it?	喜欢吗？	마음에 들어?
+袖の長さ、これでいいかな。	Are the sleeves the right length?	袖子这么长合适吗？	소매 길이는 이 정도면 될까?
+はい、握手。	Here, shake on it.	来，握个手。	자, 악수.
+刃の色、変えてみる？	Want to change the blade color?	要换个刀刃颜色吗？	칼날 색을 바꿔 볼까?
+はい、そこまで。	All right, that's enough.	好了，就到这里。	자, 거기까지.
+もう少し近くで見て。	Take a closer look.	再靠近一点看看。	조금 더 가까이서 봐.
+顔、赤い？	Am I blushing?	我脸红了吗？	나 얼굴 빨개졌어?
+袖の藤、気に入ってるの。	I love the wisteria on these sleeves.	我很喜欢袖子上的紫藤花。	소매의 등꽃 무늬가 마음에 들어.
+横から見ると、肩の線がきれいでしょ？	See how the shoulders curve in profile?	从侧面看，肩膀的线条很漂亮吧？	옆에서 보면 어깨선이 예쁘지?
+月鋼ね。これで出る？	Moonsteel. Shall I wear it into battle?	月钢啊。就穿这套出战吗？	월강이네. 이걸 입고 나갈까?
+脚の印、月と藤よ。	Those markings on my leg are the moon and wisteria.	腿上的图案是月亮和紫藤。	다리의 문양은 달과 등꽃이야.
+この結び目、ほどくのにひと苦労よ。	You wouldn't believe how hard this knot is to undo.	这个结解起来可费劲了。	이 매듭 풀기가 보통 힘든 게 아냐.
+帯、少しきつく締めすぎたかしら。	Did I tie the sash too tight?	腰带是不是系得太紧了？	허리띠를 너무 꽉 맸나?
+縁取り、見える？	Can you see the trim?	看得到镶边吗？	테두리 보여?
+私服で出撃？ いいわよ。	Go out in casual clothes? Sure.	穿便装出战？好啊。	사복 차림으로 출격하자고? 좋아.
+このジャケット、肩が動かしやすいの。	I can move my shoulders easily in this jacket.	这件夹克穿着很方便活动肩膀。	이 재킷은 어깨를 움직이기 편해.
+赤、似合う？	Does red suit me?	红色适合我吗？	빨간색 잘 어울려?
+準備運動、付き合う？	Want to warm up with me?	一起热个身吗？	같이 몸 좀 풀까?
+スクランブル交差点	Scramble Crossing	全向十字路口	스크램블 교차로
+ツキマル	Tsukimaru	月丸	츠키마루
+ハチ公口	Hachiko Exit	八公口	하치코 출구
+ルナ10	Luna 10	露娜10	루나 10
+センター街	Center Gai	中心街	센터가이
+電気街口	Electric Town Exit	电器街口	전기상가 출구
+ラジオ会館	Radio Kaikan	广播会馆	라디오 회관
+ゲームセンター	Arcade	游戏厅	오락실
+万世橋	Manseibashi Bridge	万世桥	만세이바시
+街頭ビジョン	Street Screen	街头大屏	거리 전광판
+雷門	Kaminarimon Gate	雷门	가미나리몬
+大提灯	Giant Lantern	大灯笼	대형 등롱
+五重塔	Five-Story Pagoda	五重塔	오층탑
+鉄骨のアーチ	Steel Arch	钢架拱门	철골 아치
+展望台	Observation Deck	观景台	전망대
+東京湾	Tokyo Bay	东京湾	도쿄만
+桜と五重塔	Cherry Blossoms & Pagoda	樱花与五重塔	벚꽃과 오층탑
+湾岸大橋	Bay Bridge	湾岸大桥	해안 대교
+区画選択へ	Back to Districts	返回区域选择	구역 선택으로
+出撃	Deploy	出击	출격
+補給は7日分で一巡します。間が空いても続きから受け取れます。	Supplies run on a seven-day cycle. Miss a day and you can pick up where you left off.	补给每七天一轮。中途漏领也能接着领。	보급은 7일 주기로 반복됩니다. 며칠 쉬어도 이어서 받을 수 있습니다.
+無限モードの記録	Endless Records	无限模式记录	무한 모드 기록
+やるじゃん！ こっちも本気出すからね！	Nice one! My turn to get serious!	有两下子嘛！那我也要动真格了！	제법인데! 나도 이제 제대로 간다!
+ヒバナ。あんたがここの門番？	Hibana. You're guarding the gate?	火花，这里归你守？	히바나. 여긴 네가 지켜?
+そ。ここを通りたきゃ、あたしに勝ってね！	Yep! Want through? Beat me first!	对呀。想过去？先打赢我！	응. 지나가려면 나부터 이겨 봐!
+浅草はホオズキが守ってるよ。あの金棒、一発もらうと痛いよ〜！	Hozuki's guarding Asakusa. One whack from that club and you'll feel it!	浅草有鬼灯守着。挨上她一棒可够疼的哦！	아사쿠사는 호오즈키가 지켜. 그 철퇴에 한 대만 맞아도 엄청 아플걸!
+やるやん、姫様！ ほな、もう一丁！	Not bad, Princess! Let's go another round!	公主殿下，身手不错嘛！再来！	제법이네, 공주님! 그럼 한 판 더!
+よう来たな、姫様。ここから先は通さへんで。	Welcome, Princess. This is as far as you go.	公主殿下，来得好。可别想再往前了。	잘 왔어, 공주님. 더는 못 지나가.
+ホオズキ。そこを通して。	Hozuki. Let me through.	鬼灯，让我过去。	호오즈키. 길을 비켜 줘.
+はっはっは！ うちに勝てたらな。	Ha! Only if you can beat me.	哈哈哈！先打赢我再说。	하하하! 날 이기면 말이지.
+あんだけ振り回しても、懐に入ってくるんやなあ。	All that swinging and you still got inside my reach.	我都挥成那样了，你还能近我的身。	그렇게 휘둘러 댔는데도 파고드네.
+するかいな！ この腕、もう上がらんわ。	Not a chance! I can barely lift my arms!	还来什么呀！我连胳膊都抬不起来了。	됐어! 이젠 팔도 안 올라가.
+塔の上には八咫烏がおる。頭上に気ぃつけや。	Yatagarasu's up on the tower. Watch the skies.	八咫乌就在塔顶。小心头上。	탑 위에 야타가라스가 있어. 머리 위 조심해.
+よく見てて、カグヤ。これが最後の型よ。	Watch closely, Kaguya. This is the final form.	看仔细了，辉夜。这是最后一式。	잘 봐, 카구야. 이게 마지막 초식이야.
+さあ、押し返してみなさい！	Go on, push me back!	来，试着把我逼退！	자, 어디 한번 밀어내 봐!
+カグヤ様、立てますか？ 向こうも膝をついてます！	Lady Kaguya, can you stand? She's down on one knee too!	辉夜大人，还能站起来吗？她也单膝跪地了！	카구야 님, 일어설 수 있겠어요? 저쪽도 무릎을 꿇었어요!
+膝をつかされたの、いつ以来かしら。	When was the last time someone brought me to my knees?	上次有人逼我跪地，是什么时候了？	내가 이렇게 무릎을 꿇은 게 얼마 만이지?
+まさか、これで一本のつもり？	You don't think that counts, do you?	你不会以为这就算赢了一招吧？	설마 이걸로 한 판 땄다고 생각하니?
+参った。一本、きれいに取られたわ。	I yield. A clean hit.	我认输。好干净利落的一击。	내가 졌어. 깔끔한 한 판이었어.
+全機、戦闘を中止。	All units, stand down.	全机停止战斗。	전 기체, 전투 중지.
+東京の封鎖を解除する。	Lift the lockdown on Tokyo.	解除东京封锁。	도쿄 봉쇄를 해제한다.
+イナバ、地上はどう？	Inaba, how's it looking down there?	因幡，地面情况怎么样？	이나바, 지상은 어때?
+全区画、通行できます。作戦完了です！	All sectors open. Mission complete!	所有区域已恢复通行。任务完成！	전 구역 통행 가능합니다. 작전 완료!
+電気街口の先に検問です。高架下にも機兵がいます。	There's a checkpoint past the Electric Town exit. More mechs under the tracks.	电器街出口前方设有检查站。高架桥下也有机兵。	전기거리 출구 앞에 검문소가 있어요. 고가 아래에도 기계병이 있어요.
+正面から抜ける。援護をお願い。	I'm going straight through. Cover me.	我从正面突破。掩护我。	정면으로 뚫을게. 엄호 부탁해.
+はい、通行止め。姫ちゃんも例外なし！	Road's closed. Even for you, Princess!	前方禁止通行，公主也不例外！	자, 여긴 통행 금지! 공주님도 예외 없어!
+じゃあ、勝ったら通してもらうわよ。	Then when I win, you let me through.	那我赢了，你就得放行。	그럼 내가 이기면 보내 주는 거야.
+白い弾は弾き返せます。赤い円から出て！	You can deflect the white shots. Get out of the red circle!	白色子弹可以弹回去。快离开红圈！	흰 탄은 튕겨낼 수 있어요. 빨간 원에서 벗어나세요!
+浅草へ急ぎましょう。	Let's hurry to Asakusa.	快去浅草吧。	서둘러 아사쿠사로 가요.
+雷門の向こうにホオズキの部隊がいます。	Hozuki's unit is just beyond Kaminarimon.	鬼灯的部队就在雷门后面。	가미나리몬 너머에 호오즈키의 부대가 있어요.
+参道は狭いわ。広い所で迎え撃つ。	The approach is too narrow. I'll take them on in the open.	参道太窄了。找个开阔的地方迎战。	참배길은 좁아. 넓은 곳에서 맞아 싸울게.
+よう来たな、姫様。ここは通さへんで。	Welcome, Princess. No one's getting through here.	公主殿下，来得好。这里可过不去。	잘 왔어, 공주님. 여긴 못 지나가.
+そう言うと思った。	I thought you'd say that.	就知道你会这么说。	그럴 줄 알았어.
+太鼓に合わせて弾いて。最後の一打で体勢を崩せます！	Parry to the drumbeat. The last hit will break her stance!	跟着鼓点弹反。最后一下就能打破她的架势！	북소리에 맞춰 튕겨내세요. 마지막 일격에 자세를 무너뜨릴 수 있어요!
+結界の電源を確認。東京タワーです。	Found the barrier's power source. Tokyo Tower.	找到结界的电源了，就在东京塔。	결계의 전원을 찾았어요. 도쿄 타워예요.
+あの結界を張っているのが、塔の上の守護機です。	The guardian on top of the tower is keeping that barrier up.	是塔顶的守护机在维持结界。	탑 꼭대기의 수호기가 저 결계를 유지하고 있어요.
+先に下の機兵を片づけるわ。	I'll take out the mechs down here first.	我先收拾下面的机兵。	아래쪽 기계병부터 처리할게.
+真上です！ 八咫烏が来る！	Right above you! Yatagarasu's coming!	就在头顶！八咫乌来了！	바로 위예요! 야타가라스가 와요!
+あの図体で、よく塔にとまれたわね。	How did something that big even perch up there?	这么大的个头，居然能停在塔上。	저 덩치로 용케도 탑에 앉아 있었네.
+白く光って降りてきたら、弾いて地面に落とせます！	When it flashes white and dives, parry to bring it down!	等它闪白光俯冲时，弹反就能把它打落在地！	하얗게 빛나며 급강하할 때 튕겨내면 땅에 떨어뜨릴 수 있어요!
+結界が消えました。天ノ柱に入れます！	Barrier down! The Pillar of Heaven is open!	结界消失了！可以进入天之柱了！	결계가 사라졌어요. 하늘의 기둥에 들어갈 수 있어요!
+最上階へ。	To the top floor.	去顶层。	최상층으로.
+東京全域に封鎖命令。発令したのはミカゲ様です。	All of Tokyo is under lockdown. Lady Mikage gave the order.	东京全境封锁。命令是御影大人下的。	도쿄 전역에 봉쇄령이 내려졌어요. 명령을 내린 건 미카게 님이에요.
+天ノ柱へ行くわ。姉さんに撤回させる。	I'm going to the Pillar of Heaven. I'll make my sister call it off.	我去天之柱，让姐姐撤回命令。	하늘의 기둥으로 갈게. 언니한테 철회하라고 해야겠어.
+カグヤ様、後ろ！ 囲まれてます！	Lady Kaguya, behind you! We're surrounded!	辉夜大人，小心身后！我们被包围了！	카구야 님, 뒤쪽이에요! 포위당했어요!
+何か降ってきます。そこ、離れて！	Something's falling! Move!	有东西掉下来了！快躲开！	뭔가 떨어져요. 거기서 피하세요!
+脚を止めれば、こっちのものよ。	Pin those legs and it's ours.	只要困住它的腿，我们就赢定了。	다리만 묶으면 이쪽이 이겨.
+脚が地面に刺さったらチャンスです。赤い円には入らないで！	Strike when its legs get stuck in the ground. Stay out of the red circles!	它的腿插进地里就是机会。别进红圈！	다리가 땅에 박히면 기회예요. 빨간 원 안에 들어가지 마세요!
+渋谷は抜けた。天ノ柱までの経路は？	We're through Shibuya. How do we get to the Pillar of Heaven?	穿过涩谷了。怎么去天之柱？	시부야는 빠져나왔어. 하늘의 기둥까지는 어떻게 가지?
+直通線は運休中です。秋葉原から浅草へ回りましょう。	The direct line is down. Let's go through Akihabara and Asakusa.	直达线已停运。我们从秋叶原绕到浅草吧。	직통 노선은 운행 중단이에요. 아키하바라에서 아사쿠사로 돌아가죠.
+最上階まで上昇します。下から追っ手が来ます！	Going up to the top floor. They're coming after us from below!	正在升往顶层。追兵从下面来了！	최상층까지 올라갑니다. 아래에서 추격대가 와요!
+正面、ミカゲ様です。	Lady Mikage, straight ahead.	正前方，是御影大人。	정면에 미카게 님이 있어요.
+検問を全部抜けてきたのね。	So you made it past every checkpoint.	你竟然闯过了所有关卡。	검문소를 전부 뚫고 왔구나.
+姉さん、東京の封鎖を解いて。	Sis, lift the lockdown on Tokyo.	姐姐，解除东京的封锁吧。	언니, 도쿄 봉쇄를 풀어 줘.
+私から一本取れたら、全機を引かせるわ。	Land one clean hit on me and I'll pull every unit back.	只要你赢我一招，我就让全军撤退。	내게 한 판 따내면 전 기체를 물릴게.
+さあ、抜きなさい。	Now draw your blade.	来，拔刀吧。	자, 칼을 뽑아.
+白く光るまで待って！ 最後の一撃を弾けば隙ができます。	Wait for the white flash! Parry the last blow to get an opening.	等白光亮起！弹反最后一击，她就会露出破绽。	하얗게 빛날 때까지 기다려요! 마지막 일격을 튕겨내면 빈틈이 생겨요.
+東京・封鎖解除	Tokyo · Lockdown Lifted	东京·封锁解除	도쿄·봉쇄 해제
+ちょっと焦った。次は引きつけてからね。	I rushed it. Next time I'll let them get closer.	刚才急了点。下次等他们靠近再动手。	조금 서둘렀네. 다음엔 더 가까이 오면 움직여야지.
+もう一本。次は取るわ。	One more bout. I'll take this one.	再来一局。这次我会赢。	한 판 더. 이번엔 내가 이길게.
+道は開いたわ。次、行くわよ。	The way's clear. Let's move.	路通了。继续前进。	길이 열렸어. 다음으로 가자.
+封鎖解除。イナバ、やったわね。	Lockdown lifted. We did it, Inaba.	封锁解除了。因幡，我们做到了。	봉쇄가 풀렸어. 이나바, 우리가 해냈어.
+第{n}波まで突破。新記録ね。	Wave {n} cleared. A new record.	打过了第{n}波。新纪录。	제{n}웨이브 돌파. 신기록이네.
+もう一回？ じゃ、水をひと口だけ。	Another round? Let me grab a sip of water.	再来一局？那先让我喝口水。	한 판 더? 그럼 물 한 모금만.
+あ、そこ。髪留めがゆるんでた？	Oh, there. Was my hair clip loose?	啊，那里。发夹松了吗？	아, 거기. 머리핀이 느슨해졌나?
+もう、せっかくとかしたのに。	Hey, I just brushed it!	真是的，我才刚梳好。	아, 기껏 빗어 놨는데.
+近いってば。	You're too close.	都说了，太近啦。	너무 가깝다니까.
+ほっぺたに何かついてる？	Something on my cheek?	我脸上沾了什么吗？	볼에 뭐 묻었어?
+びっくりした。先に声をかけて。	You startled me. Say something first.	吓我一跳。先打声招呼嘛。	깜짝이야. 먼저 말 좀 걸어 줘.
+後ろも見てみる？	Want to see the back too?	背后也要看看吗？	뒤도 볼래?
+この色、似合う？	Does this color suit me?	这颜色适合我吗？	이 색 잘 어울려?
+耳、曲がってる？	Are my ears crooked?	耳朵歪了吗？	귀가 삐뚤어졌어?
+ん？ あっちに行くの？	Hm? Going that way?	嗯？要往那边走吗？	응? 저쪽으로 가려고?
+左肩、ちょっと凝ってるのよね。	My left shoulder's a bit stiff.	左肩有点酸呢。	왼쪽 어깨가 좀 뻐근하네.
+あったかい手ね。	Your hands are warm.	你的手好暖。	손이 따뜻하네.
+朧月が気になるの？	Curious about Oborozuki?	对胧月感兴趣？	오보로즈키가 궁금해?
+一太刀、見ていく？	Want to see me take a swing?	想看我挥一刀吗？	한 번 휘두르는 거 보고 갈래?
+そこまで。	That's enough.	到此为止。	거기까지.
+次は私の番ね。	My turn next.	接下来轮到我了。	다음은 내 차례야.
+月片を	Received	获得月片	월편
+個、受け取りました。	Moon Shards.	个。	개를 받았습니다.
+本日の補給は受け取り済みです。	You've already collected today's supplies.	今天的补给已领取。	오늘 보급은 이미 받았습니다.
+ストーリー：第	Story · Act	故事·第	스토리·제
+から	from	从	부터
+人の騎士	knights	名骑士	명의 기사
+全幕クリア 勲	All Acts Cleared · Honors	全幕通关·功勋	전 막 클리어·공훈
+五回続けて攻撃できます。引きつけてから避けると、敵がスローに！	Chain up to five attacks. Dodge at the last second to slow enemies down!	最多可以连击五次。看准时机闪避，敌人就会减速！	다섯 번까지 연속 공격할 수 있어요. 아슬아슬하게 피하면 적이 느려져요!
+灯籠が結界を張っています。先にそっちを！	The lantern's keeping the barrier up. Take it out first!	灯笼在维持结界。先破坏它！	등롱이 결계를 유지하고 있어요. 저쪽부터 처리하세요!
+近衛機の後ろに灯籠があります！ 結界を消すには、先にあれを壊してください！	There's a lantern behind the Imperial Guard! Break it first to bring down the barrier!	近卫机后面有盏灯笼！先摧毁它才能解除结界！	근위기 뒤에 등롱이 있어요! 결계를 없애려면 먼저 저걸 부수세요!
+盾兵の奥ね。灯籠からいくわ。	Behind the shield bearer? I'll get the lantern first.	在盾兵后面吧。我先去解决灯笼。	방패병 뒤에 있구나. 등롱부터 처리할게.
+自爆蜂です！ あと四十五秒、持ちこたえて！	Suicide drones! Hold out for another 45 seconds!	自爆蜂来了！再坚持45秒！	자폭벌이에요! 45초만 더 버텨 주세요!
+一騎討ち	Duel	单挑	일대일 결투
+敗北	Defeat	战败	패배
+黒龍・紫電天翔	Black Dragon: Violet Lightning Soar	黑龙·紫电天翔	흑룡·자전천상
+間をずらして繰り出す連撃。	Her combos change rhythm mid-strike.	连击途中会变换节奏。	연격 도중에 박자를 바꾼다.
+天頂デッキ・月直下	Zenith Deck · Beneath the Moon	天顶甲板·月下	천정 데크·달 바로 아래
+天ノ柱を守るカグヤの姉。最後の型「蝕ノ太刀」は七連撃。	Kaguya's older sister guards the Pillar of Heaven. Her final form, Eclipse Blade, strikes seven times.	辉夜的姐姐，镇守天之柱。最后一式“蚀之太刀”是七连斩。	하늘의 기둥을 지키는 카구야의 언니. 마지막 초식인 ‘식의 태도’는 7연격이다.
+連撃の最後を弾くと反撃できる。	Parry the last strike in her combo to counterattack.	弹开连击的最后一击，即可反击。	연격의 마지막 일격을 튕겨내면 반격할 수 있다.
+一本勝負よ、カグヤ。	First to land a hit wins, Kaguya.	辉夜，一招定胜负。	카구야, 한 판으로 승부를 내자.
+右肩、また上がってる。	You're lifting your right shoulder again.	你的右肩又抬起来了。	또 오른쪽 어깨가 올라갔어.
+一本。	One point.	得一分。	한 판.
+そこ、昔から苦手よね。	That's always been your weak spot.	你从小就不擅长应付这一招。	넌 예전부터 이게 약했지.
+今の、もう一度。	Try that again.	刚才那招，再来一次。	방금 그거, 한 번 더.
+ここからは教えてないわよ。	I never taught you this part.	接下来的招式，我可没教过你。	여기서부터는 가르쳐 준 적 없지.
+紅椿	Crimson Camellia	红椿	붉은 동백
+最終形態では三度続けて突進する。	In her final form, she charges three times in a row.	最终形态下，她会连续突进三次。	최종 형태에서는 세 번 연속 돌진한다.
+赤い線を横に避けよう。ツバキが通り過ぎた跡には結晶が残る。	Sidestep the red line. Tsubaki leaves a trail of crystals behind her.	向侧面躲开红线。椿冲过的地方会留下一排结晶。	붉은 선을 옆으로 피하자. 츠바키가 지나간 자리에 결정이 줄지어 남는다.
+結晶の列から離れよう。	Stay clear of the line of crystals.	远离成排的结晶。	결정이 늘어선 곳에서 벗어나자.
+礼は一度で結構です。では！	One bow will do. En garde!	行一次礼就够了。接招！	인사는 한 번이면 충분합니다. 그럼!
+もう一本！	One more round!	再来一局！	한 판 더!
+踏みますよ。	Mind my step.	我要踏下去了。	발을 구르겠습니다.
+後ろもご覧なさい。	Watch your back, too.	也请留意身后。	뒤도 살피세요.
+では、次の型を。	Now for the next form.	那么，下一式。	그럼 다음 초식입니다.
+お見事。今度は私から参ります。	Well done. This time, I'll go first.	好身手。这次由我先出招。	훌륭합니다. 이번엔 제가 먼저 가겠습니다.
+鎧を脱ぐと、剣が一段速くなる。	Her blade gets faster when she sheds her armor.	卸下铠甲后，她出剑更快。	갑옷을 벗으면 검이 한층 빨라진다.
+最終形態では二体の分身と交互に斬り込む。鏡をまとっているのが本体だ。	In her final form, Shizuru and two reflections take turns attacking. Look for the mirrors circling the real Shizuru.	最终形态下，静流与两个分身轮番进攻。周身环绕镜片的才是真身。	최종 형태에서는 두 분신과 번갈아 공격한다. 거울 조각이 몸 주위를 맴도는 쪽이 본체다.
+白く閃いた刃を一太刀ずつ弾こう。	Parry each blade as it flashes white.	每次刀光闪白时，逐击弹反。	칼날이 하얗게 빛날 때마다 한 번씩 튕겨 내자.
+静かに。水面が揺れてしまいます。	Quiet, please. You'll disturb the water.	安静些，别惊动水面。	조용히 하세요. 수면이 흔들리잖아요.
+こちらです。	Over here.	这边。	여기예요.
+あと一つ。	One more.	还有一次。	하나 더.
+足元が、お留守ですよ。	You've left your feet exposed.	您脚下可有破绽。	발밑이 허술하네요.
+少し軽くなりました。	I feel a little lighter.	轻快了些。	조금 가벼워졌네요.
+波が引きます。ご用心を。	The tide is turning. Take care.	要退潮了。请当心。	물이 빠집니다. 조심하세요.
+黒鎧をまとい、最後は黒龍に変身する。	She dons black armor before taking the form of a black dragon.	她先披上黑甲，最后化身为黑龙。	검은 갑옷을 두른 뒤 마지막에는 흑룡으로 변신한다.
+黒龍は紫電をまとって急降下する。足元に円が出たら、外へ逃げよう。	The Black Dragon dives wreathed in violet lightning. When a circle appears underfoot, get out of it.	黑龙会裹着紫电俯冲。脚下出现圆圈时，立刻跑到圈外。	흑룡이 보랏빛 번개를 두르고 급강하한다. 발밑에 원이 나타나면 밖으로 달아나자.
+黒龍の姿に変わったら距離に注意。	Watch your distance once she becomes the Black Dragon.	她化为黑龙后，注意保持距离。	흑룡으로 변하면 거리에 주의하자.
+名はナギ。好きな所に立て。	I am Nagi. Stand where you please.	吾名凪。你随意站吧。	내 이름은 나기. 원하는 곳에 서라.
+近い。	Too close.	太近了。	가깝군.
+逃がさん。	You won't escape.	休想逃。	놓치지 않겠다.
+ほう。	Oh?	哦？	호오.
+王座など、くれてやる。	The throne? Take it.	王座？给你便是。	왕좌 따위, 가져가라.
+城が狭くなるぞ。	This castle is about to feel small.	这座城堡可要显得拥挤了。	성이 비좁아질 거다.
+この時計は、時々逆に回る。	Sometimes this clock runs backward.	这座钟偶尔会倒着走。	이 시계는 가끔 거꾸로 돈다.
+体勢を崩すと、時を巻き戻して立て直す。ひるんだ一瞬を狙おう。	Astraea rewinds time to restore her posture. Strike during the brief stagger.	架势被击破时，她会倒转时间恢复架势。趁她踉跄的瞬间进攻。	자세가 무너지면 시간을 되감아 회복한다. 잠시 휘청일 때를 노리자.
+長い隙はできない。ひと太刀返して離れよう。	The opening is brief. Land a hit and back off.	破绽转瞬即逝，反击一刀就撤。	빈틈이 짧다. 한 번 받아치고 물러나자.
+さっきの続きから。あら、あなたには初めて？	Let's pick up where we left off. Oh, is this your first time?	接着刚才的来吧。哎呀，对你来说是第一次？	아까 하던 데서 이어 갈까요? 어머, 당신은 처음인가요?
+一秒、戻しましょう。	Let's go back one second.	往回调一秒吧。	1초만 되돌리죠.
+そこに来るわね。	There you are, right on cue.	就知道你会来这里。	거기로 올 줄 알았어요.
+今のは惜しかったわ。	That was close.	刚才就差一点呢。	아깝네요.
+では、時計の針を少し。	Now, let me turn the hands just a little.	那么，我把指针稍微拨一下。	그럼 시곗바늘을 조금만 돌려 볼까요.
+何度目かしら。	How many times has it been?	这是第几次了呢？	벌써 몇 번째일까요?
+下の相手ほど手ごわくなります。	Opponents get tougher as you go down the list.	越往下，对手越强。	목록 아래로 갈수록 상대가 강해집니다.
+アストレアの難易度は「修羅」です。	Astraea is always set to Asura difficulty.	阿斯特莱亚固定为修罗难度。	아스트레아의 난이도는 수라로 고정됩니다.
+戦績は難易度ごとに記録します。ミカゲの勝利数には物語のクリア回数を表示します。	Records are kept separately for each difficulty. Wins against Mikage show how many times you've cleared the story.	各难度的战绩分别记录。对御影的胜场数显示的是故事通关次数。	전적은 난이도별로 기록됩니다. 미카게전 승리 횟수는 스토리 클리어 횟수로 표시됩니다.
+· 物語	· Story	· 故事	· 스토리
+物語の最終戦	Final Story Battle	故事最终战	스토리 최종전
+ミカゲに挑む	Challenge Mikage	挑战御影	미카게에게 도전
+黒龍戦	Black Dragon Battle	黑龙战	흑룡전
+ナギ / 紫蝕	Nagi / Violet Eclipse	凪 / 紫蚀	나기 / 자식
+降りてくる影を見たら、赤い円の外へ	When the shadow descends, get out of the red circle	看到黑影落下，就跑出红圈	그림자가 내려오면 붉은 원 밖으로
+シズル / 水鏡	Shizuru / Water Mirror	静流 / 水镜	시즈루 / 수경
+白い閃きに合わせて弾く	Parry when you see the white flash	看准白光弹反	하얗게 번쩍일 때 튕겨내기
+シズル・水鏡	Shizuru: Water Mirror	静流·水镜	시즈루·수경
+黒龍・紫蝕 /	Black Dragon: Violet Eclipse /	黑龙·紫蚀 /	흑룡·자식 /
+黒龍を鎮めた。	The Black Dragon has been subdued.	已降伏黑龙。	흑룡을 잠재웠다.
+飛び上がったら、着地点を見てから回避。	When it takes flight, watch where it'll land, then dodge.	它飞起来后，看准落点再闪避。	날아오르면 착지 지점을 확인한 뒤 회피하세요.
+シズル・水鏡 /	Shizuru: Water Mirror /	静流·水镜 /	시즈루·수경 /
+分身戦に勝利。	You defeated the reflections.	分身战获胜。	분신전에서 승리했다.
+次に動く分身の、剣先を見て。	Watch the sword tip of the next reflection to move.	看好下一个行动的分身的剑尖。	다음에 움직일 분신의 칼끝을 보세요.
+全三戦 開幕から奥義が使えます	Three battles · Ultimate ready from the start	共三战，开场即可使用奥义	총 3전 · 시작부터 오의 사용 가능
+東京湾の水上舞台。機兵が三度に分かれて現れる。	Machine soldiers attack in three waves on a floating stage in Tokyo Bay.	东京湾的水上舞台，机兵将分三波出现。	도쿄만 수상 무대에 기병이 세 차례에 걸쳐 나타난다.
+白く光ったら弾いて！	Parry on the white flash!	白光一闪就弹反！	하얗게 빛나면 튕겨내세요!
+四体、来ます。まとめて奥義で！	Four incoming! Hit them all with your Ultimate!	来了四台！用奥义一网打尽！	네 기가 와요! 오의로 한꺼번에 처리하세요!
+大槌が赤く光ったら、すぐに回避！	Dodge as soon as the hammer glows red!	大锤一亮红光就闪避！	망치가 붉게 빛나면 바로 회피하세요!
+渋谷・土蜘蛛	Shibuya · Tsuchigumo	涩谷·土蜘蛛	시부야·츠치구모
+雨の交差点で、六本脚の大型機と一騎討ち。	Duel a six-legged heavy mech at a rain-soaked crossing.	在雨中的十字路口，单挑六足大型机。	비 내리는 교차로에서 다리 여섯 개 달린 대형 기체와 맞붙는다.
+正面の装甲は硬い。白い光に合わせて前脚を弾くと、路面に突き刺さる。その脚を狙おう。	Its front armor is tough. Parry a foreleg on the white flash to drive it into the pavement, then strike the trapped leg.	正面装甲很硬。看准白光弹开前腿，让它扎进路面，再攻击那条腿。	정면 장갑이 단단하다. 하얗게 번쩍일 때 앞다리를 튕겨내면 도로에 박힌다. 그 다리를 노리자.
+赤い帯が走ったら、横へ回避。	Dodge sideways when a red strip appears.	红色光带出现时，向侧面闪避。	붉은 띠가 나타나면 옆으로 회피하자.
+多脚戦機	Multi-legged War Machine	多足战机	다족 전투기체
+紅ノ塔・八咫烏	Crimson Tower · Yatagarasu	红之塔·八咫乌	붉은 탑·야타가라스
+東京タワーの上空から、守護機が急降下する。	The guardian mech dives from the skies above Tokyo Tower.	守护机从东京塔上空俯冲而下。	도쿄 타워 상공에서 수호 기체가 급강하한다.
+高く飛んでいる間は刃が届かない。低空に降りた瞬間に距離を詰めよう。	Your blade can't reach it at altitude. Close in the moment it flies low.	它在高空时刀刃够不着。趁它低飞时立刻靠近。	높이 날 때는 칼이 닿지 않는다. 낮게 내려오는 순간 거리를 좁히자.
+翼が光ったら、すれ違う瞬間に弾く。	When its wings flash, parry as it sweeps past.	双翼发光后，在它掠过身旁的一瞬间弹反。	날개가 빛나면 스쳐 지나가는 순간에 튕겨내자.
+紅塔守護機	Crimson Tower Guardian	红塔守护机	붉은 탑 수호 기체
+街を見る	View City	查看街景	도시 둘러보기
+市街戦では一団を倒すたびに体力が回復します。土蜘蛛と八咫烏は一騎討ちです。	In street battles, you recover HP after each wave. Tsuchigumo and Yatagarasu are one-on-one fights.	市街战中，每击败一波敌人就会恢复体力。土蜘蛛和八咫乌均为单挑。	시가전에서는 한 무리를 쓰러뜨릴 때마다 체력이 회복됩니다. 츠치구모와 야타가라스는 일대일로 상대합니다.
+大型機との対決	Heavy Mech Showdown	对决大型机	대형 기체와 대결
+奥義使用可	Ultimate ready	奥义可用	오의 사용 가능
+波間回復 16%	Recover 16% HP between waves	每波结束恢复16%体力	웨이브 사이 체력 16% 회복
+無傷でクリア！	Cleared without taking damage!	无伤通关！	무피해 클리어!
+最速記録を更新しました。	New best time!	刷新了最快纪录。	최단 기록을 경신했습니다.
+敵をすべて倒しました。	All enemies defeated.	已消灭所有敌人。	모든 적을 쓰러뜨렸습니다.
+をクリアしました。	cleared.	已通关。	클리어!
+前の地点	Previous location	上一个地点	이전 지점
+視点を戻す	Reset view	重置视角	시점 초기화
+次の地点	Next location	下一个地点	다음 지점
+縮小	Zoom out	缩小	축소
+拡大	Zoom in	放大	확대
+毛先の色	Hair tip color	发梢颜色	머리끝 색
+衣装の色	Outfit color	服装颜色	의상 색
+白地の色	Base color	底色	바탕색
+差し色の色	Accent color	点缀色	포인트 색
+パッドの振動	Controller vibration	手柄振动	컨트롤러 진동
+追い斬り	Pursuit	追斩	추격 베기
+回避や撃破の直後に斬ると、間合いを詰めて追撃	Attack right after a dodge or a kill to close the gap and strike.	闪避或击破敌人后立即攻击，可快速贴近目标追斩。	회피하거나 적을 처치한 직후 공격하면 거리를 좁혀 추격합니다.
+弾き、紙一重回避、五段目の命中で再使用が早まる	Parry, dodge at the last moment or land the fifth strike to shorten the cooldown.	弹反、极限闪避或命中第五击可缩短冷却时间。	튕겨 내기, 아슬아슬한 회피 또는 5타 명중 시 재사용 대기시간이 줄어듭니다.
+こんなに明るいのに……人は？	All these lights… Where is everyone?	灯这么亮……人呢？	이렇게 환한데…… 사람들은 다 어디 있지?
+関所で足止めです。家に帰れない人が、駅に大勢……。	The checkpoints are closed. The station's full of people who can't get home.	关卡封了。好多人回不了家，都困在车站……	관문이 막혔어요. 역에 집에 못 가는 사람들이 잔뜩…….
+あの結界を破れば、〈天ノ柱〉への道が開く。——行くわよ。	Break that barrier and the way to the Pillar of Heaven is clear. Let's go.	打破那道结界，就能通往〈天之柱〉。——走吧。	저 결계를 깨면 〈하늘의 기둥〉으로 가는 길이 열려. 가자.
+……変です。塔の結界、〈天ノ柱〉の内側を向いています。何を閉じ込めてるんでしょう？	That's odd. The tower's barrier faces into the Pillar of Heaven. What's it keeping in?	……奇怪。塔的结界朝着〈天之柱〉里面。到底想把什么关在里面？	……이상해요. 탑의 결계가 〈하늘의 기둥〉 안쪽을 향하고 있어요. 뭘 가둬 둔 걸까요?
+昇降リフト、上昇開始。天頂デッキまで……迎撃機、来ます！	The lift's going up. Time to the summit— Interceptors incoming!	升降台开始上升。距离天顶甲板还有……迎击机来了！	리프트 상승 시작. 천정 갑판까지…… 요격기가 와요!
+姉さま、関所を開けて。みんなを家に帰して。	Open the gates, Sister. Let everyone go home.	姐姐，打开关卡吧。让大家回家。	언니, 관문을 열어 줘. 다들 집에 돌아가게 해 줘.
+私が封鎖を解けば、帝は月から軍を送る。東京を戦場にする気？	If I lift the lockdown, the Emperor will send troops from the Moon. You'd turn Tokyo into a battlefield?	一旦我解除封锁，皇帝就会从月球派兵下来。你想让东京变成战场吗？	내가 봉쇄를 풀면 황제는 달에서 군대를 보낼 거야. 도쿄를 전쟁터로 만들 셈이니?
+だから、ここで食い止めるの。姉さまと私で。	Then we stop them right here. You and me.	所以我们要在这里拦住他们。姐姐，你和我一起。	그러니까 여기서 막는 거야. 언니랑 나, 둘이서.
+二人とも倒れたら、誰が東京を守るの？	If we both fall, who will protect Tokyo?	要是我们都倒下了，谁来守护东京？	우리 둘 다 쓰러지면 누가 도쿄를 지키지?
+——最後の関所は、この私。	There's one last gate, Kaguya. Me.	——最后一关，就是我。	——마지막 관문은 바로 나야.
+全機、東京の封鎖を解け。近衛は私とここを守れ。	All units, lift the lockdown on Tokyo. Imperial Guard, hold this position with me.	全机听令，解除东京封锁。近卫军随我守住这里。	전 기체, 도쿄의 봉쇄를 풀어라. 근위대는 나와 함께 여기를 지켜라.
+……二人で、でしょう？ 姉さま。	…You and me, remember?	……说好我们一起的，对吧，姐姐？	……우리 둘이서, 그렇지? 언니.
+関所、三つとも開きました！ これで皆さん、家に帰れます！	All three gates are open! Everyone can go home now!	三道关卡全开了！大家终于可以回家了！	관문 세 곳이 모두 열렸어요! 이제 다들 집으로 돌아갈 수 있어요!
+本物を見切れますか？	Can you tell which one is real?	能看出哪个是真身吗？	진짜를 가려낼 수 있겠어요?
+月の帝	Lunar Emperor	月帝	달의 황제
+月面帝政	Lunar Empire	月面帝国	월면 제국
+天杖・日蝕	Solar Eclipse Scepter	天杖·日食	천장 · 일식
+特別決闘	Special Duel	特别决斗	특별 결투
+四翼を開き、天から光の柱を落とす。	Spreads four wings and calls down pillars of light.	展开四翼，从天降下光柱。	네 날개를 펼쳐 하늘에서 빛의 기둥을 내린다.
+静かの海	Sea of Tranquility	静海	고요의 바다
+地上の戦火が月に及ぶのを恐れ、東京の封鎖を命じた。	He ordered Tokyo sealed off to keep the war on Earth from reaching the Moon.	为防止地上的战火蔓延到月球，他下令封锁了东京。	지상의 전쟁이 달까지 번질 것을 우려해 도쿄 봉쇄를 명령했다.
+白い閃光に合わせて弾く。日蝕のときは二つの赤い範囲の間へ。	Parry the white flash. During the eclipse, stand between the two red zones.	看到白光时弹反。日蚀时，躲到两片红色区域之间。	흰빛에 맞춰 쳐내세요. 일식이 일어나면 붉은 두 영역 사이로 피하세요.
+東京の封鎖を解いたそうだな、カグヤ。	I hear you lifted the lockdown on Tokyo, Kaguya.	辉夜，听说你解除了东京的封锁。	카구야, 네가 도쿄의 봉쇄를 풀었다고 들었다.
+白い光は弾けます。赤い床を避けて！	Parry the white flashes. Stay clear of the red zones!	白光可以弹反，避开红色区域！	흰빛은 쳐낼 수 있어요. 붉은 범위를 피하세요!
+天座	Throne of Heaven	天座	천좌
+四翼	Four Wings	四翼	네 날개
+黒日	Black Sun	黑日	검은 태양
+柱を開けば、次は月が戦場になる。	Open the Pillar, and the Moon will be the next battlefield.	一旦开放天之柱，月球就会成为下一个战场。	기둥을 열면 다음 전장은 달이 될 것이다.
+それでも通るなら、この杖を折ってみせよ。	If you still mean to pass, break my scepter.	执意要过，就折断这柄权杖吧。	그래도 지나가겠다면 이 지팡이를 꺾어 보거라.
+第二形態 · 四翼	Second Form · Four Wings	第二形态 · 四翼	제2형태 · 네 날개
+最終形態 · 黒日	Final Form · Black Sun	最终形态 · 黑日	최종형태 · 검은 태양
+一対一決闘：対戦相手{n}人	One-on-one duel · {n} opponents	一对一决斗 · {n}名对手	일대일 결투 · 상대 {n}명
+関所、開きました！ でも、帝の艦隊が東京に向かってます！	The gates are open! But the Emperor’s fleet is heading for Tokyo!	关卡开了！可是，月帝的舰队正朝东京驶来！	관문이 열렸어요! 그런데 황제의 함대가 도쿄로 향하고 있어요!
+姉さま、ここをお願い。帝には私が会いに行く。	Hold the Pillar, Mikage. I’ll go see the Emperor.	姐姐，这里交给你了。我去见月帝。	언니, 여길 부탁해. 황제는 내가 만나러 갈게.
+兵を引いて。月に攻め込む者は、私たちが止める。	Call off your troops. We’ll stop anyone who tries to invade the Moon.	撤兵吧。谁敢进犯月球，我们会拦住他们。	군대를 물려 줘. 달을 침공하는 자들은 우리가 막을게.
+全軍、帰還せよ。地上はお前たちに任せる。	All forces, return to base. Earth is in your hands.	全军返航。地上就交给你们了。	전군, 귀환하라. 지상은 너희에게 맡기겠다.
+カグヤ様、渋谷の電車が動きました！	Kaguya! The trains are running in Shibuya again!	辉夜大人，涩谷的电车又开了！	카구야 님, 시부야에 전철이 다시 다녀요!
+じゃあ、私たちも帰ろうか。	Then let’s head home, too.	那我们也回家吧。	그럼 우리도 돌아갈까?
+ミカゲ撃破	Mikage defeated	击败御影	미카게 격파
+ミカゲの勝利数は物語と一騎討ちの合計です。他の相手の戦績は難易度ごとに記録します。	Wins against Mikage include Story and Duel. Records for other opponents are kept by difficulty.	对御影的胜场合并计算剧情与决斗。其他对手的战绩按难度分别记录。	미카게전 승수는 스토리와 결투의 합계입니다. 다른 상대의 전적은 난이도별로 기록됩니다.
+物語・第五幕	Story · Act V	剧情·第五幕	스토리 · 제5막
+東京の封鎖を解くため、天ノ柱を抜けて月の帝のもとへ。	Fight your way up the Pillar and confront the Lunar Emperor to lift the blockade of Tokyo.	为解除东京的封锁，穿过天之柱，面见月帝。	도쿄의 봉쇄를 풀기 위해 하늘 기둥을 지나 달의 황제를 만나러 간다.
+最終決戦	Final battle	最终决战	최종 결전
+中央通り	Chuo-dori	中央大街	주오도리

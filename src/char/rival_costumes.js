@@ -1,21 +1,22 @@
-// Four couture armour silhouettes. The original Mikage and the player's wardrobe
-// never enter this module. One merged skinned layer keeps the extra relief cheap.
+// Four new wardrobes. A single skinned mesh batches the embellishment and
+// draped surfaces of each outfit. Removable pieces use the duel form ranges.
 import { heroineBodyGeometry } from './heroine_body.js';
 import { frameBodyGeometry } from './frame_suit.js';
-import { classicToonSet, buildClassicBody } from './classic_body.js';
-import { applyToonSet, solidSurf } from './toon.js';
-import { Atelier, V, ease, grid, tube, loft, plate, ribbon,backCurve,refine,trunkOf,shellOf,limbsOf} from './rival_atelier.js';
-import { buildObsidianRegalia } from './obsidian_regalia.js';
+import { classicToonSet } from './classic_body.js';
+import { applyToonSet } from './toon.js';
+import { Atelier, ease, grid, trunkOf, shellOf, limbsOf } from './rival_atelier.js';
+import { threads, foundation, couture, breeze } from './rival_materials.js';
+import { setting } from './rival_crowns.js';
 import { buildWaterHeavyRegalia } from './water_heavy_regalia.js';
-import { buildNagiDress } from './nagi_dress.js';
-import { GEAR_GLOW } from './gear_glow.js';
-const KINDS=['naval','crimson','obsidian','astral'],S2=Math.SQRT1_2;
-export let NEW_FIGURE=true;export const setNewFigure=v=>{NEW_FIGURE=!!v;};      // (false: the knights as they were first cut — kept for comparing)
-// Shizuru's sash and skirt (her harness of the first form is laid on these same surfaces)
+export { addRivalOrnaments } from './rival_crowns.js';
+const KINDS=['naval','crimson','obsidian','astral'];
+const PI=Math.PI, TAU=PI*2, {cos,sin,pow}=Math;
+const sides=[-1,1];
+const points=(n,at,loop=false)=>Array.from({length:loop?n:n+1},(_,i)=>at(i/n));
+export let NEW_FIGURE=true;
+export const setNewFigure=v=>{NEW_FIGURE=!!v;};
 // how square the front of a cuirass is at each height: over the bust it has to be squarer than a waist is (trunkOf)
 export const BUST_K=y=>2.6+2.2*ease(1.19,1.25,y)*(1-ease(1.345,1.395,y));
-const WATER_OBI=[[1.091,.132,.113,.109],[1.17,.124,.115,.106]];
-const WATER_SKIRT=[[1.09,.13,.108,.108,2.6],[1.00,.166,.136,.162,2.6],[.87,.198,.152,.185,2.6],[.775,.207,.162,.182,2.6]];
 export const isRivalCostume=name=>KINDS.includes(name);
 // The knights stand on the figure 月鋼・改 is cut from (frame_sculpt.js), each in her own build (1 = Kaguya's girths):
 //   Shizuru  — the slimmest of them: long and narrow, the measure of slimness her silk was cut to
@@ -24,383 +25,478 @@ export const isRivalCostume=name=>KINDS.includes(name);
 //   Tsubaki  — a swordswoman who carries shield and banner: shoulders, arms and thighs of someone who trains in plate
 // (the rig of the knights is 15 cm from the middle to a shoulder joint: the girdle is cut to that)
 export const RIVAL_SHAPE={
- naval:{bust:.78,bustY:.012,hip:.84,thigh:.80,waist:.94,ribs:.95,calf:.88,arm:.90,shoulder:.15},
+ naval:{bust:.73,bustY:.012,hip:.78,thigh:.72,knee:.86,waist:.84,ribs:.877,calf:.795,arm:.805,shoulder:.15},
  obsidian:{bust:.70,bustY:.014,hip:.86,thigh:.86,waist:.98,ribs:.95,calf:.92,arm:.94,shoulder:.15},
  astral:{bust:.93,bustY:.02,hip:.93,thigh:.92,waist:.98,ribs:1,calf:.95,arm:.96,shoulder:.15},
  crimson:{bust:.90,bustY:.012,hip:.94,thigh:.96,waist:1.02,ribs:1.02,calf:1,arm:1.05,shoulder:.15},
 };
-const u3=a=>({value:V(...a)});
-function uniformSet(pal,kind){return{C_SKIN:u3(pal.skin),C_BASE:u3(pal.suit),C_LIGHT:u3(pal.white),C_ACCENT:u3(pal.accent),C_METAL:u3(kind==='naval'?[.64,.82,.85]:kind==='obsidian'?[.38,.32,.47]:[.85,.73,.48]),uKind:{value:KINDS.indexOf(kind)},uFormGlow:{value:1},uCostumePhase:{value:0}};}
-const COMMON=/*glsl*/`
-uniform vec3 C_SKIN,C_BASE,C_LIGHT,C_ACCENT,C_METAL;
-uniform float uKind,uFormGlow,uCostumePhase;
-float aline(float x,float w){float f=max(fwidth(x)*1.1,.0002);return 1.0-smoothstep(w-f,w+f,abs(x));}
-`+GEAR_GLOW+`
-`;
-const BODY=COMMON+/*glsl*/`
-Surf surface(vec3 p,vec3 N){
- Surf s;s.base=C_BASE;s.skin=0.0;s.spec=.10;s.gloss=48.0;s.emis=vec3(0.0);s.rim=.8;s.shadow=0.0;
- float ax=abs(p.x),astral=step(2.5,uKind),water=1.0-step(.5,uKind);
- float neck=smoothstep(1.402,1.406,p.y);s.base=mix(s.base,C_SKIN,neck);s.skin=neck;
- vec3 aq=vec3(ax,p.y,p.z)-vec3(.15,1.408,-.012);vec3 ad=vec3(.707107,-.707107,0.0);
- float at=dot(aq,ad),ar=length(aq-ad*at),arm=step(.015,at)*(1.0-smoothstep(.055,.071,ar));
- float weave=cos((p.y+p.x*.7)*1250.0)*(1.0-smoothstep(.5,1.5,fwidth((p.y+p.x*.7)*1250.0)));
- s.base*=.92+.06*weave;s.spec=mix(s.spec,.025,neck);gH=weave*.000025*(1.0-neck);
- float seams=aline(ax-(.035+.09*abs(p.y-1.17)),.0013)*smoothstep(1.05,1.15,p.y)*(1.0-smoothstep(1.28,1.36,p.y))*step(.03,p.z);
- float boot=1.0-smoothstep(.53,.57,p.y);s.base=mix(s.base,C_BASE*.68,boot);s.spec=mix(s.spec,.32,boot);
- float legLine=aline(abs(ax-.092)-.025,.0011)*smoothstep(.15,.22,p.y)*(1.0-smoothstep(.50,.54,p.y));
- s.emis=gearGlow(C_ACCENT,(seams*.25+legLine*.30)*(1.0-astral)*uFormGlow,p,N);
- if(uKind>1.5&&uKind<2.5){
-  // The closed black harness has a dark arming collar beneath its plates.
-  // Shoulder rotation can reveal this fabric, never a bare neckline gap.
-  float bare=smoothstep(1.478,1.484,p.y);
-  s.base=mix(C_BASE*(.86+.025*weave),C_SKIN,bare);s.skin=bare;
-  s.spec=mix(.055,.025,bare);gH=weave*.000025*(1.0-bare);
-  s.emis=C_ACCENT*legLine*.10*uFormGlow;
-  if(uCostumePhase<.5){
-   // First form: fitted satin, a bare neckline, opera gloves and ankle boots
-   // beneath the restored dress. It changes only at the form transition.
-   float neckline=smoothstep(1.381,1.389,p.y);
-   float armBare=arm*(1.0-smoothstep(.155,.175,at));
-   float calf=smoothstep(.245,.255,p.y)*(1.0-smoothstep(.74,.78,p.y));
-   float exposed=max(neckline,max(armBare,calf));
-   s.base=mix(C_BASE*.84,C_SKIN,exposed);s.skin=exposed;s.spec=mix(.10,.025,exposed);
-   s.emis=vec3(0.0);gH*=1.0-exposed;
-  }
- }
- if(water>.5){
-  // Silk, exposed arms and simple low boots make the swordswoman light. Her
-  // underlayer does not inherit the other knights' embossed greaves or corset.
-  float leg=smoothstep(.345,.355,p.y)*(1.0-smoothstep(.76,.79,p.y));
-  float hand=arm*smoothstep(.475,.49,at),bare=max(arm*(1.0-smoothstep(.40,.415,at)),leg);
-  s.base=mix(C_BASE*.72,C_SKIN,max(neck,bare));s.skin=max(neck,bare);
-  s.base=mix(s.base,C_BASE*.48,hand);s.skin*=1.0-hand;s.spec=mix(.06,.025,s.skin);
-  float cloth=(1.0-arm)*smoothstep(1.14,1.17,p.y)*(1.0-smoothstep(1.382,1.386,p.y));
-  s.base=mix(s.base,C_LIGHT*(.94+.018*weave),cloth);s.skin*=1.0-cloth;
-  s.emis=C_ACCENT*legLine*.12*(1.0-leg);gH*=1.0-s.skin;
-  // First-form plates sit over a dark, flexible arming layer. She sheds that
-  // layer with the harness, exposing the original light arms and legs later.
-  float harness=(1.0-step(.5,uCostumePhase))*max(arm,leg);
-  s.base=mix(s.base,C_BASE*(.66+.012*weave),harness);s.skin*=1.0-harness;
-  s.spec=mix(s.spec,.055,harness);
- }
- if(astral>.5){s.base=mix(C_BASE*.42,C_SKIN,max(arm,neck));s.skin=max(s.skin,arm);s.spec=mix(s.spec,.025,max(arm,neck));s.base=mix(s.base,C_LIGHT*.62,1.0-smoothstep(.48,.55,p.y));}
- return s;
-}`;
-const LAYERS=COMMON+/*glsl*/`
-Surf surface(vec3 p,vec3 N){
- Surf s;s.skin=0.0;s.spec=.10;s.gloss=44.0;s.emis=vec3(0.0);s.rim=.8;s.shadow=0.0;
- float id=vData.x,u=vData.y,v=vData.w,pulse=.9+.1*sin(uTime*1.8+p.y*9.0);
- float water=1.0-step(.5,uKind),dark=step(1.5,uKind)*(1.0-step(2.5,uKind)),astral=step(2.5,uKind);
- float warp=sin(p.y*910.0+p.x*47.0),weave=warp*(1.0-smoothstep(.5,1.8,fwidth(p.y*910.0+p.x*47.0)));
- float wave=aline(sin(p.x*100.0+sin(p.y*48.0)*1.8),.045);
- float flower=aline(sin(p.x*60.0)*cos(p.y*60.0)-.46,.025);
- float herald=aline(abs(fract((p.x+p.y)*32.0)-.5)+abs(fract((p.x-p.y)*32.0)-.5)-.5,.018);
- float pattern=mix(herald,wave,water);pattern=mix(pattern,flower,astral);
- if(id<.5){s.base=C_BASE*(.87+.025*weave);gH=weave*.000035;s.spec=.035;s.gloss=24.0;}
- else if(id<1.5){s.base=C_LIGHT*(.94+.018*weave);s.base=mix(s.base,mix(C_BASE,C_ACCENT,.16),water*smoothstep(.65,.98,v)*.75);s.base=mix(s.base,C_METAL,pattern*.19);s.spec=.08;s.gloss=40.0;gH=pattern*.00008;}
- else if(id<2.5){s.base=mix(C_LIGHT,C_BASE,dark*.62);s.spec=.35;s.gloss=72.0;gMetal=.18;gReal=.32;gRough=.30;gCoat=.25;}
- else if(id<3.5){s.base=mix(C_BASE,C_LIGHT,.055);s.spec=.45;s.gloss=78.0;gMetal=.36;gReal=.5;gRough=.24;gCoat=.42;}
- else if(id<4.5){s.base=C_METAL;s.spec=.65;s.gloss=78.0;gMetal=.72;gReal=.48;gRough=.2;gCoat=.2;}
- else if(id<5.5){s.base=mix(C_ACCENT,vec3(1.0),.12);s.spec=.68;s.gloss=85.0;gCoat=.45;s.emis=gearGlow(C_ACCENT,1.3*uFormGlow,p,N);}
- else if(id<6.5){s.base=C_ACCENT;s.spec=.16;s.gloss=40.0;s.emis=gearGlow(C_ACCENT,1.35*uFormGlow,p,N);}
- else if(id<7.5){s.base=mix(C_BASE,C_ACCENT,.24);s.spec=.12;s.gloss=42.0;s.base=mix(s.base,C_METAL,pattern*.25);gH=pattern*.00010;}
- else {s.base=C_METAL;s.spec=.20;s.gloss=60.0;s.emis=C_ACCENT*.10*uFormGlow;}
- if(!gl_FrontFacing&&id<2.0)s.base*=.68;
- return s;
-}`;
 export function buildRivalBody(rig,pal,kind,lite=false){
- if(kind==='crimson'){
-  // (the sculpt's own plates — knee caps, greaves, arm bands — are lacquered in her crimson, not ivory: broad pale plates
-  // across the front of each leg made the legs read as wide as the plates. The ivory is kept for the few slim pieces
-  // worn over them.)
-  const lacquer=pal.suit.map((c,i)=>c*.55+pal.white[i]*.16+[.10,.012,.03][i]);
-  const body=buildClassicBody(rig,{...pal,white:lacquer,gold:kind==='naval'?[.64,.82,.85]:[.85,.73,.48],glow:pal.accent.map(c=>c*1.35)},'moonClassic',lite);
-  body.mesh.name=kind+'-sculpted-armour-underlayer';return body;
- }
  const source=NEW_FIGURE?frameBodyGeometry(rig,lite?.0085:.005,'plain',RIVAL_SHAPE[kind]):heroineBodyGeometry(rig,lite?.0085:.005,true),g=new THREE.BufferGeometry();
  for(const k of ['position','normal','skinIndex','skinWeight'])g.setAttribute(k,source.attributes[k].clone());g.setIndex(source.index.clone());g.setAttribute('aClothBind',g.attributes.position.clone());
- const set=classicToonSet(BODY,g,{skinning:true,bump:true,uniforms:uniformSet(pal,kind)});
+ const set=classicToonSet(foundation,g,{skinning:true,hero:true,bump:true,uniforms:threads(pal,kind)});
  const mesh=new THREE.SkinnedMesh(g,applyToonSet(g,set));mesh.name=kind+'-tailored-underlayer';mesh.frustumCulled=false;mesh.bind(rig.skeleton,new THREE.Matrix4());return{mesh,set};
 }
-export function buildRivalLayers(rig,pal,kind,bodyGeo){
- if(kind==='obsidian')return [...buildNagiDress(rig,pal),...buildObsidianRegalia(rig,pal,bodyGeo)];
- const I=rig.index,water=kind==='naval',red=kind==='crimson',dark=kind==='obsidian',astral=kind==='astral';
- const torso=(x,y)=>{const c=ease(1.16,1.30,y),h=1-ease(1.08,1.16,y);return[[I.spine,I.chest,I.hips,0],[(1-c)*(1-h),c,(1-c)*h,0]];};
- const bone=name=>()=>[[I[name],0,0,0],[1,0,0,0]],hip=bone('hips');
- const skirt=(x,y)=>{const w=.26*(1-ease(.65,1.05,y)),l=ease(-.14,.14,x);return[[I.hips,I.thighL,I.thighR,0],[1-w,w*l,w*(1-l),0]];};
- // A skirt cut close to the hips cannot stay on the pelvis: in front it goes with the thighs from just under the belt (a
- // knee brought up carries the cloth), behind it gives half as much (a stride does not lift it off her seat).
- const skirtFit=(x,y,z)=>{const c=(z+.008)/(Math.hypot(x,z+.008)||1),behind=ease(.25,-.5,c),leg=.86*ease(1.08,.86,y)*(1-behind)+.46*ease(1.0,.78,y)*behind,l=ease(-.08,.08,x);
-  return[[I.hips,I.thighL,I.thighR,0],[1-leg,leg*l,leg*(1-l),0]];};
- // Tsubaki is cut on the body itself (trunkOf): her cuirass, belt and skirt follow its bust, waist and hips with a few
- // millimetres of room. Shizuru's silk and Astraea's gown keep their own numbers (Shizuru's second form is the measure of
- // slimness the others are held to: it is not touched, and her first-form harness is laid on it — water_heavy_regalia.js).
- const T=bodyGeo&&red?trunkOf(bodyGeo):null;
- const k=new Atelier(rig,pal,LAYERS,uniformSet(pal,kind),kind+'-sculpted-regalia');
- const edging=(points,w=torso,color=4,r=.0017)=>k.line(points,color,w,r,true);
- const panel=(points,slot=2,w=torso,depth=.006)=>{k.add(plate(points,depth,.003),slot,w);edging(points.map(p=>[p[0],p[1],p[2]+depth*.65]),w,4,.0013);};
- const jewel=(p,size,w=torso)=>{k.ball(p,[size*.95,size*1.5,size*.44],3,w);k.gem([p[0],p[1],p[2]+size*.4],size*.72,5,w,1.6);};
- // a plate that LIES on a curved surface: its outline is given flat in two coordinates of that surface, cut finely, and
- // bent on — at(a,b,h) is the point h above (a,b). A fine line of metal follows its edge.
- const lay=(outline,at,slot,w,{depth=.0035,bulge=.002,lift=.0008,rim=4,rimR=.0013,passes=2}={})=>{
-  const g=refine(plate(outline.map(q=>[q[0],q[1],0]),depth,bulge),passes),a=g.attributes.position;
-  for(let i=0;i<a.count;i++){const q=at(a.getX(i),a.getY(i),a.getZ(i)+lift);a.setXYZ(i,q[0],q[1],q[2]);}
-  g.computeVertexNormals();k.add(g,slot,w);
-  if(rim!==null){const n=outline.length,loop=[];for(let i=0;i<n;i++){const A=outline[i],B=outline[(i+1)%n];for(let j=0;j<4;j++){const t=j/4;loop.push(at(A[0]+(B[0]-A[0])*t,A[1]+(B[1]-A[1])*t,lift+depth*.7));}}k.line(loop,rim,w,rimR,true);}
- };
- // The bodice ends below the shoulder joint. There is no cylindrical jacket
- // spanning the deltoids, which was the source of the old square shoulders.
- // (fitted: under the bust the cuirass comes in to the waist with her; cut from numbers of its own it was a barrel that
- // stood 7 to 9 cm in front of her from the bust to the belt)
- const BODICE=T?T.rows([1.105,1.13,1.16,1.19,1.22,1.25,1.28,1.31,1.34,1.368,1.391],y=>[.005,.004+.006*ease(1.25,1.2,y)*ease(1.12,1.17,y),.006],0,BUST_K).map(r=>r[0]>1.335?[r[0],Math.max(Math.min(r[1],.150),.147-(r[0]-1.34)*.40),r[2],r[3],r[4],r[5]]:r)
-  :[[1.105,.124,.101,.094],[1.15,.117,.102,.091],[1.22,.135,.141,.106],[1.29,.155,.171,.113],[1.35,.152,.141,.109],[1.391,.130,.100,.087]];
- const shell=shellOf(BODICE);
- k.add(loft(BODICE,0,Math.PI*2,0,T?44:26,64),water?1:astral?0:3,torso);
- if(red){
-  // One narrow belt, a leaf of ivory over each breast that lies on the cuirass, a jewel at the sternum and one on the
-  // belt. (It was three waist lames, a raised central plate, and two stacked plates with an inset and three jewels a side.)
-  const BELT=T.rows([1.104,1.127],[.0085,.0095,.0085]),belt=shellOf(BELT);
-  k.add(loft(BELT,0,Math.PI*2,0,2,64),2,torso);
-  for(const y of[1.105,1.126]){const pts=[];for(let t=0;t<56;t++)pts.push(belt.at(t/56*Math.PI*2,y,.0012));k.line(pts,4,torso,.0013,true);}
-  jewel(belt.front(0,1.1155,.004),.0085,torso);
-  for(const s of[-1,1]){
-   lay([[.016,1.272],[.050,1.240],[.098,1.250],[.127,1.300],[.113,1.352],[.064,1.367],[.022,1.330]].map(q=>[s*q[0],q[1]]),shell.front,3,torso,{depth:.003});
-   k.line([[.030,1.283],[.062,1.262],[.096,1.276],[.112,1.312]].map(q=>shell.front(s*q[0],q[1],.0056)),6,torso,.0014);
+
+function pattern(rig,pal,kind,geo,name) {
+  const I=rig.index, T=trunkOf(geo), limb=limbsOf(geo);
+  const k=new Atelier(rig,pal,couture,threads(pal,kind),name);
+  const bone=name=>()=>[[I[name],0,0,0],[1,0,0,0]];
+  const torso=(x,y)=>{
+    const c=ease(1.16,1.30,y),h=1-ease(1.08,1.16,y);
+    return [[I.spine,I.chest,I.hips,0],[(1-c)*(1-h),c,(1-c)*h,0]];
+  };
+  // The wrap has to rise over the leading thigh in a deep thrust. Let each
+  // half track that leg under the fold, with a softer fall behind the knee.
+  const wrap=kind==='naval', crossover=wrap?.063:.09;
+  const skirt=(x,y,z)=>{
+    const side=ease(-crossover,crossover,x), rear=ease(.06,-.08,z);
+    const drape=.38+.62*ease(.21,.68,y);
+    const leg=wrap ? ease(1.064,.855,y)*(.987-.45*rear)*drape : ease(1.084,.81,y)*(.78-.47*rear)*drape;
+    return [[I.hips,I.thighL,I.thighR,0],[1-leg,leg*side,leg*(1-side),0]];
+  };
+  // Close-cut fabric samples the wearer's own sculpt. The waist and the
+  // lower skirt have different weights, with a shared row over the hip.
+  const rows=T.rows(points(24,t=>1.071+.329*t),[.005,.006,.005],0,BUST_K);
+  for(const r of rows)if(r[0]>1.338)r[1]=Math.max(.147-(r[0]-1.338)*.42,Math.min(r[1],.151));
+  // Ease abrupt changes in the measurements under the arms. Never move
+  // a row inward through the body while smoothing its neighbours.
+  for(let pass=0;pass<3;pass++){
+    const previous=rows.map(r=>r.slice());
+    for(let i=1;i<rows.length-1;i++) for(let j=1;j<=3;j++){
+      const half=(previous[i-1][j]+previous[i+1][j])*.5;
+      rows[i][j]=Math.max(rows[i][j],half);
+    }
   }
-  jewel(shell.front(0,1.300,.004),.0075,torso);
- }else if(dark){
-  // One ridged cuirass, not the rose knight's paired breastplates. Curved
-  // laminated flanks support the torso without widening the shoulder joint.
-  panel([[-.124,1.365,.133],[0,1.401,.108],[.124,1.365,.133],[.153,1.291,.165],[.116,1.211,.155],[0,1.173,.144],[-.116,1.211,.155],[-.153,1.291,.165]],3,torso,.012);
-  for(let j=0;j<3;j++){
-   const y=1.343-j*.048;
-   panel([[-.139,y+.020,.156],[-.073,y+.030,.190],[0,y+.014,.208],[.073,y+.030,.190],[.139,y+.020,.156],[.118,y-.020,.178],[0,y-.048,.209],[-.118,y-.020,.178]],j===1?2:3,torso,.008);
-   k.line([[-.119,y-.012,.191],[-.065,y-.016,.208],[0,y-.041,.223],[.065,y-.016,.208],[.119,y-.012,.191]],j===1?6:4,torso,.0016);
-  }
-  for(const s of[-1,1]){
-   for(let j=0;j<4;j++){
-    const y=1.11+j*.025;
-    panel([[s*.006,y,.139],[s*.107,y+.009,.130],[s*.114,y+.031,.133],[s*.010,y+.024,.151]],j%2?3:2,torso,.006);
-   }
-  }
-  panel([[-.019,1.22,.189],[0,1.263,.221],[.019,1.22,.189],[0,1.17,.166]],4,torso,.006);
-  jewel([0,1.233,.230],.012,torso);
- }else if(astral){
-  // Black pearl corsetry is under white silk and a web of gold chains. No large
-  // gold slabs: small jewels and curved piping carry the precious material.
-  for(const s of[-1,1]){
-   const p=[[s*.018,1.105,.112],[s*.096,1.19,.153],[s*.139,1.30,.130],[s*.095,1.382,.119],[s*.035,1.351,.149]];
-   k.add(plate(p,.003,.002),1,torso);edging(p.map(p=>[p[0],p[1],p[2]+.004]),torso,4,.0019);
-   for(let j=0;j<3;j++)k.line([[s*(.015+j*.010),1.14,.126],[s*(.036+j*.016),1.24,.170],[s*(.056+j*.018),1.32,.170],[s*(.040+j*.017),1.38,.130]],j===1?6:4,torso,.0013);
-  }
-  jewel([0,1.31,.184],.013,torso);jewel([0,1.175,.137],.008,torso);
- }
- // High collars / crossed kimono collar preserve the sloping shoulder outline.
- if(water){
-  for(const s of[-1,1]){
-   const path=s>0?[[.036,1.465,.052],[.073,1.402,.113],[.015,1.325,.194],[-.084,1.224,.167]]:[[-.036,1.465,.052],[-.073,1.402,.113],[-.038,1.352,.171],[.004,1.316,.191]];
-   k.add(ribbon(path,.046,.10),1,torso);
-   k.line(path.map(p=>[p[0]+s*.012,p[1],p[2]+.007]),4,torso,.0017);
-  }
-  k.add(loft(WATER_OBI,0,Math.PI*2,0,5,64),0,torso);
-  for(const y of[1.105,1.154]){const p=[];for(let i=0;i<64;i++){const a=i/64*Math.PI*2;p.push([Math.sin(a)*.133,y,Math.cos(a)*.116-.008]);}k.line(p,4,torso,.0018,true);}
-  k.line([[-.128,1.133,.03],[-.09,1.13,.09],[0,1.13,.123],[.09,1.13,.09],[.128,1.133,.03]],6,torso,.0023);
-  jewel([0,1.132,.133],.011,torso);
-  // A small silver current and crystal clasp decorate the silk, without
-  // recreating the breastplates or pauldrons of the other knights.
-  const current=[[.049,1.188,.156],[.079,1.224,.170],[.098,1.268,.167],[.086,1.310,.167],[.063,1.331,.165]];
-  k.line(current,7,torso,.0028);k.line(current.map(p=>[p[0]-.003,p[1],p[2]+.002]),4,torso,.0012);
-  for(let j=0;j<3;j++){
-   const y=1.252+j*.028,x=.098-j*.010;
-   k.line([[x,y,.172],[x+.018,y+.007,.161],[x+.023,y+.023,.150]],4,torso,.0013);
-  }
-  jewel([.062,1.331,.174],.008,torso);
- }else{
-  k.add(loft([[1.435,.052,.047,.047],[1.474,.043,.040,.041]],.38,Math.PI*2-.38,0,5,48),astral?1:3,torso);
-  for(const s of[-1,1])k.line([[s*.018,1.469,.045],[s*.024,1.431,.052],[s*.060,1.399,.093],[s*.086,1.378,.121]],4,torso,.0020);
-  jewel([0,1.401,.107],astral?.010:.008,torso);
- }
- // Upper arms remain fitted. Armour grows down the forearm, never sideways at
- // the shoulder. The small overlapping leaves are less wide than the old sleeves.
- if(!astral)for(const s of[-1,1]){
-  const suffix=s>0?'L':'R',S=rig.baseBind[I['uarm'+suffix]],arm=bone('uarm'+suffix),farm=bone('farm'+suffix);
-  const ap=(t,r,a)=>[S.x+s*S2*(t+Math.cos(a)*r),S.y-S2*t+S2*Math.cos(a)*r,S.z+Math.sin(a)*r];
-  // (Tsubaki's upper arm is bare: three leaves of plate there made her shoulders as wide as her skirt)
-  if(!water&&!red)for(let j=0;j<(dark?5:3);j++){
-   const t=.018+j*.025,r=dark?.059:.044,p=[ap(t,r,.20),ap(t+.042,r+.002,.24),ap(t+.049,r+.001,1.48),ap(t+.008,r+.003,2.32)];
-   panel(p,dark?3:j===1?3:2,arm,dark?.008:.004);k.line([ap(t+.037,r+.003,.25),ap(t+.044,r+.004,1.15),ap(t+.040,r+.003,1.98)],j%2?4:6,arm,.0014);
-  }
-  // Closed, tapered bracers with cuff rims, inset lines and tiny fasteners.
-  const cuffStart=water?.405:dark?.273:red?.300:.292,cuffLength=water?.077:red?.150:.178,cuffRadius=water?.031:dark?.048:red?.0345:.037;
-  k.add(grid(16,40,(u,v)=>{const t=cuffStart+v*cuffLength,r=cuffRadius-.007*v+.003*Math.sin(Math.PI*v);return ap(t,r,u*Math.PI*2);}),dark?3:water?0:2,farm);
-  for(const t of[cuffStart+.005,cuffStart+cuffLength-.008]){const p=[];for(let j=0;j<48;j++)p.push(ap(t,t>cuffStart+.03?cuffRadius-.006:cuffRadius+.001,j/48*Math.PI*2));k.line(p,4,farm,water?.0014:.002,true);}
-  if(!water)for(const a of red?[1.4]:[.75,2.0])k.line([ap(.311,cuffRadius+.005,a),ap(.365,cuffRadius+.003,a),ap(.435,cuffRadius-.005,a)],6,farm,red?.0016:.002);
-  if(!red)jewel(ap(water?.441:.344,cuffRadius+.006,1.55),water?.005:.008,farm);
-  if(dark)for(let j=0;j<3;j++){
-   const t=.292+j*.055;
-   panel([ap(t,.054,.6),ap(t+.06,.049,.7),ap(t+.064,.05,2.4),ap(t+.01,.057,2.55)],j===1?2:3,farm,.008);
-   k.line([ap(t+.011,.065,.8),ap(t+.04,.06,1.5),ap(t+.055,.058,2.3)],6,farm,.0016);
-  }
-  if(water&&s<0){
-   // Hanging silk opens below the elbow; it does not inflate the shoulders.
-   const sleeve=grid(20,16,(u,v)=>{const a=ap(.22+u*.22,.047,Math.PI*.5);return[a[0],a[1]-.25*Math.pow(Math.sin(u*Math.PI),.65)*v,a[2]-.06*v+.013*Math.sin(u*13+v*4)];});
-   k.add(sleeve,1,farm);
-   const hem=[];for(let i=0;i<=20;i++){const u=i/20,a=ap(.22+u*.22,.047,Math.PI*.5);hem.push([a[0],a[1]-.25*Math.pow(Math.sin(u*Math.PI),.65),a[2]-.06+.013*Math.sin(u*13+4)]);}k.line(hem,4,farm,.0019);
-  }
- }
- // Individual petals / tassets give layered depth and a narrow waist. The
- // lower edge is curved and double-trimmed; there is no single flat bell skirt.
- // (Behind, every skirt stands 2-3 cm clear of the seat it covers — the fourth number of a row is its depth at the
- // back. Cut to the same depth as the front, the body came through it and showed as two dark ovals from behind.)
- if(red){
-  // A short skirt cut on her hips, and four slim petals lying on it: two of ivory in front, two tails behind. (It was a
-  // bell 46 cm across at mid-thigh under eight tassets that reached 56 cm: 5 to 13 cm off her body all the way round.)
-  const SK=T.hang([1.09,1.06,1.03,1.0,.97,.94,.91,.88,.85,.82,.79,.772],1.09,y=>{const t=(1.09-y)/.318;return[.004+.013*t,.006+.014*t,.006+.010*t];},2.6),sk=shellOf(SK,2.6);
-  k.add(loft(SK,0,Math.PI*2,.012,34,72),0,skirtFit);
-  {const hem=[];for(let t=0;t<72;t++)hem.push(sk.at(t/72*Math.PI*2,.774,.0012));k.line(hem,4,skirtFit,.0012,true);}
-  for(const[a0,half,yEnd,slot]of[[.40,.20,.745,2],[-.40,.20,.745,2],[Math.PI-.50,.22,.630,7],[Math.PI+.50,.22,.630,7]]){
-   const w=v=>half*(.62+.38*Math.sin(Math.min(1,v*1.6)*Math.PI*.5))*Math.pow(Math.max(0,1-Math.pow(v,2.4)),.75),y=v=>1.096-(1.096-yEnd)*v;
-   const pt=(u,v,h=0)=>sk.at(a0+(u*2-1)*w(v),y(v),.0042+.0035*Math.sin(u*Math.PI)+h);
-   k.add(grid(26,10,(u,v)=>pt(u,v)),slot,skirtFit);
-   const edge=[];for(let i=0;i<=26;i++)edge.push(pt(0,i/26,.0015));for(let i=25;i>=0;i--)edge.push(pt(1,i/26,.0015));k.line(edge,slot===2?4:6,skirtFit,.0013);
-   jewel(sk.at(a0,1.058,.0085),.006,skirtFit);
-  }
- }else if(dark){
-  k.add(loft([[1.09,.135,.112],[1.01,.17,.14],[.88,.198,.163],[.68,.217,.173],[.47,.238,.188]],0,Math.PI*2,.018),0,skirt);
-  // Overlapping steel faulds and separated tassets replace the common petal
-  // skirt. Each panel has a bevel, a raised spine and a dark inset.
-  for(let j=0;j<8;j++){
-   const a=j*Math.PI/4+.20,sn=Math.sin(a),co=Math.cos(a),tx=Math.cos(a),tz=-Math.sin(a),back=co<0;
-   for(let layer=0;layer<4;layer++){
-    const y=1.055-layer*.103,len=back?.13:.12,rx=.158+layer*.025,rz=.129+layer*.019,w=.071-layer*.003;
-    const c=[sn*rx,y,co*rz-.008];
-    const p=[[c[0]-tx*w,c[1],c[2]-tz*w],[c[0]+tx*w,c[1],c[2]+tz*w],[c[0]+tx*w*.83+sn*.015,c[1]-len,c[2]+tz*w*.83+co*.015],[c[0]+sn*.021,c[1]-len-.027,c[2]+co*.021],[c[0]-tx*w*.83+sn*.015,c[1]-len,c[2]-tz*w*.83+co*.015]];
-    panel(p,layer%2?3:2,hip,.008);
-    k.line([[c[0],c[1]-.014,c[2]+.015],[c[0]+sn*.013,c[1]-len+.01,c[2]+co*.015+.015]],layer===2?6:4,hip,.0016);
-   }
-  }
-  for(const s of[-1,1]){
-   panel([[s*.027,1.095,.132],[s*.131,1.089,.120],[s*.153,1.030,.142],[s*.089,.998,.169],[s*.035,1.030,.153]],3,hip,.010);
-   jewel([s*.097,1.065,.157],.010,hip);
-   k.line([[s*.019,1.09,.135],[s*.079,1.01,.169],[s*.143,1.05,.148],[s*.18,1.075,.074]],4,hip,.0023);
-  }
- }else if(water){
-  k.add(loft(WATER_SKIRT,0,Math.PI*2,.012),0,skirt);
-  const wrapPoint=(u,v,lift=0)=>{const xl=-.105-.052*v,xr=.125+.072*v,x=xl+(xr-xl)*u;return[x,1.087-(.300+.12*(1-u))*v,.119+.082*v+.018*Math.sin(u*Math.PI)-.025*Math.pow(Math.abs(u-.5)*2,2)+lift];};
-  const wrap=grid(30,20,(u,v)=>wrapPoint(u,v),true);
-  k.add(wrap,1,hip);
-  // The dark silk hem and its hand-sized wave crests make the wrap legible at
-  // lobby distance; tiny emissive beads remain separate from the cloth pattern.
-  k.add(grid(36,4,(u,v)=>wrapPoint(u,.902+v*.087,.0015)),7,hip);
-  for(const v of[.905,.985]){const p=[];for(let j=0;j<=36;j++)p.push(wrapPoint(j/36,v,.0035));k.line(p,4,hip,.0012);}
-  for(let j=0;j<5;j++){
-   const p=[];for(let t=0;t<=16;t++){const a=t/16*Math.PI*1.7,u=.08+j*.18+.055*Math.cos(a),v=.944+.027*Math.sin(a);p.push(wrapPoint(u,v,.004));}k.line(p,4,hip,.0012);
-   k.gem(wrapPoint(.08+j*.18,.944,.006),.0028,5,hip,1.3);
-  }
-  k.line([[.107,1.079,.143],[.057,.945,.168],[-.024,.81,.190],[-.156,.667,.201]],4,hip,.0018);
-  for(const s of[-1,1]){
-   // Two long obi tails with fine wave embroidery and a faceted water pendant.
-   const tail=[[s*.06,1.12,-.125],[s*.14,1.05,-.17],[s*.22,.78,-.23],[s*.18,.39,-.29]];
-   k.add(ribbon(tail,.10,.5),7,hip);k.line(tail.map(p=>[p[0]+s*.029,p[1],p[2]+.005]),4,hip,.002);
-   jewel([s*.15,1.077,-.143],.013,hip);
-   k.add(plate([[s*.032,1.13,-.136],[s*.14,1.20,-.153],[s*.19,1.15,-.164],[s*.11,1.07,-.171]],.005,.007),1,hip);
-  }
- }else{
-  k.add(loft([[1.10,.128,.105,.105,2.6],[1.03,.152,.126,.147,2.6],[.91,.202,.149,.190,2.6],[.76,.224,.172,.197,2.6],[.59,.257,.197,.205,2.6],[.41,.288,.226,.228,2.6],[.25,.317,.244,.244,2.6]],0,Math.PI*2,.020,35,96),1,skirt);
-  for(let j=0;j<10;j++){
-   const a=j/10*Math.PI*2+.13,sn=Math.sin(a),co=Math.cos(a),cz=co<0?-backCurve(sn):co,path=[[sn*.122,1.11,co*.105],[sn*(co<0?.205:.191),.90,cz*(co<0?.199:.159)],[sn*.27,.58,cz*(co<0?.234:.226)],[sn*.336,.27+(j%2)*.11,cz*(co<0?.262:.27)]];
-   k.add(ribbon(path,.065,.45),j%3===0?7:1,hip);
-   const line=path.map(p=>[p[0]+Math.cos(a)*.022,p[1],p[2]-Math.sin(a)*.022]);k.line(line,4,hip,.0017);
-   for(let t=0;t<3;t++){const f=(t+1)/4,q=path[1].map((n,k)=>n+(path[3][k]-n)*f);jewel(q,.0045,hip);}
-  }
- }
- // Tsubaki: one slim blade of ivory down each shin, lying on the leg (limbsOf). Her knee caps are the sculpt's own.
- // (The plate drawn from numbers of its own stood up to 3 cm in front of the shin it covered.)
- if(red){const limb=limbsOf(bodyGeo);for(const s of[-1,1]){
-  const shin=bone(s>0?'shinL':'shinR'),Lg=limb.leg(s);
-  lay([[-.018,.450],[0,.466],[.018,.450],[.017,.33],[.011,.215],[0,.172],[-.011,.215],[-.017,.33]],Lg,2,shin,{depth:.003,lift:.0012});
-  k.line([Lg(0,.438,.0050),Lg(0,.33,.0050),Lg(0,.20,.0046)],6,shin,.0015);
- }}
- // Small knee and shin plates, long vertical lights, and separate boot collars.
- if(dark)for(const s of[-1,1]){
-  const suffix=s>0?'L':'R',thigh=bone('thigh'+suffix),shin=bone('shin'+suffix),x=s*.092;
-  panel([[x-.026,.61,.035],[x+.026,.61,.035],[x+.032,.55,.046],[x,.495,.055],[x-.032,.55,.046]],dark?3:2,thigh,dark?.012:.005);
-  jewel([x,.554,.062],.009,thigh);
-  panel([[x-.020,.46,.039],[x+.021,.46,.039],[x+.017,.20,.046],[x,.15,.057],[x-.018,.20,.046]],dark?3:2,shin,.006);
-  k.line([[x,.438,.051],[x-s*.006,.326,.058],[x,.199,.058]],6,shin,.0020);
-  for(const y of[.31,.38])k.line([[x-.017,y,.051],[x,y+.012,.057],[x+.018,y,.051]],4,shin,.0013);
-  if(dark)for(let j=0;j<4;j++){
-   const y=.40-j*.065;
-   panel([[x-.034,y+.035,.044],[x+.034,y+.035,.044],[x+.029,y-.032,.057],[x,y-.052,.065],[x-.029,y-.032,.057]],j%2?2:3,shin,.009);
-  }
- }
- if(water)for(const s of[-1,1]){
-  const shin=bone(s>0?'shinL':'shinR'),x=s*.092;
-  for(const y of[.328,.346]){const p=[];for(let j=0;j<48;j++){const a=j/48*Math.PI*2;p.push([x+Math.cos(a)*.030,y,Math.sin(a)*.030]);}k.line(p,4,shin,.0017,true);}
-  jewel([x+s*.028,.320,.012],.006,shin);
- }
- if(astral){
-  for(const s of[-1,1]){
-   // Fine detached bracelets and an open chain drape over the upper arm.
-   const suffix=s>0?'L':'R',farm=bone('farm'+suffix),S=rig.baseBind[I['uarm'+suffix]];
-   for(const t of[.31,.44]){const p=[];for(let j=0;j<40;j++){const a=j/40*Math.PI*2,r=t>.4?.028:.038;p.push([S.x+s*S2*(t+Math.cos(a)*r),S.y-S2*t+S2*Math.cos(a)*r,S.z+Math.sin(a)*r]);}k.line(p,4,farm,.0022,true);}
-   k.line([[s*.06,1.421,.078],[s*.103,1.375,.120],[s*.123,1.324,.150],[s*.091,1.28,.174],[s*.049,1.27,.180]],4,torso,.0014);
-   for(let i=0;i<4;i++)jewel([s*(.067+i*.014),1.38-i*.022,.13+i*.009],.0048,torso);
-  }
- }
- const layers=[k.finish()];
- if(water)layers.push(buildWaterHeavyRegalia(rig,pal,bodyGeo,{bodice:shell,obi:shellOf(WATER_OBI),skirt:shellOf(WATER_SKIRT,2.6),skirtWeight:skirt}));
- return layers;
+  const bodice=shellOf(rows);
+  const hem=shellOf(T.hang(points(18,t=>1.095-.365*t),1.095,y=>[.006+.053*(1.10-y),.007+.04*(1.1-y),.008+.04*(1.1-y)],2.6),2.6);
+  const bust=setting(k,torso), hips=setting(k,skirt);
+  const c={k,bone,torso,skirt,bodice,hem,limb,bust,hips,I,rig};
+  c.red=kind==='crimson'; c.star=kind==='astral'; c.dark=kind==='obsidian'; c.water=kind==='naval';
+  return c;
 }
-export function addRivalOrnaments(h,kind){
- const head=h._headLocalGroup(),gold=solidSurf({color:kind==='naval'?[.68,.86,.88]:kind==='obsidian'?[.64,.65,.73]:[.88,.75,.48],spec:.58,gloss:70}),dark=solidSurf({color:h.pal.suit,spec:.28,gloss:60});
- const light=solidSurf({color:h.pal.accent,emis:h.pal.accent.map(v=>v*.65),spec:.5,gloss:70});
- const pieces=[];
- const add=(geo,surf)=>{const m=new THREE.Object3D();m.geometry=geo;m.surface=surf;pieces.push(m);return m;};
- // Jewellery follows the temple and leaves the face / hairline visible.
- for(const s of[-1,1]){
-  const x=s*.101;
-  const ring=add(new THREE.TorusGeometry(.010,.0015,5,20),gold);ring.position.set(x,1.570,.026);ring.rotation.y=s*.20;
-  const drop=add(new THREE.OctahedronGeometry(.006),light);drop.scale.set(.65,1.85,.65);drop.position.set(x,1.551,.027);
- }
- if(kind==='naval'){
-  const x=-.099;
-  for(let i=0;i<5;i++){const a=i*Math.PI*2/5,g=new THREE.SphereGeometry(1,10,7);g.scale(.007,.015,.003);const m=add(g,gold);m.position.set(x+Math.sin(a)*.013,1.695+Math.cos(a)*.013,.005);m.rotation.z=-a;}
-  const gem=add(new THREE.OctahedronGeometry(.009),light);gem.position.set(x,1.695,.011);
-  const pin=add(tube([[x,1.687,.002],[x-.007,1.650,.006],[x-.005,1.620,.010]],.0016),gold);
-  add(tube([[-.061,1.727,-.007],[-.090,1.748,-.009],[-.120,1.727,-.004],[-.134,1.697,.003]],.002),gold);
-  for(let j=0;j<4;j++){
-   const x=-.11-j*.006,y=1.702-j*.003;
-   add(tube([[x,y,.004],[x-.004,y-.046-j*.008,.009]],.0011),gold);
-   const drop=add(new THREE.OctahedronGeometry(.0038),light);drop.position.set(x-.004,y-.050-j*.008,.009);drop.scale.y=1.8;
+
+// Sculpt a panel directly in the coordinate system of the fabric on which
+// it is sewn. Its trim samples the same edge, including the folds at the hem.
+function patch(c,w,at,slot,edges='lr',radius=.0016,n=20,m=10,rim=4) {
+  c.k.add(grid(n,m,at,true),slot,w);
+  const {line}=setting(c.k,w);
+  if(edges.includes('l'))line(points(n,v=>at(0,v)),radius,rim);
+  if(edges.includes('r'))line(points(n,v=>at(1,v)),radius,rim);
+  if(edges.includes('t'))line(points(m,u=>at(u,0)),radius,rim);
+  if(edges.includes('b'))line(points(m,u=>at(u,1)),radius,rim);
+}
+function girdle(c,y,h,slot,r=.006) {
+  const {k,torso,bodice,bust}=c;
+  const at=(u,v)=>bodice.at(u*TAU,y-h*v,r+.002*sin(v*PI));
+  k.add(grid(6,52,at,true),slot,torso);
+  for(const v of [0,1])bust.line(points(40,u=>at(u,v),true),.0018,4,true);
+}
+
+function bodice(c,armoured) {
+  const {k,torso,bodice:body,bust:j,water,star,red,dark}=c;
+  const face=(x,y,z)=>{
+    // Turn the outer seams of the gores around the ribs. Clipping a flat
+    // panel at the silhouette produces a straight fin in three-quarter view.
+    const width=body.prof(y)[0], a=x/width;
+    const arc=Math.abs(a)<.64?Math.asin(a):Math.sign(a)*(.6945+(Math.abs(a)-.64)*1.21);
+    return body.at(arc,y,z*ease(1.098,1.153,y));
+  };
+  const top=a=>1.363+.013*sin(2*a)**2+(water?.008*Math.cos(a):star?.016:0);
+  const foundation=(u,v)=>{
+    const a=TAU*u, y=top(a)*(1-v)+1.075*v;
+    return body.at(a,y,.0008*sin(v*21+a*4));
+  };
+  k.add(grid(28,68,foundation,true),water?1:red?0:star?11:armoured?3:9,torso);
+  j.line(points(54,u=>foundation(u,0),true),.0021,4,true);
+  // Detached collar with a scalloped lower edge and enamel piping.
+  const collar=(u,v)=>{
+    const a=TAU*u, r=.049+.007*v;
+    return [r*sin(a),1.485-v*((star?.015:dark?.044:.026)+.012*Math.pow(Math.abs(cos(a)),4)),(r-.002)*cos(a)-.003];
+  };
+  patch(c,torso,collar,star?4:water?7:3,'tb',.00135,5,40);
+  if(water) {
+    // Shizuru: double-folded lapels with an asymmetric wave and the long
+    // center of the obi tied to one side. Both folds follow the front shell.
+    for(const s of sides){
+      const fold=(u,v)=>{
+        const x=s*(.074-.151*v*v+(u-.5)*(.018+.026*ease(0,.31,v)));
+        const y=1.395-.203*v;
+        return face(x,y,.008+(s>0?.009:0)+.003*sin(u*PI));
+      };
+      patch(c,torso,fold,0,'lr',.0016,26);
+      j.line(points(25,t=>fold(.25,t)),.0014,6);
+      const strap=(u,v)=>{
+        const p=fold(u,0);
+        return [s*(.032+.013*(u-.5))*(1-v)+v*p[0],1.469-.074*v,.042+v*(p[2]-.042)-.004*sin(v*PI)];
+      };
+      patch(c,torso,strap,0,'lr',.0012,9,4);
+      j.gem(strap(.5,.83),.0062);
+    }
+    girdle(c,1.200,.109,7,.011);
+    for(const v of [1.135,1.151])j.line(points(40,t=>body.at(t*TAU,v+.011*sin(t*TAU),.016),true),.0031,0,true);
+    j.flower(face(-.057,1.145,.026),.033,1,6);
+    j.gem(face(-.057,1.111,.030),.011,1.73);
+    j.gem([0,1.447,.054],.010,1.66);
+    // Anchor the drops to the rosette, then trace the cut of the overskirt.
+    for(let b=0;b<2;b++) {
+      const origin=face(-.057,1.132,.026);
+      const chain=points(12,t=>{
+        const p=c.hem.at(-.42-.14*b-.17*t,1.094-(.086+.042*b)*t,.031+.018*t);
+        const f=ease(0,.26,t);
+        return [origin[0]+f*(p[0]-origin[0]),1.132-(.124+.042*b)*t,origin[2]+f*(p[2]-origin[2])];
+      });
+      j.line(chain,.0015,4);
+      j.gem(chain[12],.0067,2.05);
+    }
+  } else {
+    for(const s of sides) {
+      // Tsubaki's flaring enamel mantle, Nagi's vaulted stays, and the
+      // opalescent wings of Astraea's corsage have separate cutting patterns.
+      const gore=(u,v)=>{
+        const x=red?.018+.086*v+.039*sin(PI*v):dark?.050+.053*sin(PI*v*.84):.009+.117*v;
+        const width=red?.026+.099*sin(v*PI*.84):dark?.031+.048*sin(v*PI):.015+.079*sin(v*PI);
+        const y=1.101+v*(red?.267:dark?.248:.288)+.011*sin(u*PI)*v;
+        return face(s*(x+(u-.5)*width),y,.005+.007*sin(PI*u));
+      };
+      patch(c,torso,gore,red?7:dark?(armoured?3:7):0,'lr',.0018,28,10);
+      for(const u of [.22,.75])j.line(points(20,t=>gore(u,t)),.00125,u>.5?4:6);
+      if(red){
+        for(let z=0;z<3;z++){
+          const at=(u,v)=>{
+            const x=.013+(.112-z*.014)*v, y=1.235+.034*z+.073*v+.023*sin(PI*v);
+            const width=.036*pow(sin(PI*v),.72);
+            return face(s*x,y+(u-.5)*width,.017+.004*z+.007*sin(PI*u));
+          };
+          patch(c,torso,at,z===1?7:2,'r',.00135,15,6);
+        }
+        const stay=(u,v)=>[s*(.03+.069*v+(u-.5)*(.009+.014*v)),1.469-.111*v,.043+.054*v+(face(s*.099,1.358,.011)[2]-.097)*v*v];
+        patch(c,torso,stay,0,'lr',.0012,9,5);
+        j.gem(stay(.5,.83),.0068);
+      }
+      if(star){
+        for(let b=0;b<3;b++){
+          const path=points(20,t=>face(s*(.008+.105*t),1.24+b*.029+.072*t*t-.006*sin(t*PI),.017));
+          j.line(path,.0016,4);
+          for(let i=2;i<18;i+=5)k.ball(path[i],[.003,.004,.003],1,torso);
+        }
+        const chain=[[s*.027,1.469,.043],[s*.041,1.43,.075],face(s*.001,1.365,.030)];
+        j.line(chain,.0019);
+      }
+      if(dark){
+        for(let b=0;b<5;b++)j.line(points(8,t=>face(s*(t-.5)*.051,1.130+b*.019+.016*t,.014)),.002,4);
+        const wing=(u,v)=>face(s*(.024+.096*v),1.276+.080*v+.062*(u-.5)*sin(PI*v),.013+.008*sin(PI*u));
+        patch(c,torso,wing,3,'lr',.0015,18,7);
+        j.line([[s*.027,1.445,.044],[s*.051,1.418,.074],face(s*.077,1.362,.011)],.004,3);
+      }
+    }
+    girdle(c,1.128,.056,red?2:dark?3:4,.011);
+    if(red)j.flower(face(0,1.296,.029),.034,7,8);
+    if(dark) {
+      for(const s of sides)j.line([face(s*.115,1.33,.022),face(s*.061,1.277,.028),face(0,1.294,.032)],.0024);
+      j.gem(face(0,1.319,.031),.018,1.7);
+    }
+    if(star)j.star(face(0,1.314,.024),.055);
+    j.gem(body.front(0,1.100,.022),.016,1.47);
+    j.gem([0,1.447,.066],.0095,1.55);
   }
- }else if(kind==='crimson'||kind==='obsidian'){
-  const p=[];for(let i=0;i<=20;i++){const x=(i/20-.5)*.14;p.push([x,1.722+.032*(1-Math.pow(x/.07,2)),.003]);}add(tube(p,.0022),gold);
-  for(let i=-2;i<=2;i++){const gem=add(new THREE.OctahedronGeometry(.0055),light);gem.position.set(i*.026,1.742+(.014-Math.abs(i)*.005),.005);gem.scale.set(.7,1.5,.7);}
-  if(kind==='crimson'){
-   for(let j=0;j<7;j++){
-    const a=j/7*Math.PI*2,g=new THREE.SphereGeometry(1,10,7);g.scale(.008,.016,.0045);g.rotateZ(-a);g.translate(-.091+Math.sin(a)*.014,1.725+Math.cos(a)*.014,.011);add(g,j%2?gold:light);
-   }
-   const bud=add(new THREE.OctahedronGeometry(.009),light);bud.position.set(-.091,1.725,.019);
-   add(tube([[-.104,1.713,.008],[-.114,1.668,.012],[-.106,1.633,.014]],.0016),gold);
+}
+
+// Closure and embroidery at the back, including Shizuru's crossed obi knot.
+// The bow faces the rear of the character and sits between her twin tails.
+function closures(c,armoured) {
+  const {water,red,dark,star,bodice:body,bust:j,torso}=c;
+  const back=(x,y,h=.007)=>body.back(x,y,h);
+  for(const s of sides){
+    const piping=(u,v)=>back(s*(.031+.053*v+.014*Math.cos(v*PI*2)+(u-.5)*.026),1.125+v*.232,.006+.004*sin(u*PI));
+    patch(c,torso,piping,star?0:water?1:armoured?3:7,'lr',.00146,17,6);
+    if(red||dark){
+      for(let i=0;i<5;i++){
+        const y=1.144+i*.037;
+        j.line(points(6,t=>back(s*(t-.5)*.091,y+.038*t,.016)),.0021,4);
+      }
+    }
+    if(water){
+      const bow=(u,v)=>{
+        const a=(u-.5)*(.050+.066*v);
+        const origin=back(0,1.145,.014);
+        return [s*(.106*v+.014*sin(v*PI*2)),1.145+.074*v*v+a,origin[2]-.044*sin(v*PI)-.008*cos(u*TAU)];
+      };
+      patch(c,torso,bow,0,'lrb',.0021,18,10);
+      j.line(points(17,t=>bow(.74,t)),.0016,6);
+    }
+    if(star){
+      for(const h of [.08,.13,.18]){
+        j.line(points(16,t=>back(s*.115*t,1.15+h+.050*t*t,.011)),.0015);
+      }
+    }
   }
- }else{
-  const halo=add(new THREE.TorusGeometry(.132,.0028,6,72),gold);halo.position.set(0,1.795,-.073);halo.rotation.x=-.25;
-  for(let i=0;i<9;i++){const a=i/9*Math.PI*2,g=add(new THREE.OctahedronGeometry(.0055),light);g.position.set(Math.sin(a)*.132,1.795+Math.cos(a)*.132,-.073);g.scale.y=1.6;}
-  const tiara=[];for(let i=0;i<=16;i++){const x=(i/16-.5)*.14;tiara.push([x,1.724+.016*(1-Math.pow(x/.07,2)),.010]);}add(tube(tiara,.0016),gold);
- }
- // A jewel or chain link must not cost three separate body passes. All head
- // ornaments are rigid, so bake their local transforms and group by surface.
- const batches=new Map();for(const piece of pieces){if(!batches.has(piece.surface))batches.set(piece.surface,[]);batches.get(piece.surface).push(piece);}
- for(const [surf,list]of batches){
-  const p=[],n=[],uv=[],ix=[];
-  for(const part of list){
-   part.updateMatrix();const g=part.geometry.applyMatrix4(part.matrix),a=g.attributes.position,normal=g.attributes.normal,tex=g.attributes.uv,off=p.length/3;
-   for(let i=0;i<a.count;i++){p.push(a.getX(i),a.getY(i),a.getZ(i));n.push(normal.getX(i),normal.getY(i),normal.getZ(i));uv.push(tex?.getX(i)||0,tex?.getY(i)||0);}
-   if(g.index)for(const i of g.index.array)ix.push(i+off);else for(let i=0;i<a.count;i++)ix.push(i+off);g.dispose();
+  if(water)j.gem(back(0,1.145,.030),.021,1.49);
+  if(star||red||dark)j.gem(back(0,1.331,.022),.017,1.66);
+}
+
+function gowns(c,armoured) {
+  const {k,hem,skirt,hips:j,red,dark,star,water}=c;
+  // The top edge of each panel follows the hips. Beyond the thigh its pleats
+  // widen and twist slowly around the wearer, opening onto a contrasting lining.
+  const cloth=(a,y,r=0)=>{
+    const t=Math.max(0,1.092-y), f=ease(.040,.64,t);
+    const fullness=(dark?.149:star?.116:red?.085:.029);
+    const crease=(water?.009+.009*t:.012+.016*t)*cos((star?16:dark?22:14)*a+3*t);
+    const b=hem.at(a,Math.max(.73,y),r*ease(1.089,1.032,y)+f*(fullness+crease));
+    b[1]=y;
+    b[2]-=.062*t*t;
+    return b;
+  };
+  const lining=(u,v)=>{
+    const a=TAU*u;
+    const bottom=star?.505+.146*cos(a):red?.77+.051*cos(a):water?.749-.054*sin(a):.632+.035*cos(8*a);
+    return cloth(a,1.096+(bottom-1.096)*v,.001);
+  };
+  patch(c,skirt,lining,star?0:dark?7:water?1:9,'b',.0023,21,88);
+  if(water) {
+    // The two silk tails open behind the knees. Their front edges sweep back
+    // from the obi, keeping the inside line of both legs clear in guard.
+    for(const s of sides) {
+      const train=(u,v)=>{
+        const edge=(s>0?.48:.66)+1.47*ease(.09,.86,v);
+        const a=s*(edge+(PI-edge-.22*v*v)*u);
+        const y=1.092-v*(.52+.23*sin(PI*u)+.046*s-.096*cos(PI*u));
+        return cloth(a,y,.008+.024*v*v+.008*sin(PI*u));
+      };
+      patch(c,skirt,train,10,'lrb',.0019,36,28);
+      const leaf=(u,v)=>{
+        const a=s*(.73+v*1.6+(u-.5)*(.86+.39*sin(PI*v)-.81*v));
+        return cloth(a,1.092-v*(.47+.066*s+.081*sin(PI*u)),.02+.039*v*v+.009*sin(PI*u));
+      };
+      patch(c,skirt,leaf,1,'lrb',.0016,25,15);
+      j.line(points(22,t=>leaf(.48,.08+.83*t)),.0012,4);
+      j.gem(leaf(.48,.86),.008,1.9);
+    }
+    const fold=(u,v,h=0)=>{
+      const a=-1.16+2.18*u-.41*v*v;
+      return cloth(a,1.082-(.234+.157*(1-u))*v,.021+.01*sin(PI*u)+h);
+    };
+    patch(c,skirt,fold,11,'lrb',.0020,19,38);
+    patch(c,skirt,(u,v)=>fold(u,.84+.14*v,.003),0,'tb',.0013,5,36);
+    // Inlay three tapering wave crests along the bias of the wrap. The
+    // embroidery and its silver thread use the same radial offset as the silk.
+    for(let i=0;i<3;i++){
+      const wave=(u,v)=>{
+        const x=.14+.81*v-.055*i;
+        const edge=.82-.58*v*v+.075*sin(TAU*v)-.081*i;
+        return fold(x,edge-(.006+.067*sin(PI*v)**2)*u,.0036+.0012*sin(PI*u));
+      };
+      patch(c,skirt,wave,i===0?0:7,'l',.0011,28,3);
+    }
+    j.line(points(35,u=>fold(u,.916,.005)),.0015,4);
+    return;
   }
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(n,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(ix);
-  const m=h._mk(g,surf,{outlineW:.00045});m.name=kind+'-head-regalia';m.userData.authoredPieces=list.length;head.add(m);
- }
+  const width=star?1.23:dark?.94:red?.895:1.36;
+  for(const s of sides) {
+    const edge=star?.280:red?.456:armoured?.552:.310;
+    const face=(u,v)=>{
+      const a=s*(edge+(PI-edge+.006)*u+(.22*sin(PI*v)-.27*v*v)*sin(u*PI));
+      const y0=star?.235:dark?(armoured?.527:.45):red?.52:.55;
+      const bottom=y0-.126*u+.10*cos(u*PI)*cos(u*PI)+.019*cos(u*PI*10);
+      const end=bottom+(1-ease(0,.41,u))*(star?.40:.36);
+      return cloth(a,1.092+(end-1.092)*v,.009+.038*v*v);
+    };
+    patch(c,skirt,face,red?0:dark?9:11,'lrb',.0024,32,46);
+    for(let i=0;i<3;i++){
+      const petal=(u,v)=>{
+        const radius=width*(.35+.57*pow(Math.max(0,sin(PI*v)),.77)-.286*v);
+        const center=edge+.162+i*.813+.36*v*v;
+        const a=s*(center+(u-.5)*radius);
+        const end=(star?.344:red?.757:.592)-.108*i+.086*(s<0&&red);
+        return cloth(a,1.09-(1.09-end)*v,.016+v*v*.061+.016*sin(PI*u));
+      };
+      const slot=star?(i%2?10:1):red?(i===1?7:1):armoured?3:(i===1?7:0);
+      patch(c,skirt,petal,slot,'lr',.00185,20,12);
+      j.line(points(17,t=>petal(.51,.20+t*.7)),.00114,i===0?6:4);
+      if(i<2)j.gem(petal(.52,.62),.008,1.55);
+    }
+  }
+  if(armoured)for(const s of sides){
+    // Articulated, overlapping tassets in the second and final forms.
+    for(let i=0;i<3;i++){
+      const tasset=(u,v)=>{
+        const a=s*(.733+.650*i+.092*v+.414*(u-.5)*(1+.67*sin(PI*v)));
+        const end=.736-.072*i+.053*Math.abs(2*u-1);
+        return cloth(a,1.071+(end-1.071)*v,.061+.046*v*v+.009*sin(u*PI));
+      };
+      patch(c,skirt,tasset,3,'lrb',.00182,16,9);
+      j.line(points(14,t=>tasset(.50,t)),.0020,7);
+      j.gem(tasset(.5,.84),.011,1.92);
+    }
+  }
+  if(dark&&!armoured)for(let b=0;b<2;b++){
+    const frill=(u,v)=>{
+      const a=TAU*u;
+      return cloth(a,.947-b*.127-(.126+.029*cos(a*8))*v,.037+.035*v*v+.006*cos(a*30));
+    };
+    patch(c,skirt,frill,b?7:0,'b',.002,9,96);
+  }
+  if(star) {
+    const veil=(u,v)=>cloth((u-.5)*(.42+.62*sin(v*PI)),1.091-v*(.66+.115*sin(PI*u)),.021+.044*v*v+.006*sin(u*TAU));
+    patch(c,skirt,veil,10,'lrb',.0026,32,16);
+    for(const v of [.28,.57,.81])j.star(veil(.5,v),.024);
+  }
+  if(red||dark) {
+    const at=(u,v)=>cloth(-1.57+3.14*u,1.079-v*(.083+.044*sin(PI*u)),.029);
+    patch(c,skirt,at,red?7:3,'tb',.0018,8,40);
+    if(red)j.flower(at(.27,.39),.046);
+    for(const s of sides)for(const h of [.036,.059]){
+      const path=points(17,t=>cloth(s*(.096+1.38*t),1.044-h*sin(t*PI)+.011*t,.047+(armoured?.037:0)));
+      j.line(path,.00168);
+      if(h>.05)j.gem(path[8],.0085,1.79);
+    }
+  }
+}
+
+// The undercuff rolls with the forearm. Its leather return covers the joint
+// while the overlapping scales on the back of the glove turn with the palm.
+function crownGauntlet(c,s,side,armoured) {
+  const {rig,I,bone,k,limb}=c, wrist=rig.baseBind[I['hand'+side]];
+  const t=wrist.distanceTo(rig.baseBind[I['uarm'+side]]);
+  const fore=bone('farm'+side),hand=bone('hand'+side),f=Math.SQRT1_2;
+  const local=(x,y,z)=>[wrist.x+s*f*(x+y),wrist.y+f*(y-x),wrist.z+z];
+  const cuff=(u,v)=>{
+    const a=u*TAU,x=(.448-t)*(1-v)+.009*v;
+    const r=(limb.armR(.448)+.004)*(1-v)+.019*v+.0015*sin(PI*v*4);
+    return local(x,r*cos(a),r*sin(a)*(1+.27*v));
+  };
+  patch(c,fore,cuff,0,'',0,10,22);
+  if(!armoured)return;
+  const rim=(u,v)=>{
+    const a=u*TAU,x=-.056+.041*v+.006*cos(a*3)*v;
+    const r=limb.armR(t+x)+.005+.005*(1-v)+.002*sin(v*PI);
+    return local(x,r*cos(a),r*sin(a));
+  };
+  patch(c,fore,rim,3,'tb',.00135,6,24);
+  const trim=setting(k,hand);
+  for(let i=0;i<3;i++){
+    const scale=(u,v)=>{
+      const z=2*u-1,peak=1-Math.abs(z);
+      const x=.005+.020*i+.023*v+.010*peak;
+      const y=.0195-.0022*i-.0018*v-.007*z*z+.002*peak;
+      return local(x,y,z*(.021+.0035*i+.002*v));
+    };
+    patch(c,hand,scale,3,'b',.00115,4,10);
+    if(i===1){
+      const seal=(u,v)=>{
+        const z=(u*2-1)*(.001+.006*sin(PI*v));
+        return local(.034+.021*v,.0199-.0018*v-.003*Math.abs(z)/.007,z);
+      };
+      patch(c,hand,seal,5,'lr',.00083,6,4);
+    }else trim.line(points(10,u=>scale(u,.76)),.00078,6);
+  }
+}
+
+function sleeves(c,armoured) {
+  const {k,limb,bone,rig,I,water,star,red,dark}=c;
+  for(const s of sides) {
+    const side=s>0?'L':'R',S=rig.baseBind[I['uarm'+side]];
+    const arm=bone('uarm'+side),w=bone('farm'+side),shin=bone('shin'+side);
+    if(dark)crownGauntlet(c,s,side,armoured);
+    const A=limb.arm(s,S),L=limb.leg(s), upper=setting(k,arm), lower=setting(k,w);
+    const cuff=(u,v)=>A(.291+.169*v,u*TAU,.003+.007*sin(PI*v)+(water?.009*v*v:.0));
+    patch(c,w,cuff,water?10:star?1:dark?3:2,'tb',.0018,13,24);
+    const vane=(u,v)=>A(.294+.145*v,1.48+(u-.5)*1.56*sin(v*PI),.013+.007*sin(u*PI)+(water?.009*v*v:0));
+    patch(c,w,vane,red?7:star?10:3,'lr',.0014,14,6);
+    lower.gem(vane(.5,.34),.0075);
+    if(water && s<0) {
+      // A folded silk pennant follows the forearm without crossing the hilt.
+      const sleeve=(u,v)=>{
+        const q=A(.316+u*.092-.077*v,-1.46+.42*v,.011+.004*u*u);
+        return [q[0]+s*.014*v,q[1]-(.025+.06*u)*v,q[2]-.068*v+.007*v*sin(13*u+v*4)];
+      };
+      patch(c,w,sleeve,10,'lrb',.0015,14,16);
+    }
+    if(water) {
+      const band=(u,v)=>A(.076+.085*v-.025*cos(TAU*u)*(1-v),u*TAU,.003+.003*sin(PI*v));
+      patch(c,arm,band,0,'tb',.0014,8,28);
+      upper.line(points(24,u=>band(u,.14),true),.0012,4,true);
+      upper.gem(band(.24,.52),.009,1.74);
+    } else patch(c,arm,(u,v)=>A(.094+v*.063,u*TAU,.002),star?4:0,'tb',.0016,5,28);
+    if(red||dark) {
+      for(let b=0;b<(armoured?3:2);b++){
+        if(red&&s<0&&b)continue;
+        const pad=(u,v)=>A(.014+b*.033+v*(.054+.041*sin(u*PI)),u*3.68-1.32,.007+.005*b+.011*sin(v*PI));
+        patch(c,arm,pad,dark?3:red?(b?2:7):b?10:1,'tb',.0017,8,16);
+        upper.line(points(14,u=>pad(u,.76)),.0015,4);
+      }
+    }
+    if(red&&s>0)upper.flower(A(.082,1.42,.034),.042);
+    if(star) {
+      const anchor=(u,v)=>A(.063+.059*v,.99+(u-.5)*(.40+.48*sin(v*PI)),.014-.011*v);
+      patch(c,arm,anchor,4,'lr',.0013,8,8);
+      upper.line([A(.070,1.18,.028),anchor(.5,.3),anchor(.5,.7),anchor(.5,1)],.0032,4);
+    }
+    if(star||dark)for(let b=0;b<3;b++){
+      const x=.193+.035*b, y=1.548-.038*b;
+      upper.leaf(A(.064,1.07,.015),[s*x,y,.018-b*.009],.023,s*.015,star?1:3,.010,true);
+      if(b===0)upper.gem(A(.070,1.18,.028),.010,1.63);
+    }
+    // Two crossed laces, a boot clasp and an engraved relief over the shin.
+    const trim=setting(k,shin);
+    for(const d of sides)trim.line(points(10,t=>L(d*(t-.5)*.143,.138+t*.049,.005)),.0024,4);
+    trim.gem(L(0,.161,.010),.0083,1.72);
+    if(water){
+      const guard=(u,v)=>{
+        const spread=.056+.065*(1-v)**4+.008*sin(PI*v);
+        const tip=.086*(1-v)**5*(1-.87*sin(u*PI));
+        return L((u-.5)*spread,.484-.309*v-tip,.003+.006*sin(u*PI));
+      };
+      patch(c,shin,guard,3,'lrt',.0014,23,15);
+      trim.line(points(18,t=>guard(.5,t)),.0012,4);
+      for(const sign of sides)trim.line(points(13,t=>guard(.5+sign*.46*(1-t)**2,.02+.30*t)),.0016,4);
+      trim.gem(guard(.50,.058),.0084,1.9);
+    }else if(!star){
+      const panel=(u,v)=>L((u-.5)*(.050+.019*sin(PI*v)),.479-.304*v,.003+.007*sin(u*PI));
+      patch(c,shin,panel,red?2:3,'lr',.0013,15,9);
+      trim.line(points(14,t=>panel(.50,t)),.0014,4);
+      trim.gem(panel(.50,.15),.0067,1.72);
+    }
+  }
+}
+function garment(c,armoured,range) {
+  const {k,rig}=c;
+  bodice(c,armoured);
+  closures(c,armoured);
+  const first=k.p.length/3;
+  gowns(c,armoured);
+  const last=k.p.length/3;
+  sleeves(c,armoured);
+  // Mark only hanging fabric and its embellishments, including the metal
+  // piping and hem. The same wave deforms every pass, so the ink hugs it.
+  const g=new THREE.BufferGeometry();
+  for(const [key,size,array] of [['position',3,k.p],['normal',3,k.n],['aData',4,k.d],['skinWeight',4,k.sw]])
+    g.setAttribute(key,new THREE.Float32BufferAttribute(array,size));
+  g.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(k.si,4));
+  g.setIndex(k.ix);
+  const drape=new Float32Array(g.attributes.position.count);
+  for(let i=first;i<last;i++)drape[i]=ease(1.03,.22,k.p[i*3+1]);
+  g.setAttribute('aDrape',new THREE.BufferAttribute(drape,1));
+  const set=classicToonSet(k.surface,g,{hero:true,skinning:true,aData:true,bump:true,doubleSide:true,vertexDeform:breeze,uniforms:k.uniforms});
+  set.uniforms.uOutlineW.value=.00053;
+  const mesh=new THREE.SkinnedMesh(g,applyToonSet(g,set));
+  mesh.name=k.name;mesh.frustumCulled=false;mesh.bind(rig.skeleton,new THREE.Matrix4());
+  mesh.userData.authoredPieces=k.parts;
+  const layer={name:k.name,mesh,set,geometry:g};
+  if(range){layer.mesh.userData.costumePhaseRange=range;layer.mesh.visible=range[0]===0;}
+  return layer;
+}
+
+export function buildRivalLayers(rig,pal,kind,bodyGeo) {
+  const make=name=>pattern(rig,pal,kind,bodyGeo,name);
+  if(kind==='obsidian'){
+    const velvet=garment(make('nagi-nocturne-first-form'),false,[0,0]);
+    const crown=garment(make('obsidian-black-crown-harness'),true,[1,2]);
+    velvet.mesh.userData.nagiDress={opaqueCoverage:true,amethystSatin:true};
+    crown.mesh.userData.nagiHarness={fitted:true,layeredPauldrons:true};
+    return [velvet,crown];
+  }
+  const layers=[garment(make(kind+'-sculpted-regalia'),false)];
+  if(kind==='naval')layers.push(buildWaterHeavyRegalia(make('shizuru-first-form-tide-armour')));
+  return layers;
 }
