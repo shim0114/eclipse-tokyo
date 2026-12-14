@@ -27,14 +27,18 @@
     </a>
 </p>
 
-
-
-https://github.com/user-attachments/assets/59765435-0771-442a-a654-3ac302dcda2b
-
-
+<div align="center">
+  <table>
+    <tr>
+      <td width="829">
+        <video src="https://github.com/user-attachments/assets/59765435-0771-442a-a654-3ac302dcda2b"></video>
+      </td>
+    </tr>
+  </table>
+</div>
 
 <p align="center">
-  <sub>Silent preview. <a href="docs/media/eclipse-tokyo-astra-main-1080p.mp4?raw=true">Download the main video with sound</a> (1080p mp4, 36 s, 47 MB)</sub>
+  <sub>Preview. <a href="docs/media/eclipse-tokyo-astra-main-1080p.mp4?raw=true">Download the main video with sound</a> (1080p mp4, 36 s, 47 MB)</sub>
 </p>
 
 The moon goes dark, and Kaguya draws her blade. Tokyo is locked down by the Lunar Empire: cut your way from rainy
@@ -61,11 +65,15 @@ with the project's rules in [`CLAUDE.md`](CLAUDE.md). Use them as-is, or as a pa
 
 ## ⚔️ Actions
 
-
-
-https://github.com/user-attachments/assets/9e8cd15d-9405-4f24-9ecc-aa04b8181d1a
-
-
+<div align="center">
+  <table>
+    <tr>
+      <td width="749">
+        <video src="https://github.com/user-attachments/assets/9e8cd15d-9405-4f24-9ecc-aa04b8181d1a"></video>
+      </td>
+    </tr>
+  </table>
+</div>
 
 Slash, charged slash, dodge, parry, bullet return, Hazy Flash, ultimate. **A white glint can be parried. Red cannot be
 blocked: move.** Dodge at the last instant and time slows. The story opens with this training.
@@ -80,11 +88,15 @@ Touch controls and gamepads work too.
 
 ## 🗺 Four ways to play
 
-
-
-https://github.com/user-attachments/assets/0b2a8d07-57b1-44a6-b1a3-9f09c6b96f51
-
-
+<div align="center">
+  <table>
+    <tr>
+      <td width="749">
+        <video src="https://github.com/user-attachments/assets/0b2a8d07-57b1-44a6-b1a3-9f09c6b96f51"></video>
+      </td>
+    </tr>
+  </table>
+</div>
 
 - **Story**: six acts. Shibuya, Akihabara, Asakusa, Tokyo Tower, the Pillar of Heaven, the Sea of Tranquility.
 - **Lunar Tide**: three waves on Tokyo Bay, with the ultimate ready from the start.
@@ -95,11 +107,15 @@ https://github.com/user-attachments/assets/0b2a8d07-57b1-44a6-b1a3-9f09c6b96f51
 
 ## 👘 Dress-up
 
-
-
-https://github.com/user-attachments/assets/64e087bc-c396-44bf-b472-4af85faeab21
-
-
+<div align="center">
+  <table>
+    <tr>
+      <td width="749">
+        <video src="https://github.com/user-attachments/assets/64e087bc-c396-44bf-b472-4af85faeab21"></video>
+      </td>
+    </tr>
+  </table>
+</div>
 
 Eleven outfits (one of them seasonal), four suit colors, two haircuts, 15 hair colors, 17 eye colors, seven blade
 lights. Turn her round. Touch her, and she answers.
