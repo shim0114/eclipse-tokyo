@@ -36,6 +36,9 @@ take() { # take <name> <scene> "<film options>" ENV=value ...
     && grep -q "^done " "$OUT/$name.log" && touch "$OUT/$name/done"
   tail -1 "$OUT/$name.log"
 }
+# (the ultimate plays a printed soundtrack of its own, score and effects, while the game fades everything else out. A take
+#  with $SFX carries that soundtrack whole; a music-only run leaves it out and keeps the stage's music going (film.mjs), and
+#  the plan tells the music to step aside where the pictures show an ultimate: "aside")
 MUSIC="--stem=music --audioonly=1"; SFX="--stem=sfx"
 
 # ---------------------------------------------------------------- 1. the main film: the ultimate, a duel, two street fights

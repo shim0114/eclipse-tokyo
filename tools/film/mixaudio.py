@@ -4,6 +4,10 @@
 #   beds:   one piece of music under several scenes ("from" .. "to", by scene name), read from "offset" seconds, so it can
 #           carry on from the take before it; "fout" fades its end, "gain" scales it, "rise": [seconds, level] brings it up
 #           from a lower level when the take before it ends with its music held down by the game.
+#           "aside": [{"scene": name, "from": s, "to": s}, ...]: stretches (seconds into that scene; left out: the whole
+#           scene) where the bed steps aside, as the stage's music does in the game while the ultimate plays its own
+#           soundtrack (which the scene's effects take brings). It goes and comes back on the game's curves (time
+#           constants of 38 ms and 74 ms); a stretch that begins where the bed begins is silent from the first sample.
 #   xfade:  seconds by which a bed starts before its first scene (a short overlap instead of a click).
 # usage: python3 tools/film/mixaudio.py <resolved plan.json> <out.wav>      (48 kHz stereo 16-bit in and out; needs numpy)
 import wave, numpy as np, json, sys
@@ -36,7 +40,16 @@ for m in plan.get('beds', [plan['music']] if 'music' in plan else []):
         secs, g0 = m['rise']; k = min(len(x), int((L + secs) * SR)); ramp = np.ones(len(x)); ramp[:k] = np.concatenate([np.full(int(L * SR), g0), np.linspace(g0, 1, k - int(L * SR))]); x = x * ramp[:, None]
     at = a - L
     if at < 0: x = x[int(round(-at * SR)):]; at = 0.0      # (a bed under the very first scene has nothing before it to overlap)
-    put(fade(x, L, m.get('fout', 0.35)), at)
+    x = fade(x, L, m.get('fout', 0.35))
+    if m.get('aside'):
+        g = np.ones(len(x)); tt = at + np.arange(len(x)) / SR       # (the film's time at each of the bed's samples)
+        for z in m['aside']:
+            sc = next(s for s in plan['scenes'] if s['name'] == z['scene']); t0 = sc['at'] + z.get('from', 0.0); t1 = sc['at'] + z.get('to', sc['secs'])
+            if t0 <= a + 1e-9: g[tt < t1] = 0.0
+            else: k = (tt >= t0) & (tt < t1); g[k] *= np.exp(-(tt[k] - t0) / 0.038)
+            k = tt >= t1; g[k] *= 1.0 - np.exp(-(tt[k] - t1) / 0.074)
+        x = x * g[:, None]
+    put(x, at)
 mix = mix[:int(round(total * SR))]
 print('peak before limiting', float(np.abs(mix).max()), 'seconds', len(mix) / SR)
 w = wave.open(out, 'w'); w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR)

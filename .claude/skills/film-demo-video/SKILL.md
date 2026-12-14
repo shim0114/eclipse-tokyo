@@ -40,8 +40,8 @@ contact sheets), and a built page (`npm run build:min`).
 | `assemble.py`, `mixaudio.py` | Plan → mp4 |
 | `captions.py` | A scene's `caption` (and `sub`) in a plan → a label burnt into its pictures |
 | `gif.py`, `plans/main-gif-en.json`, `modes-gif-en.json`, `teaser-en.json` | Plan → silent looping GIF or animated WebP |
-| `fit.py` | A finished video → a copy under a size limit |
-| `util/` | `sheet.py` contact sheets; `onsets.py`, `envcmp.py`, `wavcmp.py`, `xcorr.py` compare two takes' sound |
+| `fit.py` | A finished video → a copy under a size limit (`--pictures`: a new sound on an earlier copy's pictures) |
+| `util/` | `sheet.py` contact sheets; `cuts.py` a plan's cuts at a glance; `heard.py` where a stretch of one sound is heard in another (the check for the ultimate's soundtrack); `onsets.py`, `envcmp.py`, `wavcmp.py`, `xcorr.py` compare two takes' sound |
 
 ### A scene
 
@@ -145,7 +145,8 @@ street fights, the character room), the moves (`moves-en.json`), the four modes 
    character room, mostly still, 0.7).
 6. **Check the result**: stills pulled back out of the mp4 on both sides of every join
    (`ffmpeg -ss <t> -i x.mp4 -frames:v 1 …`: put `-ss` before `-i`), the duration, the loudness
-   (`-af ebur128`), and the sound's level in the half second before and after each join.
+   (`-af ebur128`), and the sound's level in the half second before and after each join. Where the film shows an
+   ultimate, check that its soundtrack is heard there and nowhere else (`util/heard.py`: see the section on sound).
 
 ## The copies that are kept and shown
 
@@ -159,7 +160,9 @@ python3 tools/film/fit.py out/eclipse-tokyo-astra-main-1080p.mp4 out/main-720p.m
 ```
 
 At 48 MB the main film keeps 10.4 Mb/s for its pictures, the modes film 6.9 Mb/s and the moves 13.5 Mb/s: a little softer
-than the master in fine texture, close otherwise. The character room (27 s, 19 MB) is kept as assembled. A copy for a
+than the master in fine texture, close otherwise. The character room (27 s, 19 MB) is kept as assembled. When only a
+film's sound has changed, `--pictures=<the copy that is kept>` puts the new sound on that copy's pictures as they are
+(seconds instead of minutes, and the pictures stay the same to the bit). A copy for a
 site's upload box has to be far smaller: look up the site's current limit and aim a little under it. GitHub's editor
 takes a video of up to 10 MB in a repository on a free plan: at 9.5 MB and 720p the four films are left with 1.3 to
 2.7 Mb/s for their pictures. The lettering and the figures hold, the rain and the wet streets go soft, most of all in
@@ -235,13 +238,33 @@ notices. A film that is cut from several takes therefore uses **stems**:
   - The main film: `clash_music` runs the opening exchange again with `STOP_AT=<the take's frame count>` (from there
     nothing pulls at the mix: no ducking, no stings). The bed lies under the whole film, the street fights and the
     character room included, from `offset` 0.3 (the film begins at the take's ninth picture, where the cut-in begins),
-    and the music does not change. (The Fable 5.2 trailer did the same with `open.mjs`: `KEEP_TITLE=1` kept the
-    title's piece through the menus, so that the music changed once, when the duel began.)
+    and the music does not change; it is silent while the opening ultimate plays, and comes in on the frame where the
+    game brings its music back (`aside`, below). (The Fable 5.2 trailer did the same with `open.mjs`: `KEEP_TITLE=1`
+    kept the title's piece through the menus, so that the music changed once, when the duel began.)
   - The modes film: `shibuya_music` is the Shibuya take's music with `MIX_FREEZE` set after the street's piece has come
     in. The game changes from the arrival's quiet piece to the street's as the act's card appears (13.1 s into the
     take; find it in the music-only run's level and tone): `offset` = where the card's scene starts in the take −
     where it starts in the film (12.6 − 8.53), so the change falls on the card in the film too.
   - The moves: `train_music`, the training's quiet piece with the mix frozen early.
+- **The ultimate has a soundtrack of its own.** For the 5.6 s it lasts, the game fades every bus out (music, effects,
+  ambience, reverbs) and plays two printed stems, the ultimate's score and its effects, straight to the output
+  (`src/game/zanshin_sound.js`). What follows for a film:
+  - An effects take (`--stem=sfx`) of a scene with an ultimate carries that soundtrack whole, score included. That is
+    the scene's sound, as the game plays it: nothing else belongs under it.
+  - A music-only run leaves it out and plays the stage's music straight through (`film.mjs` sees to it). Before that,
+    such a run recorded the whole ultimate, blade and all, wherever the player of that run happened to use it, and the
+    bed carried it into scenes that show none: the modes film had the ultimate's sound twice over pictures without
+    one, and the main film had it doubled (6 dB up) under its opening.
+  - In the plan, the bed steps aside where the pictures show the ultimate:
+    `"aside": [{ "scene": "moon_ult", "from": 0.033, "to": 5.633 }]` (seconds into the scene; it goes and comes back
+    on the game's own curves). The ultimate's sound begins a frame after the cut-in's first picture (0.033 s into a
+    scene that starts on that picture), and the game brings its music back 5.6 s later: in the effects take that is
+    the frame after the one where the sound drops to silence. A scene that is cut before the ultimate is over lets
+    the bed start back a tenth of a second before the cut (the moves film), or the cut has a hole in it.
+  - Check it: the soundtrack is the same recording every time, so a stretch of it can be looked for in any sound.
+    `python3 tools/film/util/heard.py tools/film/out/takes/m0_moon/sound.wav 4.6 9.4 <film.mp4 or sound.wav> …`
+    prints where it is heard: once for every ultimate the pictures show, at that place (0.33 s after the cut-in
+    begins), and nowhere in a music-only run.
 - A bed starts `xfade` seconds early (a 30 ms overlap, not a click) where its file reaches back that far. If the take
   before it ends with its music ducked by the game, bring the bed up from that level with `"rise": [seconds, level]`.
 - A take that is used whole (the character room) keeps its own full mix: no stems, no bed. Where another film cuts
@@ -255,6 +278,10 @@ reason, do not plan on splicing pictures from two runs of one scene.
 
 ## Traps
 
+- **A fight in a film is about 1 dB hotter than in the game.** Effects and music each pass the game's master compressor
+  on their own before the plan sums them; the game compresses them together (the opening exchange: −16.1 dB in the
+  game's full mix, −14.9 dB in the film). The ultimate, one soundtrack with nothing under it, is the game's to the
+  sample. A full-mix run of a scripted scene (`--audioonly=1`, no `--stem`) is the reference to compare a cut with.
 - **Frame numbers in the plan belong to the takes they were read from.** After filming a take again, read its log and
   update the plan (`frames`, `start`, and a bed's `offset`).
 - **A take at full size does not play out as its small preview did**, even with the same seed: the Shibuya street fight
@@ -296,5 +323,5 @@ reason, do not plan on splicing pictures from two runs of one scene.
 ## What to tell the user
 
 You have looked at stills and numbers, not at the video playing, and you have not heard it. Say so. List what you did
-check (contact sheets, frame counts, join levels, logs free of errors) and ask them to watch the joins and listen to the
-music carrying across the cuts.
+check (contact sheets, frame counts, join levels, logs free of errors, where the ultimate's soundtrack is heard) and ask
+them to watch the joins and listen to the music carrying across the cuts and to the ultimate.

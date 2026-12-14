@@ -2,7 +2,9 @@
 // offline by the game's own audio engine. A scene is a module that exports { name, secs, setup(page, api), frame?(page, f, api) }.
 // usage: node tools/film/film.mjs <html> <scene.mjs> <out dir> [--w=1920 --h=1080 --fps=30 --quality=high --secs=s --frames=n --every=1
 //        --lang=en --dynamic=false --seed=7 --stem=sfx|music|sfxnoamb --audioonly=1 --nosound=1 --faithful=1]
-//   --stem: only that side of the game's sound is written (effects with the place's ambience, music, or effects without ambience)
+//   --stem: only that side of the game's sound is written (effects with the place's ambience, music, or effects without ambience).
+//           The ultimate plays a printed soundtrack of its own (its score and its effects together) while everything else is
+//           faded out: an effects stem carries it whole, a music stem leaves it out and plays the stage's music straight through
 //   --audioonly: no pictures, the sound only (fast)   --every=n: a picture every n frames (previews)
 //   --ranges=a-b,c-d: pictures only of those frames (b excluded) — the rest of a long take runs unseen, with its sound
 //   --resume=1: carry on a take that was cut short. Pictures that are there are not taken again; the run is checked against
@@ -50,6 +52,13 @@ await page.evaluate(async ({ FPS, secs, stem, pre }) => {
   if (stem === 'sfx') { A.musBus.disconnect(); A.musHall.disconnect(); A.musPlate.disconnect(); A.dIn.disconnect(); }
   if (stem === 'sfxnoamb') { A.musBus.disconnect(); A.musHall.disconnect(); A.musPlate.disconnect(); A.dIn.disconnect(); A.ambBus.disconnect(); A.ambHall.disconnect(); }
   if (stem === 'music') { A.sfxOut.disconnect(); A.ambBus.disconnect(); A.sfxPlate.disconnect(); A.sfxHall.disconnect(); A.ambHall.disconnect(); }
+  // The ultimate's own soundtrack (zanshin_sound.js: two printed stems, its score and its effects) goes straight to the game's
+  // two user gates, past the buses unplugged above, and fades every bus out while it plays. In a music-only run that put
+  // the whole ultimate (blade and all) into the music wherever the player in that run happened to use it, with a hole in the
+  // stage's music around it. Without the gates that soundtrack is never started and the buses are left alone, so the run
+  // is the stage's music, unbroken. (Where a cut shows an ultimate, its effects take brings the soundtrack, and the plan
+  // tells the bed to step aside: "aside" in mixaudio.py.)
+  if (stem === 'music') A.gates = null;
   G.fixedDt = 1 / FPS;
 }, { FPS, secs, stem: opt.stem || '', pre: scene.preroll ?? 150 });
 const api = { W, H, FPS, opt, wait: (ms) => page.waitForTimeout(ms),
