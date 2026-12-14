@@ -1,5 +1,5 @@
 {
- "about": "The main film. It opens as a player's own recording of this fight did: the ultimate from its first picture (the eclipse cut-in, the three cuts), then Mikage in her second form — two cuts parried and the riposte, two more out of the shadow, her red blow rolled through late, the dash cut, her stance broken (v1_clash: its log names the frames). Then two street fights from the story (v2_shibuya: the dash cut, a late roll; v3_akiba: a marksman's shot parried, the riposte), the character room in four pieces of one take (d1_dress), and the title. Every take brings only its effects (--stem=sfx; for the room, dress_sfx: an effects-only run of the same scene, whose presses fall on the same frames); the music is one piece from the first picture to the last (clash_music: the duel's, carried on). Frame ranges are read off the takes' logs and contact sheets; after filming again, check them (see .claude/skills/film-demo-video).",
+ "about": "The main film. It opens as a player's own recording of this fight did: the ultimate from its first picture (the eclipse cut-in, the three cuts), then Mikage in her second form — two cuts parried and the riposte, two more out of the shadow, her red blow rolled through late, the dash cut, her stance broken (v1_clash: its log names the frames). Then two street fights from the story (v2_shibuya: the dash cut, a late roll; v3_akiba: a marksman's shot parried, the riposte), the character room in four pieces of one take (d1_dress), and the title. Every take brings only its effects (--stem=sfx; for the room, dress_sfx: an effects-only run of the same scene, whose presses fall on the same frames); the music is one piece from the first picture to the last (clash_music: the duel's, carried on). While the ultimate plays, the game fades everything else out and plays a printed soundtrack of its own; the effects take brings that soundtrack whole, so the bed steps aside for it (`aside`: until 5.633 s into clash, the frame where the game brings its own music back: 5.6 s after the ultimate begins, which is one frame into the scene). Frame ranges are read off the takes' logs and contact sheets; after filming again, check them (see .claude/skills/film-demo-video).",
  "root": "../out/takes",
  "fps": 30,
  "xfade": 0.03,
@@ -13,6 +13,6 @@
   { "name": "title", "dir": "s5_title", "frames": [0, 72], "vfade_out": 0.5 }
  ],
  "beds": [
-  { "file": "clash_music/sound.wav", "offset": 0.3, "from": "clash", "to": "title", "fout": 1.2, "gain": 1.0 }
+  { "file": "clash_music/sound.wav", "offset": 0.3, "from": "clash", "to": "title", "fout": 1.2, "gain": 1.0, "aside": [{ "scene": "clash", "to": 5.633 }] }
  ]
 }

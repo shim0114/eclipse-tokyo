@@ -1,5 +1,5 @@
 {
- "about": "The moves: the game's own training at the Shibuya crossing, lesson by lesson, each with a caption. Two takes: a1_train for the first seven lessons (filmed only where the cut uses it), a2_train for the bullets, Hazy Flash, the ultimate and the closing card (from the bullets on the training does not keep to the same frames from one run to the next, so that part is filmed in one stretch). Each scene's sound is its own take's effects (sound.wav is as long as the whole take: `start` = first frame / 30) over one unbroken piece of the training's music (train_music). The lessons' frames are in each take's log (\"lesson n at frame ...  (picture p)\"): after filming again, read them there and move the ranges.",
+ "about": "The moves: the game's own training at the Shibuya crossing, lesson by lesson, each with a caption. Two takes: a1_train for the first seven lessons (filmed only where the cut uses it), a2_train for the bullets, Hazy Flash, the ultimate and the closing card (from the bullets on the training does not keep to the same frames from one run to the next, so that part is filmed in one stretch). Each scene's sound is its own take's effects (sound.wav is as long as the whole take: `start` = first frame / 30) over one unbroken piece of the training's music (train_music), which steps aside while the ultimate plays its own soundtrack (`aside`: the effects take brings that soundtrack whole, and the game has no other music under it; the scene is cut before the ultimate is over, so the bed starts back a tenth of a second before the cut instead of leaving a hole at it). The lessons' frames are in each take's log (\"lesson n at frame ...  (picture p)\"): after filming again, read them there and move the ranges.",
  "root": "../out/takes",
  "fps": 30,
  "xfade": 0.03,
@@ -16,6 +16,6 @@
   { "name": "end", "dir": "a2_train", "frames": [1800, 1868], "file": "a2_train/sound.wav", "start": 60.0, "fin": 0.04, "fout": 0.5, "vfade_out": 0.5 }
  ],
  "beds": [
-  { "file": "train_music/sound.wav", "offset": 0.5, "from": "intro", "to": "end", "fout": 1.0, "gain": 1.0 }
+  { "file": "train_music/sound.wav", "offset": 0.5, "from": "intro", "to": "end", "fout": 1.0, "gain": 1.0, "aside": [{ "scene": "ultimate", "from": 0.033, "to": 5.233 }] }
  ]
 }
