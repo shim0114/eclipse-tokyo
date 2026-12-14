@@ -31,7 +31,7 @@
   <table>
     <tr>
       <td width="829">
-        <video src="https://github.com/user-attachments/assets/59765435-0771-442a-a654-3ac302dcda2b"></video>
+        <video src="https://github.com/user-attachments/assets/c7755b25-5a8e-4bac-9e72-094cfb582abd"></video>
       </td>
     </tr>
   </table>
@@ -69,7 +69,7 @@ with the project's rules in [`CLAUDE.md`](CLAUDE.md). Use them as-is, or as a pa
   <table>
     <tr>
       <td width="749">
-        <video src="https://github.com/user-attachments/assets/9e8cd15d-9405-4f24-9ecc-aa04b8181d1a"></video>
+        <video src="https://github.com/user-attachments/assets/6dc0d4de-8d0f-44b4-ad5b-27a66a7e4470"></video>
       </td>
     </tr>
   </table>
@@ -92,7 +92,7 @@ Touch controls and gamepads work too.
   <table>
     <tr>
       <td width="749">
-        <video src="https://github.com/user-attachments/assets/0b2a8d07-57b1-44a6-b1a3-9f09c6b96f51"></video>
+        <video src="https://github.com/user-attachments/assets/c34277cf-1bd5-4372-9ade-2c6d09c54089"></video>
       </td>
     </tr>
   </table>
