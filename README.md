@@ -16,9 +16,6 @@
     <a href="docs/media/eclipse-tokyo-astra-main-1080p.mp4?raw=true">
       <img alt="Download the main video with sound" src="https://img.shields.io/badge/%F0%9F%8E%A5%20Video-with%20sound-b31b1b.svg">
     </a>
-    <a href="#-two-editions-and-the-claude-skills">
-      <img alt="Claude skills in this repository" src="https://img.shields.io/badge/%F0%9F%9B%A0%20Claude%20Skills-4%20included-8a63d2.svg">
-    </a>
     <a href="README.ja.md">
       <img alt="README in Japanese" src="https://img.shields.io/badge/%F0%9F%8C%90%20README-%E6%97%A5%E6%9C%AC%E8%AA%9E-blue.svg">
     </a>
@@ -46,22 +43,12 @@ Shibuya up the Pillar of Heaven, or go straight to a duel with one of five knigh
 under 8 MB with three.js r128 inside it. It was first built with Claude Fable 5.2; this edition is its remake by
 GPT-6.3 Astra.
 
-## 🛠 Two editions, and the Claude skills
+## 🌙 Two editions
 
 | Edition | Play | Source |
 | --- | --- | --- |
 | **Astra 6.3**: the remake by GPT-6.3 Astra (characters, city, the timing of combat, the eclipse that opens the ultimate) | [Play the remake](https://eclipse-tokyo-afterglow.funnypenny1.chatgpt.site/) | This branch · [notes in Japanese](notes/ASTRA_6_3.md) |
 | **Fable 5.2** (Alpha 16): the original, by Claude Fable 5.2 | [Play the original](https://claude.ai/artifact/StXe8pLTTrnpY9w539RQvL) | [`20261212-claude-fable-5.2`](https://github.com/shim0114/eclipse-tokyo/tree/20261212-claude-fable-5.2) |
-
-The original was written by Claude following four skills. They are still here, in [`.claude/skills/`](.claude/skills/),
-with the project's rules in [`CLAUDE.md`](CLAUDE.md). Use them as-is, or as a pattern for your own game.
-
-| Skill | What it does |
-| --- | --- |
-| [`headless-checks`](.claude/skills/headless-checks/SKILL.md) | Checks a change on the built page: stills, measurements, automatic fights |
-| [`add-translations`](.claude/skills/add-translations/SKILL.md) | Adds or changes on-screen text in five languages |
-| [`film-demo-video`](.claude/skills/film-demo-video/SKILL.md) | Films the game into a video with sound: every video on this page |
-| [`release-edition`](.claude/skills/release-edition/SKILL.md) | Build, test, change log, publish |
 
 ## ⚔️ Actions
 

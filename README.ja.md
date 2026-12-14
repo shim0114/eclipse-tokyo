@@ -16,9 +16,6 @@
     <a href="docs/media/eclipse-tokyo-astra-main-1080p.mp4?raw=true">
       <img alt="音つきのメイン動画をダウンロード" src="https://img.shields.io/badge/%F0%9F%8E%A5%20%E5%8B%95%E7%94%BB-%E9%9F%B3%E3%81%A4%E3%81%8D-b31b1b.svg">
     </a>
-    <a href="#-2-つの版とclaude-のスキル">
-      <img alt="このリポジトリにある Claude のスキル" src="https://img.shields.io/badge/%F0%9F%9B%A0%20Claude%20Skills-4%20%E3%81%A4%E5%85%AC%E9%96%8B-8a63d2.svg">
-    </a>
     <a href="README.md">
       <img alt="README in English" src="https://img.shields.io/badge/%F0%9F%8C%90%20README-English-blue.svg">
     </a>
@@ -45,22 +42,12 @@
 五人の騎士との一騎討ちに直接挑むこともできます。ゲーム全体が 8 MB 未満の HTML ファイル 1 つ(three.js r128 を同梱)。
 Claude Fable 5.2 で作った初代を、GPT-6.3 Astra でリメイクした版です。
 
-## 🛠 2 つの版と、Claude のスキル
+## 🌙 2 つの版
 
 | 版 | 遊ぶ | ソース |
 | --- | --- | --- |
 | **Astra 6.3**:GPT-6.3 Astra によるリメイク(キャラクターと街の造形、攻防のテンポ、月蝕から入る奥義の演出) | [リメイク版を遊ぶ](https://eclipse-tokyo-afterglow.funnypenny1.chatgpt.site/) | このブランチ ・ [制作ノート](notes/ASTRA_6_3.md) |
 | **Fable 5.2** (Alpha 16):Claude Fable 5.2 による初代 | [初代を遊ぶ](https://claude.ai/artifact/StXe8pLTTrnpY9w539RQvL) | [`20261212-claude-fable-5.2`](https://github.com/shim0114/eclipse-tokyo/tree/20261212-claude-fable-5.2) |
-
-初代は、Claude が 4 つのスキルに従って書きました。スキルは今も [`.claude/skills/`](.claude/skills/) に、
-プロジェクトの決まりは [`CLAUDE.md`](CLAUDE.md) にあります。そのまま使っても、自分のゲームの型にしても構いません。
-
-| スキル | 内容 |
-| --- | --- |
-| [`headless-checks`](.claude/skills/headless-checks/SKILL.md) | ビルドしたページで変更を確かめる:静止画・計測・自動対戦 |
-| [`add-translations`](.claude/skills/add-translations/SKILL.md) | 画面の文言を 5 言語で追加・変更する |
-| [`film-demo-video`](.claude/skills/film-demo-video/SKILL.md) | ゲームを音つきの動画に撮る(このページの動画はすべてこれ) |
-| [`release-edition`](.claude/skills/release-edition/SKILL.md) | ビルド、テスト、変更記録、公開 |
 
 ## ⚔️ アクション
 
