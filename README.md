@@ -104,7 +104,7 @@ Touch controls and gamepads work too.
 - **Endless**: wave after wave through the wards, until you fall.
 - **1 vs 1**: duel one of five knights. Each has three forms.
 
-[Download the full video with sound](docs/media/eclipse-tokyo-astra-modes-1080p.mp4?raw=true) (1080p mp4, 54 s, 47 MB)
+[Download the full video with sound](docs/media/eclipse-tokyo-astra-modes-1080p.mp4?raw=true) (1080p mp4, 47 s, 47 MB)
 
 ## 👘 Dress-up
 

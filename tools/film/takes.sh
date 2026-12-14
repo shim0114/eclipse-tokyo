@@ -84,7 +84,9 @@ want shibuya_music modes && take shibuya_music act "$MUSIC" ACT=1 SECS=75 SEED=7
 want asakusa modes && take m4_asakusa act  "$SFX" ACT=3 SECS=3.6 AUTO=0 SEED=7
 want tower   modes && take m5_tower   act  "$SFX" ACT=4 SECS=3.6 AUTO=0 SEED=7
 # Lunar Tide: from the lobby onto Tokyo Bay; the autopilot lets the ultimate go on the first wave. When it does is the
-# autopilot's own throw of the dice, so the take is filmed whole and its ranges are read off afterwards
+# autopilot's own throw of the dice, so the take is filmed whole and its ranges are read off afterwards. The modes film
+# uses it up to the last picture before the ultimate (the ultimate itself made that film drag); the rest of the take is
+# kept because its sound is the reference for util/heard.py
 want moon    modes && take m0_moon    mode "$SFX" MODE=moon SECS=11.5 SEED=7
 # Endless: from the lobby, then a later ward of the night (the game's testing switch starts the run there)
 want endless modes && take m6_endless mode "$SFX $(rng 0-128,262-432)" MODE=endless SECS=14.5 SEED=7 'ENDLESS={"ward":2,"i":3}'

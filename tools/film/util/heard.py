@@ -4,8 +4,9 @@
 # Made to check a cut for the ultimate's own soundtrack, which is the same recording every time: it must be found once for
 # every ultimate the pictures show, where they show it, and never in a music-only run.
 # usage: python3 tools/film/util/heard.py <reference.wav> <a> <b> <file> [more files] [--min=0.3]
-#   e.g. the ultimate of the Lunar Tide take (it begins at 4.3 s there), looked for in the film of the four modes:
-#        python3 tools/film/util/heard.py tools/film/out/takes/m0_moon/sound.wav 4.6 9.4 out/eclipse-tokyo-astra-modes-1080p.mp4
+#   e.g. the ultimate of the Lunar Tide take (it begins at 4.3 s there), looked for in the main film and in the modes':
+#        python3 tools/film/util/heard.py tools/film/out/takes/m0_moon/sound.wav 4.6 9.4 out/eclipse-tokyo-astra-main-1080p.mp4 out/eclipse-tokyo-astra-modes-1080p.mp4
+#        (the main film opens with an ultimate: heard once, at 0.33 s; the modes film shows none: heard nowhere)
 # needs: numpy; ffmpeg for a file that is not a 16-bit wav
 import os, subprocess, sys, tempfile, wave
 import numpy as np
