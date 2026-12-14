@@ -61,6 +61,10 @@ with the project's rules in [`CLAUDE.md`](CLAUDE.md). Use them as-is, or as a pa
 
 ## ⚔️ Actions
 
+<p align="center">
+  <img src="docs/media/moves.webp" alt="The training: slash, charged slash, dodge, parry, bullet return, Hazy Flash, ultimate" width="720">
+</p>
+
 Slash, charged slash, dodge, parry, bullet return, Hazy Flash, ultimate. **A white glint can be parried. Red cannot be
 blocked: move.** Dodge at the last instant and time slows. The story opens with this training.
 
@@ -70,6 +74,7 @@ blocked: move.** Dodge at the last instant and time slows. The story opens with 
 
 Touch controls and gamepads work too.
 
+[Download the full video with sound](docs/media/eclipse-tokyo-astra-moves-1080p.mp4?raw=true) (1080p mp4, 28 s, 47 MB)
 
 ## 🗺 Four ways to play
 

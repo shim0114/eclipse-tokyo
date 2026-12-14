@@ -5,15 +5,15 @@
  "xfade": 0.03,
  "scenes": [
   { "name": "intro", "dir": "a1_train", "frames": [0, 58], "file": "a1_train/sound.wav", "start": 0.0, "fin": 0.05, "fout": 0.08 },
-  { "name": "slash", "dir": "a1_train", "frames": [200, 294], "file": "a1_train/sound.wav", "start": 6.6667, "fin": 0.04, "fout": 0.1, "caption": "SLASH", "sub": "five-hit combo" },
-  { "name": "charged", "dir": "a1_train", "frames": [348, 424], "file": "a1_train/sound.wav", "start": 11.6, "fin": 0.04, "fout": 0.1, "caption": "CHARGED SLASH", "sub": "hold, then let go" },
-  { "name": "dodge", "dir": "a1_train", "frames": [456, 512], "file": "a1_train/sound.wav", "start": 15.2, "fin": 0.04, "fout": 0.1, "caption": "DODGE" },
-  { "name": "moonshadow", "dir": "a1_train", "frames": [600, 710], "file": "a1_train/sound.wav", "start": 20.0, "fin": 0.04, "fout": 0.1, "caption": "MOON SHADOW", "sub": "dodge late: time slows" },
-  { "name": "parry", "dir": "a1_train", "frames": [1070, 1160], "file": "a1_train/sound.wav", "start": 35.6667, "fin": 0.04, "fout": 0.1, "caption": "PARRY", "sub": "answer the white glint" },
-  { "name": "bullets", "dir": "a2_train", "frames": [1358, 1440], "file": "a2_train/sound.wav", "start": 45.2667, "fin": 0.04, "fout": 0.1, "caption": "BULLET RETURN", "sub": "send the shot back" },
-  { "name": "skill", "dir": "a2_train", "frames": [1584, 1640], "file": "a2_train/sound.wav", "start": 52.8, "fin": 0.04, "fout": 0.1, "caption": "HAZY FLASH", "sub": "dash through the line" },
-  { "name": "ultimate", "dir": "a2_train", "frames": [1674, 1794], "file": "a2_train/sound.wav", "start": 55.8, "fin": 0.04, "fout": 0.04, "caption": "ULTIMATE", "sub": "when the gauge is full" },
-  { "name": "end", "dir": "a2_train", "frames": [1794, 1862], "file": "a2_train/sound.wav", "start": 59.8, "fin": 0.04, "fout": 0.5, "vfade_out": 0.5 }
+  { "name": "slash", "dir": "a1_train", "frames": [186, 262], "file": "a1_train/sound.wav", "start": 6.2, "fin": 0.04, "fout": 0.1, "caption": "SLASH", "sub": "five-hit combo" },
+  { "name": "charged", "dir": "a1_train", "frames": [300, 378], "file": "a1_train/sound.wav", "start": 10.0, "fin": 0.04, "fout": 0.1, "caption": "CHARGED SLASH", "sub": "hold, then let go" },
+  { "name": "dodge", "dir": "a1_train", "frames": [404, 462], "file": "a1_train/sound.wav", "start": 13.4667, "fin": 0.04, "fout": 0.1, "caption": "DODGE" },
+  { "name": "moonshadow", "dir": "a1_train", "frames": [556, 660], "file": "a1_train/sound.wav", "start": 18.5333, "fin": 0.04, "fout": 0.1, "caption": "MOON SHADOW", "sub": "dodge late: time slows" },
+  { "name": "parry", "dir": "a1_train", "frames": [1034, 1124], "file": "a1_train/sound.wav", "start": 34.4667, "fin": 0.04, "fout": 0.1, "caption": "PARRY", "sub": "answer the white glint" },
+  { "name": "bullets", "dir": "a2_train", "frames": [1322, 1402], "file": "a2_train/sound.wav", "start": 44.0667, "fin": 0.04, "fout": 0.1, "caption": "BULLET RETURN", "sub": "send the shot back" },
+  { "name": "skill", "dir": "a2_train", "frames": [1536, 1592], "file": "a2_train/sound.wav", "start": 51.2, "fin": 0.04, "fout": 0.1, "caption": "HAZY FLASH", "sub": "dash through the line" },
+  { "name": "ultimate", "dir": "a2_train", "frames": [1628, 1788], "file": "a2_train/sound.wav", "start": 54.2667, "fin": 0.04, "fout": 0.04, "caption": "ULTIMATE", "sub": "when the gauge is full" },
+  { "name": "end", "dir": "a2_train", "frames": [1800, 1868], "file": "a2_train/sound.wav", "start": 60.0, "fin": 0.04, "fout": 0.5, "vfade_out": 0.5 }
  ],
  "beds": [
   { "file": "train_music/sound.wav", "offset": 0.5, "from": "intro", "to": "end", "fout": 1.0, "gain": 1.0 }
