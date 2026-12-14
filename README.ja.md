@@ -27,14 +27,18 @@
     </a>
 </p>
 
-<p align="center">
-  <a href="https://eclipse-tokyo-afterglow.funnypenny1.chatgpt.site/">
-    <img src="docs/media/main.webp" alt="月蝕の奥義、ミカゲとの一騎討ち、渋谷と秋葉原の市街戦、キャラクターの部屋" width="800">
-  </a>
-</p>
+<div align="center">
+  <table>
+    <tr>
+      <td width="829">
+        <video src="https://github.com/user-attachments/assets/59765435-0771-442a-a654-3ac302dcda2b"></video>
+      </td>
+    </tr>
+  </table>
+</div>
 
 <p align="center">
-  <sub>音なしのプレビューです。<a href="docs/media/eclipse-tokyo-astra-main-1080p.mp4?raw=true">音つきのメイン動画をダウンロード</a> (1080p mp4・36 秒・47 MB)</sub>
+  <sub>プレビューです。<a href="docs/media/eclipse-tokyo-astra-main-1080p.mp4?raw=true">音つきのメイン動画をダウンロード</a> (1080p mp4・36 秒・47 MB)</sub>
 </p>
 
 月が欠けきった瞬間、カグヤが斬り込む。月面帝政に封鎖された東京を、雨の渋谷から〈天ノ柱〉の上まで斬り進みます。
@@ -60,9 +64,15 @@ Claude Fable 5.2 で作った初代を、GPT-6.3 Astra でリメイクした版�
 
 ## ⚔️ アクション
 
-<p align="center">
-  <img src="docs/media/moves.webp" alt="訓練:斬撃、溜め斬り、回避、弾き、弾丸返し、朧一閃、奥義" width="720">
-</p>
+<div align="center">
+  <table>
+    <tr>
+      <td width="749">
+        <video src="https://github.com/user-attachments/assets/9e8cd15d-9405-4f24-9ecc-aa04b8181d1a"></video>
+      </td>
+    </tr>
+  </table>
+</div>
 
 斬撃、溜め斬り、回避、弾き、弾丸返し、朧一閃、奥義。**白い閃きは弾ける。赤は受けられない、避ける。**
 紙一重で避けると時間が遅くなります。ストーリーはこの訓練から始まります。
@@ -77,9 +87,15 @@ Claude Fable 5.2 で作った初代を、GPT-6.3 Astra でリメイクした版�
 
 ## 🗺 4 つの遊び方
 
-<p align="center">
-  <img src="docs/media/modes.webp" alt="渋谷のストーリー、東京湾の月下演武、無限、1 vs 1 の決闘" width="720">
-</p>
+<div align="center">
+  <table>
+    <tr>
+      <td width="749">
+        <video src="https://github.com/user-attachments/assets/0b2a8d07-57b1-44a6-b1a3-9f09c6b96f51"></video>
+      </td>
+    </tr>
+  </table>
+</div>
 
 - **ストーリー**:全 6 幕。渋谷、秋葉原、浅草、東京タワー、〈天ノ柱〉、静かの海。
 - **月下演武**:東京湾での三連戦。最初から奥義が使えます。
@@ -90,9 +106,15 @@ Claude Fable 5.2 で作った初代を、GPT-6.3 Astra でリメイクした版�
 
 ## 👘 着せ替え
 
-<p align="center">
-  <img src="docs/media/dressup.webp" alt="キャラクターの部屋:衣装、髪、瞳、刃の光" width="720">
-</p>
+<div align="center">
+  <table>
+    <tr>
+      <td width="749">
+        <video src="https://github.com/user-attachments/assets/64e087bc-c396-44bf-b472-4af85faeab21"></video>
+      </td>
+    </tr>
+  </table>
+</div>
 
 衣装 11 着(うち 1 着は期間限定)、スーツの色 4 色、髪型 2 種、髪色 15 色、瞳 17 色、刃の光 7 色。回して眺められます。
 触ると返事をします。
