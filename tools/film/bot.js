@@ -67,6 +67,13 @@
     }
     // the big circle under Mikage's finisher
     if (boss.teleBig) { const rx = p.pos.x - boss.pos.x, rz = p.pos.z - boss.pos.z, dd = Math.hypot(rx, rz) || 1e-3; if (dd < 9) push(rx / dd, rz / dd, 4); }
+    // the red blow inside Mikage's strings (a disc on the ground that follows her aim): with `late` (seconds) she stays in it
+    // and rolls that long before it lands, past Mikage's side — a roll begun that late is a perfect one (月影: time slows)
+    let late = false;
+    if (o.late && boss.tele4 && boss.str) {
+      const t4 = boss.tele4, left = boss.nextHit - boss.sT, dd = Math.hypot(p.pos.x - t4.x, p.pos.z - t4.y);
+      if (dd < (t4.z || 2.5) + .4) { danger = Math.max(danger, 1); if (left < o.late) { late = true; dodge = 1; const sd = o.side || 1; mx = -dz / d * sd + dx / d * .35; mz = dx / d * sd + dz / d * .35; } }
+    }
     // home: between dangers she comes back to where she stood when the move began (she holds her ground and slips each cut)
     if (o.home) { if (!B.home || B.homeFor !== o) { B.home = [p.pos.x, p.pos.z]; B.homeFor = o; } if (!danger) { const hx = B.home[0] - p.pos.x, hz = B.home[1] - p.pos.z, hd = Math.hypot(hx, hz); if (hd > 0.35) { mx += hx / hd; mz += hz / hd; } } }
     // ---- move (camera-relative input)
@@ -81,9 +88,20 @@
     // ---- cut when nothing is coming
     const open = boss.broken > 0 || (boss.state === 'recover' && boss.recOpen);
     const soon = B.queue.some((q) => q - B.t < 0.45) || (pending && boss.cueT < 0.5);
-    const wantCut = (o.attack ?? 1) && B.fight >= (o.attackAfter ?? 0) && !guarding && !danger && d < 3.3 && (open || (!soon && !pending));
+    // (chase: while time is slowed by a perfect roll she cuts from further off — the game carries her to the knight)
+    const slowed = !!o.chase && G.slowT > 0 && p.state !== 'dodge';
+    // (answer: she cuts only in answer — the riposte a parry has earned, or while the knight reels. Cuts thrown at a knight
+    // who stands ready are caught on her guard, and Mikage answers a few of those with a counter of her own)
+    const earned = !o.answer || p.riposteT > 0 || !!p.riposte || boss.state === 'hit';
+    const wantCut = (o.attack ?? 1) && B.fight >= (o.attackAfter ?? 0) && !guarding && (!danger || slowed) && d < (slowed ? 7 : 3.3) && (open || slowed || (!soon && !pending && earned));
+    // skill: the dash cut (朧一閃) whenever it is ready and she has an opening for it — the knight's stance broken or her string
+    // over, time slowed by a roll, or (skill: 2) nothing coming and the knight out of the blade's reach. `B.taps.skill` (set
+    // by a scene) presses it once, as `B.taps.dodge` does a roll.
+    if (o.skill && p.skillCD <= 0 && !guarding && !late && p.state !== 'dodge' && B.t - (B.lastSkill ?? -9) > 1 && (open || slowed || (o.skill === 2 && !soon && !pending && d > 4.2))) { B.taps.skill = 2; B.lastSkill = B.t; }
+    const dash = (B.taps.skill || 0) > 0;      // (the cut button is left alone on those frames: a press of it takes the dash back)
+    set('skill', dash); if (B.taps.skill) B.taps.skill--;
     // (hold: the cut button kept down for that many frames, whatever else she is doing — a charged crescent; set by the scene)
-    if (B.hold > 0) { B.hold--; set('attack', true); } else set('attack', !!wantCut && Math.floor(B.t * 8) % 2 === 1);
+    if (B.hold > 0) { B.hold--; set('attack', true); } else set('attack', !!wantCut && !dash && Math.floor(B.t * 8) % 2 === 1);
     if (o.ult && G.canUlt() && p.ult >= (p.ultMax || 100) && open) { B.taps.ult = 2; }
     set('ult', (B.taps.ult || 0) > 0); if (B.taps.ult) B.taps.ult--;
   };

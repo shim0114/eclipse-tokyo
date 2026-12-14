@@ -1,10 +1,10 @@
 #!/bin/bash
-# The takes of the four Alpha films (English, Dynamic Mode off, 1920x1080, 30 fps), one after another.
+# The takes of the four Astra 6.3 films (English, Dynamic Mode off, 1920x1080, 30 fps), one after another.
 #
 #   tools/film/takes.sh                          every take that is not there yet
-#   ONLY=open,title tools/film/takes.sh          some of them (names: the first word after `want` below)
-#   ONLY=trailer tools/film/takes.sh             one film's takes (trailer, moves, modes, dress)
-#   REDO=1 ONLY=nagi tools/film/takes.sh         film a take again
+#   ONLY=clash,title tools/film/takes.sh         some of them (names: the first word after `want` below)
+#   ONLY=main tools/film/takes.sh                one film's takes (main, moves, modes, dress)
+#   REDO=1 ONLY=clash tools/film/takes.sh        film a take again
 #   HTML=path/to/index.html OUT=some/dir FILMOPT="--w=960 --h=540" tools/film/takes.sh
 #
 # One browser at a time: software rendering takes 1.5 to 2 s per 1080p picture on two cores, so the whole list is over
@@ -38,32 +38,28 @@ take() { # take <name> <scene> "<film options>" ENV=value ...
 }
 MUSIC="--stem=music --audioonly=1"; SFX="--stem=sfx"
 
-# ---------------------------------------------------------------- 1. the trailer: title, into a duel, the five knights
-# the opening: title, a press, the lobby, the duel select, the arena, the fight until a second after the first cut lands
-want open trailer && take s1_open open "$SFX" SEED=1 SECS=24
-# ... and the film's music, from a music-only run of the same scene carried on past the take's end: it lies under the whole
-# trailer (the plan's bed, from the first picture). KEEP_TITLE keeps the title's piece through the menus, so the music
-# changes once, when the duel begins; from STOP_AT (the opening's own length) nothing pulls at the mix any more.
-if want open_music trailer; then
-  N=$(ls "$OUT/s1_open" 2>/dev/null | grep -c '^f[0-9]*\.jpg$')
-  if [ "$N" -gt 0 ]; then take open_music open "$MUSIC" SEED=1 SECS=50 STOP_AT=$N KEEP_TITLE=1
-  else echo "open_music: film s1_open first (its length decides where the mix is left alone from)"; fi
+# ---------------------------------------------------------------- 1. the main film: the ultimate, a duel, two street fights
+# the opening (after a player's own recording of this fight): the ultimate — the eclipse cut-in and its three cuts — then
+# Mikage in her second form: two cuts parried and the riposte, two more out of the shadow, her red blow rolled through late
+# (月影), the dash cut, her stance broken. The knight is held between the beats (scenes/clash.mjs); the take stops itself
+# 70 frames after her stance breaks. The first blow is due 0.75 s into its string: for 0.8 s after the ultimate nothing can
+# touch the heroine, and a blow that arrives in that time is neither parried nor felt.
+CLASH_BEATS='["ult",{"str":[["a1",0.75],["a4",0.6]],"poise":220},{"str":[["a2",0.5,"tp"],["a1",0.8,"tp"],["red",0.8]],"poise":96,"gap":4}]'
+CLASH_BOT='{"dist":2.4,"attack":1,"react":0.10,"late":0.17,"skill":1,"chase":1,"answer":1}'
+want clash main && take v1_clash clash "$SFX" KNIGHT=mikage PHASE=1 SECS=20 LEAD=8 STOP_BREAK=70 SEED=7 "BEATS=$CLASH_BEATS" "BOT=$CLASH_BOT"
+# ... and the film's music, from a music-only run of the same scene carried on past the take's end: it lies under the duel
+# and both street fights (the plan's bed). From STOP_AT (the take's own length) nothing pulls at the mix any more.
+if want clash_music main; then
+  N=$(ls "$OUT/v1_clash" 2>/dev/null | grep -c '^f[0-9]*\.jpg$')
+  if [ "$N" -gt 0 ]; then take clash_music clash "$MUSIC" KNIGHT=mikage PHASE=1 SECS=34 LEAD=8 STOP_AT=$N SEED=7 "BEATS=$CLASH_BEATS" "BOT=$CLASH_BOT"
+  else echo "clash_music: film v1_clash first (its length decides where the mix is left alone from)"; fi
 fi
-# one signature move of each knight
-want mikage  trailer && take hl1_mikage  hl "$SFX" KNIGHT=mikage  PHASE=1 MOVE=summon   DIST=8 CENTER=1 SECS=5.4 PRE=3 SEED=7 'BOT={"attack":0,"hold":1}'
-want tsubaki trailer && take hl2_tsubaki hl "$SFX" KNIGHT=tsubaki PHASE=1 MOVE=skyBloom DIST=7 SECS=5.2 PRE=6 SEED=37 'BOT={"dist":7,"attack":0,"strafe":0.7,"dodge":0}'
-want shizuru trailer && take hl3_shizuru hl "$SFX" KNIGHT=shizuru PHASE=2 MOVE=mirrors  DIST=3 SECS=5.2 PRE=9 SEED=7 'BOT={"dist":2.6,"attack":0}'
-want nagi    trailer && take hl4_nagi    hl "$SFX" KNIGHT=nagi    PHASE=2 MOVE=phase    DIST=4 SECS=6.2 PRE=6 SEED=7 'BOT={"dist":4,"attack":0}'
-# Astraea, the hardest of them to answer: her last ring (the heroine rolls through it: time slows — she runs in, cuts and
-# lets a charged cut go), then the lanes drawn through where she stands (she steps between them and cuts again). The take
-# starts 215 frames into the wings (their first two rings are over) and ends 24 frames after the cut that follows the lanes.
-want astraea trailer && take hl5_astraea hl "$SFX" KNIGHT=astraya PHASE=2 MOVE=wingWaves THEN=meridian DIST=8 CENTER=1 SECS=10 PRE=215 SEED=7 STOP_HIT=24 \
-  'BOT={"hold":1,"attack":0,"home":1}' 'HOLDS=[[44,40]]' \
-  'THEN_BOT={"hold":1,"attack":0,"laneMargin":0.6,"laneWarn":1.0,"dodge":0,"walk":0.5}' \
-  'THEN_STEPS=[[68,{"dist":2.2,"attack":1,"laneMargin":0.5,"laneWarn":0.6,"dodge":0}]]'
-# the closing card, and the title screen alone for the silent loops (up to just before the press)
-want title     trailer && take s5_title title "" SECS=2.6 SEED=7
-want gif_title trailer && take title    open  "--nosound=1" SEED=1 SECS=1.5
+# two street fights, each one wave of a city course fought by the scripted hand of scenes/street.mjs: the dash cut through
+# the line, parries and the riposte, every second white cut rolled through late
+want run_shibuya main && take v2_shibuya street "$SFX" COURSE=shibuya WAVE=2 SECS=10 SEED=7 'HAND={"roll":2}'
+want run_akiba   main && take v3_akiba   street "$SFX" COURSE=akiba   WAVE=3 SECS=10 SEED=7 'HAND={"roll":2}'
+# the closing card, and the title screen alone
+want title main && take s5_title title "" SECS=2.6 SEED=7
 
 # ---------------------------------------------------------------- 2. the moves: the game's own training, lesson by lesson
 # (the lessons' frames are in the log: "lesson n at frame ...  (picture p)" — read them there: a lesson can end a few
@@ -89,5 +85,8 @@ want endless modes && take m6_endless mode "$SFX $(rng 0-125,262-432)" MODE=endl
 want duel    modes && take m7_duel    mode "$SFX $(rng 0-305,325-545)" MODE=duel SECS=18.2 SEED=7
 
 # ---------------------------------------------------------------- 4. the character room (one take, its own sound)
-want dress dress && take d1_dress dress "" SEED=7
+# what the pointer does, in order: the Astra wardrobe (eleven outfits, one of them the season's), both haircuts, hair,
+# eyes, the blade's light, the suit's colour, a turn each way, a touch
+DRESS_STEPS='["style:13","style:7","style:8","hair:ginfuji","cut:kiri","#cu-view","eye:kogane","eye:oddD","#cu-view","style:5","blade:shinku","turn:1","style:4","turn:-1","hair:aka","style:12","suit:shiro","touch:head","suit:enji","style:9","style:3","style:11","style:6","#cu-done"]'
+want dress dress && take d1_dress dress "" SEED=7 "STEPS=$DRESS_STEPS"
 echo "ALL DONE $(date +%H:%M:%S)"
