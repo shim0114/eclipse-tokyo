@@ -102,7 +102,7 @@ Claude Fable 5.2 で作った初代を、GPT-6.3 Astra でリメイクした版�
 - **無限**:街を巡りながら、倒れるまで続く波状戦。
 - **1 vs 1**:五人の騎士から一人を選んで一騎討ち。騎士はそれぞれ 3 つの形態を持ちます。
 
-[音つきの動画をダウンロード](docs/media/eclipse-tokyo-astra-modes-1080p.mp4?raw=true) (1080p mp4・54 秒・47 MB)
+[音つきの動画をダウンロード](docs/media/eclipse-tokyo-astra-modes-1080p.mp4?raw=true) (1080p mp4・47 秒・47 MB)
 
 ## 👘 着せ替え
 
