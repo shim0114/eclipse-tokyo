@@ -34,9 +34,9 @@ for s in plan['scenes']:
     if not os.path.exists(v):
         tmp = 'tmp_' + v
         enc = list(ENC)
-        if cap: enc[1] = cap + ',' + enc[1]
         if s.get('vfade_out'): enc[1] = f"fade=t=out:st={max(0, n / FPS - s['vfade_out']):.3f}:d={s['vfade_out']}," + enc[1]      # (a fade inside the scene's own file)
         if s.get('vfade_in'): enc[1] = f"fade=t=in:st=0:d={s['vfade_in']}," + enc[1]
+        if cap: enc[1] = cap + ',' + enc[1]      # (drawn before the fades, so that a caption fades with its picture)
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-framerate', str(FPS), '-start_number', str(a), '-i', os.path.join(s['dir'], 'f%05d.jpg'), '-frames:v', str(n)] + enc + [tmp], check=True); os.rename(tmp, v)
     got = int(subprocess.run(['ffprobe', '-v', 'error', '-count_frames', '-select_streams', 'v', '-show_entries', 'stream=nb_read_frames', '-of', 'csv=p=0', v], capture_output=True, text=True).stdout.strip())
     assert got == n, (v, got, n)

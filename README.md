@@ -78,11 +78,16 @@ Touch controls and gamepads work too.
 
 ## 🗺 Four ways to play
 
+<p align="center">
+  <img src="docs/media/modes.webp" alt="The story in Shibuya, Lunar Tide on Tokyo Bay, the endless night, a 1 vs 1 duel" width="720">
+</p>
+
 - **Story**: six acts. Shibuya, Akihabara, Asakusa, Tokyo Tower, the Pillar of Heaven, the Sea of Tranquility.
 - **Lunar Tide**: three waves on Tokyo Bay, with the ultimate ready from the start.
 - **Endless**: wave after wave through the wards, until you fall.
 - **1 vs 1**: duel one of five knights. Each has three forms.
 
+[Download the full video with sound](docs/media/eclipse-tokyo-astra-modes-1080p.mp4?raw=true) (1080p mp4, 54 s, 47 MB)
 
 ## 👘 Dress-up
 
