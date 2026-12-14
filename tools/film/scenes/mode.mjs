@@ -1,6 +1,6 @@
-// From the lobby into one of the three modes, with the pointer: MODE=story (the Story panel, a look at its five acts, then
-// "From the start"), MODE=endless, MODE=duel (the duel select: the pointer visits the knights named in VISIT, the last one
-// is fought). AFTER: pictures after the last press (story), or SECS decides. ENDLESS='{"ward":2,"i":3}': the endless night
+// From the lobby into one of its modes, with the pointer: MODE=moon (Lunar Tide), MODE=story (the Story panel, a look at its
+// acts, then "From the start"), MODE=endless, MODE=duel (the duel select: the pointer visits the knights named in VISIT, the
+// last one is fought). AFTER: pictures after the last press (story), or SECS decides. ENDLESS='{"ward":2,"i":3}': the endless night
 // begun at a later ward and wave (the game's own testing switch: for a cut that shows a later part of the night).
 const E = process.env, MODE = E.MODE || 'story', T0 = +(E.T0 || 20), AFTER = +(E.AFTER || 14);
 const VISIT = (E.VISIT || 'tsubaki,astraya,nagi').split(',');
@@ -26,6 +26,12 @@ export default { name: 'mode_' + MODE, secs: +(E.SECS || 12),
       await glide('#m-start', T0, T0 + 20, T0 + 24);
       await glide('#st-new', T0 + 70, T0 + 88, T0 + 92);
       if (S.last === T0 + 92 && f >= S.last + AFTER) return 'stop';
+    } else if (MODE === 'moon') {
+      // Lunar Tide: the button starts it at once (three waves on Tokyo Bay, the ultimate ready). The game's autopilot plays,
+      // and lets the ultimate go when the first wave is on her
+      await glide('#m-moon', T0, T0 + 20, T0 + 24);
+      await hide(T0 + 34);
+      if (f === T0 + 40) await page.evaluate((god) => { G.bot = true; G.botGod = god; }, E.GOD !== '0');
     } else if (MODE === 'endless') {
       await glide('#m-endless', T0, T0 + 20, T0 + 24);
       await hide(T0 + 34);

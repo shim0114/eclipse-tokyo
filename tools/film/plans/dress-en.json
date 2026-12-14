@@ -4,6 +4,6 @@
  "fps": 30,
  "xfade": 0.03,
  "scenes": [
-  { "name": "room", "dir": "d1_dress", "frames": [0, 752], "file": "d1_dress/sound.wav", "fin": 0.05, "fout": 0.9, "vfade_out": 0.5 }
+  { "name": "room", "dir": "d1_dress", "frames": [0, 804], "file": "d1_dress/sound.wav", "fin": 0.05, "fout": 0.9, "vfade_out": 0.5 }
  ]
 }

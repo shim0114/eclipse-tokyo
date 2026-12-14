@@ -1,59 +1,138 @@
-<h1 align="center">月蝕トーキョー　Eclipse Tokyo</h1>
-<p align="center"><strong>Astra 6.3</strong> · HTMLファイルひとつで遊べる3D剣戟アクション</p>
+<h1 align="center">月蝕トーキョー (Eclipse Tokyo)</h1>
+
 <p align="center">
-  <a href="https://eclipse-tokyo-afterglow.funnypenny1.chatgpt.site/"><strong>▶ ブラウザで遊ぶ</strong></a>  ·
-  <a href="README.md">English</a>  ·
-  <a href="https://github.com/shim0114/eclipse-tokyo/tree/f08bdffc2018003dfe02439a749d45c9fbbe3615">旧版 Fable 5.2</a>
+    <b>HTML ファイル 1 つで動く 3D 剣戟アクション</b><br>
+    (キャラクターも街もモーションも音も、すべてコードで生成。素材ファイルなし)
 </p>
 
-[![月蝕を背に構えるカグヤ。クリックでゲームを開きます。](docs/media/astra-eclipse.jpg)](https://eclipse-tokyo-afterglow.funnypenny1.chatgpt.site/)
+<p align="center">
+    <b>🌙 Astra 6.3:ブラウザでそのまま遊べます 🌙</b>
+</p>
 
-月が欠けきった瞬間、カグヤが斬り込む。渋谷や秋葉原を駆け抜けるストーリーのほか、ミカゲとの一騎討ちに直接挑めます。第三形態の大技「蝕ノ太刀」は、七撃すべてを弾けます。
+<p align="center">
+    <a href="https://eclipse-tokyo-afterglow.funnypenny1.chatgpt.site/">
+      <img alt="Astra 6.3 を遊ぶ" src="https://img.shields.io/badge/%E2%96%B6%20Play-Astra%206.3-d9ff58.svg">
+    </a>
+    <a href="docs/media/eclipse-tokyo-astra-main-1080p.mp4?raw=true">
+      <img alt="音つきのメイン動画をダウンロード" src="https://img.shields.io/badge/%F0%9F%8E%A5%20%E5%8B%95%E7%94%BB-%E9%9F%B3%E3%81%A4%E3%81%8D-b31b1b.svg">
+    </a>
+    <a href="#-2-つの版とclaude-のスキル">
+      <img alt="このリポジトリにある Claude のスキル" src="https://img.shields.io/badge/%F0%9F%9B%A0%20Claude%20Skills-4%20%E3%81%A4%E5%85%AC%E9%96%8B-8a63d2.svg">
+    </a>
+    <a href="README.md">
+      <img alt="README in English" src="https://img.shields.io/badge/%F0%9F%8C%90%20README-English-blue.svg">
+    </a>
+    <a href="https://github.com/shim0114/eclipse-tokyo/tree/20261212-claude-fable-5.2">
+      <img alt="初代の Fable 5.2 版" src="https://img.shields.io/badge/Fable%205.2-%E5%88%9D%E4%BB%A3-lightgrey.svg">
+    </a>
+</p>
 
-## すぐに試す
+<p align="center">
+  <a href="https://eclipse-tokyo-afterglow.funnypenny1.chatgpt.site/">
+    <img src="docs/media/main.webp" alt="月蝕の奥義、ミカゲとの一騎討ち、渋谷と秋葉原の市街戦、キャラクターの部屋" width="800">
+  </a>
+</p>
 
-- **ミカゲと戦う**　タイトル画面の右矢印を一度押し、「対決」を選びます。
-- **奥義を使う**　「ゲーム開始」から「月下演武」を選ぶと、奥義ゲージが満タンで始まります。敵が近づいたところで **Q** を押してください。
+<p align="center">
+  <sub>音なしのプレビューです。<a href="docs/media/eclipse-tokyo-astra-main-1080p.mp4?raw=true">音つきのメイン動画をダウンロード</a> (1080p mp4・36 秒・47 MB)</sub>
+</p>
 
-| 移動 | 攻撃 | 防御・弾き | 回避 | 突進斬り | 奥義 |
+月が欠けきった瞬間、カグヤが斬り込む。月面帝政に封鎖された東京を、雨の渋谷から〈天ノ柱〉の上まで斬り進みます。
+五人の騎士との一騎討ちに直接挑むこともできます。ゲーム全体が 8 MB 未満の HTML ファイル 1 つ(three.js r128 を同梱)。
+Claude Fable 5.2 で作った初代を、GPT-6.3 Astra でリメイクした版です。
+
+## 🛠 2 つの版と、Claude のスキル
+
+| 版 | 遊ぶ | ソース |
+| --- | --- | --- |
+| **Astra 6.3**:GPT-6.3 Astra によるリメイク(キャラクターと街の造形、攻防のテンポ、月蝕から入る奥義の演出) | [リメイク版を遊ぶ](https://eclipse-tokyo-afterglow.funnypenny1.chatgpt.site/) | このブランチ ・ [制作ノート](notes/ASTRA_6_3.md) |
+| **Fable 5.2** (Alpha 16):Claude Fable 5.2 による初代 | [初代を遊ぶ](https://claude.ai/artifact/StXe8pLTTrnpY9w539RQvL) | [`20261212-claude-fable-5.2`](https://github.com/shim0114/eclipse-tokyo/tree/20261212-claude-fable-5.2) |
+
+初代は、Claude が 4 つのスキルに従って書きました。スキルは今も [`.claude/skills/`](.claude/skills/) に、
+プロジェクトの決まりは [`CLAUDE.md`](CLAUDE.md) にあります。そのまま使っても、自分のゲームの型にしても構いません。
+
+| スキル | 内容 |
+| --- | --- |
+| [`headless-checks`](.claude/skills/headless-checks/SKILL.md) | ビルドしたページで変更を確かめる:静止画・計測・自動対戦 |
+| [`add-translations`](.claude/skills/add-translations/SKILL.md) | 画面の文言を 5 言語で追加・変更する |
+| [`film-demo-video`](.claude/skills/film-demo-video/SKILL.md) | ゲームを音つきの動画に撮る(このページの動画はすべてこれ) |
+| [`release-edition`](.claude/skills/release-edition/SKILL.md) | ビルド、テスト、変更記録、公開 |
+
+## ⚔️ アクション
+
+<p align="center">
+  <img src="docs/media/moves.webp" alt="訓練:斬撃、溜め斬り、回避、弾き、弾丸返し、朧一閃、奥義" width="720">
+</p>
+
+斬撃、溜め斬り、回避、弾き、弾丸返し、朧一閃、奥義。**白い閃きは弾ける。赤は受けられない、避ける。**
+紙一重で避けると時間が遅くなります。ストーリーはこの訓練から始まります。
+
+| 移動 | 斬撃 | 防御・弾き | 回避 | 朧一閃 | 奥義 |
 | --- | --- | --- | --- | --- | --- |
 | WASD | J | K | Space | E | Q |
 
-タッチ操作とゲームパッドにも対応。表示言語は日本語、英語、中国語（簡体字・繁体字）、韓国語です。
+タッチ操作とゲームパッドにも対応しています。
 
-## 新旧のバージョン
+[音つきの動画をダウンロード](docs/media/eclipse-tokyo-astra-moves-1080p.mp4?raw=true) (1080p mp4・28 秒・47 MB)
 
-Claude Fable 5.2で作った初代を、GPT-6.3 Astraでリメイクしました。キャラクターや街の造形、弾きと反撃のテンポ、月蝕から斬撃に入る奥義の演出に手を入れています。
+## 🗺 4 つの遊び方
 
-| 版 | ゲーム | ソースと制作記録 |
-| --- | --- | --- |
-| Astra 6.3 | [リメイク版を遊ぶ](https://eclipse-tokyo-afterglow.funnypenny1.chatgpt.site/) | [現在のコード](src/) ・ [制作ノート](notes/ASTRA_6_3.md) |
-| Fable 5.2 ・ Alpha 16 | [旧版を遊ぶ](https://claude.ai/artifact/StXe8pLTTrnpY9w539RQvL) | [旧版のREADME・コード・動画](https://github.com/shim0114/eclipse-tokyo/blob/f08bdffc2018003dfe02439a749d45c9fbbe3615/README.ja.md) ・ [旧版のClaudeスキル](.claude/skills/) |
+- **ストーリー**:全 6 幕。渋谷、秋葉原、浅草、東京タワー、〈天ノ柱〉、静かの海。
+- **月下演武**:東京湾での三連戦。最初から奥義が使えます。
+- **無限**:街を巡りながら、倒れるまで続く波状戦。
+- **1 vs 1**:五人の騎士から一人を選んで一騎討ち。騎士はそれぞれ 3 つの形態を持ちます。
 
-[さらに前のBeta版](https://claude.ai/artifact/CyjqtkvLjsEodbUcUfVP6B) ・ [Alpha版の動画集](docs/demo.html)
 
-## ビルドとテスト
+## 👘 着せ替え
 
-[docs/index.html](docs/index.html) をダウンロードし、WebGL対応ブラウザで開くと遊べます。ソースからビルドする場合はNode.js 22以降を使います。
+<p align="center">
+  <img src="docs/media/dressup.webp" alt="キャラクターの部屋:衣装、髪、瞳、刃の光" width="720">
+</p>
+
+衣装 11 着(うち 1 着は期間限定)、スーツの色 4 色、髪型 2 種、髪色 15 色、瞳 17 色、刃の光 7 色。回して眺められます。
+触ると返事をします。
+
+[音つきの動画をダウンロード](docs/media/eclipse-tokyo-astra-dressup-1080p.mp4?raw=true) (1080p mp4・27 秒・19 MB)
+
+## ビルド
+
+Node 22 以降。
 
 ```sh
-npm ci
-npm run build:min
-npm run check:combat
-node tools/check-action.mjs
-node tools/check-clash.mjs
+npm ci --omit=dev
+npm run build        # dist/index.html(読める形)
+npm run build:min    # dist/index.html(圧縮版:公開しているファイル)
 ```
 
-出力先は `dist/index.html` です。`npm run pages` を実行すると、リポジトリ内の `docs/index.html` も更新します。どちらのコマンドも公開サイトへのデプロイは行いません。
+できたファイルを開くだけです。サーバーは要りません。`npm run pages` は `docs/` の写しも更新します。
+どのコマンドも、公開サイトへのデプロイは行いません。
 
-- [src/](src/) にキャラクター、モーション、戦闘、ステージ、エフェクトのコードがあります。
-- [tools/render/](tools/render/) はLinuxでの描画確認用、[tools/blender/](tools/blender/) は立体モデルの生成用です。
-- [tools/i18n/](tools/i18n/) の翻訳表から言語データを再生成するには、Pythonと `opencc-python-reimplemented` が必要です。
+## どこに何があるか
+
+| 場所 | 中身 |
+| --- | --- |
+| `src/` | ゲーム本体:`char/` キャラクターとモーション、`game/` 戦闘・モード・音、`world/` ステージ、`fx/` エフェクト |
+| `tools/checks/`、`tools/check-*.mjs` | ヘッドレスでの確認ツール:静止画・計測・自動対戦 |
+| `tools/film/` | ゲームを 1 コマずつ、音と一緒に撮る道具 |
+| `tools/render/`、`tools/blender/` | 画面外での描画確認(Linux)と、立体モデルを生成するスクリプト |
+| `tools/i18n/` | 翻訳表と、そのビルドスクリプト(Python と `opencc-python-reimplemented`) |
+| `docs/` | ビルド済みのゲーム (`index.html`) と動画 (`media/`) |
+| `notes/` | 変更記録と設計メモ |
+
+対応言語は 日本語 / English / 简体中文 / 繁體中文 / 한국어。翻訳は機械翻訳です。
+
+## 以前の版
+
+- 初代の Fable 5.2 版 (Alpha 16):[遊ぶ](https://claude.ai/artifact/StXe8pLTTrnpY9w539RQvL)、
+  または [README・コード・動画を見る](https://github.com/shim0114/eclipse-tokyo/tree/20261212-claude-fable-5.2)
+- さらに前の Beta 版:[Beta 版を遊ぶ](https://claude.ai/artifact/CyjqtkvLjsEodbUcUfVP6B)
 
 ## クレジットとライセンス
 
-- [three.js r128](vendor/three.min.js) © three.js authors、MITライセンス
-- [同梱フォントとライセンス](vendor/fonts/)　Chakra Petch、Dela Gothic One、Yuji Boku、Zen Antique、Zen Kaku Gothic New。いずれもSIL Open Font License
-- ビルドと検証にesbuild、Playwright、Fontsourceを使用
+- three.js r128:MIT、© three.js authors (`vendor/three.min.js`)
+- フォント (SIL Open Font License):すべてページに同梱 (`vendor/fonts/`、ライセンス文書つき)。Chakra Petch、
+  Dela Gothic One、Yuji Boku、Zen Antique、Zen Kaku Gothic New
+- esbuild(ビルド)、Playwright と Fontsource(確認と撮影)
 
-このプロジェクト独自のキャラクター、デザイン、コード、音楽については、別途ライセンスを定めるまですべての権利を留保します。
+このリポジトリのキャラクター、デザイン、コード、音楽は、このプロジェクトのオリジナルです。ライセンスはまだ決めていません。
+`LICENSE` ファイルを置くまでは、すべての権利を留保します。

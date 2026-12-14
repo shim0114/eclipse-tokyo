@@ -1,0 +1,12 @@
+{
+ "about": "The teaser (a silent GIF for a web page, 12 s): the opening of the main film on its own — the ultimate from its first picture (the eclipse cut-in, the three cuts), then Mikage's second form: parries, the riposte, a late roll, the dash cut, her stance broken. One take, one range (v1_clash; its log names the frames). For tools/film/gif.py.",
+ "root": "../out/takes",
+ "fps": 30,
+ "scenes": [
+  {
+   "name": "clash",
+   "dir": "v1_clash",
+   "frames": [9, 369]
+  }
+ ]
+}

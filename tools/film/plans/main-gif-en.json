@@ -1,0 +1,12 @@
+{
+ "about": "The README's moving picture (silent): the main film cut shorter — its opening whole (the ultimate, the duel with Mikage), then the heart of each street fight and the character room's first and last piece. No range begins inside a fade from black: a lossy animated WebP shows those as blocks. For tools/film/gif.py (an animated WebP).",
+ "root": "../out/takes",
+ "fps": 30,
+ "scenes": [
+  { "name": "clash", "dir": "v1_clash", "frames": [9, 390] },
+  { "name": "shibuya", "dir": "v2_shibuya", "frames": [34, 136] },
+  { "name": "akiba", "dir": "v3_akiba", "frames": [96, 216] },
+  { "name": "room_in", "dir": "d1_dress", "frames": [44, 150] },
+  { "name": "room_out", "dir": "d1_dress", "frames": [716, 796] }
+ ]
+}
