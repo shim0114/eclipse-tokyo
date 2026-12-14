@@ -172,7 +172,10 @@ and at the README's width), so it stayed at 720p with the others.
 A video uploaded through GitHub's editor plays in the README from its URL alone, but fills the column (836 px). To set
 its width, wrap it in a one-cell table and give the cell a width in px: the player comes out 29 px narrower than the
 cell (829 → 800 px for the main film, 749 → 720 px for the others). A `width` on `<video>` is dropped, and `%` does
-not work.
+not work. The file GitHub serves is not the file that was uploaded, byte for byte (a few kB larger: it is wrapped
+anew), so a hash cannot tell which version is up. Open the video's own address in a browser and compare its sound with
+the file's (`decodeAudioData` on the fetched bytes, the level of every second): the same film with another sound
+differs by decibels, the same sound by none.
 
 ```html
 <div align="center">
