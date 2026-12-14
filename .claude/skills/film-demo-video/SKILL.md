@@ -160,9 +160,28 @@ python3 tools/film/fit.py out/eclipse-tokyo-astra-main-1080p.mp4 out/main-720p.m
 
 At 48 MB the main film keeps 10.4 Mb/s for its pictures, the modes film 6.9 Mb/s and the moves 13.5 Mb/s: a little softer
 than the master in fine texture, close otherwise. The character room (27 s, 19 MB) is kept as assembled. A copy for a
-site's upload box has to be far smaller: look up the site's current limit and aim a little under it. (For the Alpha's
-films, 9.5 MB at 720p left 1.3 to 2.9 Mb/s for the pictures: the lettering and the figures held, the rain and the grain
-went soft, most of all in the longest film.)
+site's upload box has to be far smaller: look up the site's current limit and aim a little under it. GitHub's editor
+takes a video of up to 10 MB in a repository on a free plan: at 9.5 MB and 720p the four films are left with 1.3 to
+2.7 Mb/s for their pictures. The lettering and the figures hold, the rain and the wet streets go soft, most of all in
+the longest film; a 540p copy of that film at the same size measured the same against the master (SSIM, at full screen
+and at the README's width), so it stayed at 720p with the others.
+
+A video uploaded through GitHub's editor plays in the README from its URL alone, but fills the column (836 px). To set
+its width, wrap it in a one-cell table and give the cell a width in px: the player comes out 29 px narrower than the
+cell (829 → 800 px for the main film, 749 → 720 px for the others). A `width` on `<video>` is dropped, and `%` does
+not work.
+
+```html
+<div align="center">
+  <table>
+    <tr>
+      <td width="749">
+        <video src="https://github.com/user-attachments/assets/…"></video>
+      </td>
+    </tr>
+  </table>
+</div>
+```
 
 ## A silent looping picture (GIF or animated WebP)
 
