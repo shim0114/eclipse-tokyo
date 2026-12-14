@@ -141,7 +141,7 @@ street fights, the character room), the moves (`moves-en.json`), the four modes 
    `-c:v copy`. Changing one scene's frames re-encodes only that scene; changing only the sound re-encodes no pictures.
    A scene whose take was filmed again is re-encoded too (its file in `<out>.work/` is older than the take's pictures).
    Loudness is normalised to −15 LUFS, AAC 192 kb/s. Video: x264 `crf 19` with a 22 Mb/s rate limit, which a scene of
-   a few seconds can still exceed. This game's rain, grain and glow are costly: count on 2.2 to 2.8 MB per second (the
+   a few seconds can still exceed. This game's rain, grain and glow are costly: count on 2.1 to 2.8 MB per second (the
    character room, mostly still, 0.7).
 6. **Check the result**: stills pulled back out of the mp4 on both sides of every join
    (`ffmpeg -ss <t> -i x.mp4 -frames:v 1 …`: put `-ss` before `-i`), the duration, the loudness
@@ -150,7 +150,7 @@ street fights, the character room), the moves (`moves-en.json`), the four modes 
 
 ## The copies that are kept and shown
 
-A master is too large to keep: the main film (36 s) is 84 MB, the modes film (54 s) 119 MB, the moves (28 s) 78 MB.
+A master is too large to keep: the main film (36 s) is 84 MB, the modes film (47 s) 101 MB, the moves (28 s) 78 MB.
 GitHub refuses a file over 100 MiB and warns over 50 MiB. `fit.py` re-encodes a finished video to stay under a size
 (two-pass, at the bitrate the size allows), scaled down if asked:
 
@@ -159,12 +159,12 @@ python3 tools/film/fit.py out/eclipse-tokyo-astra-main-1080p.mp4 docs/media/ecli
 python3 tools/film/fit.py out/eclipse-tokyo-astra-main-1080p.mp4 out/main-720p.mp4 --mb=9.5 --h=720
 ```
 
-At 48 MB the main film keeps 10.4 Mb/s for its pictures, the modes film 6.9 Mb/s and the moves 13.5 Mb/s: a little softer
+At 48 MB the main film keeps 10.4 Mb/s for its pictures, the modes film 7.8 Mb/s and the moves 13.5 Mb/s: a little softer
 than the master in fine texture, close otherwise. The character room (27 s, 19 MB) is kept as assembled. When only a
 film's sound has changed, `--pictures=<the copy that is kept>` puts the new sound on that copy's pictures as they are
 (seconds instead of minutes, and the pictures stay the same to the bit). A copy for a
 site's upload box has to be far smaller: look up the site's current limit and aim a little under it. GitHub's editor
-takes a video of up to 10 MB in a repository on a free plan: at 9.5 MB and 720p the four films are left with 1.3 to
+takes a video of up to 10 MB in a repository on a free plan: at 9.5 MB and 720p the four films are left with 1.5 to
 2.7 Mb/s for their pictures. The lettering and the figures hold, the rain and the wet streets go soft, most of all in
 the longest film; a 540p copy of that film at the same size measured the same against the master (SSIM, at full screen
 and at the README's width), so it stayed at 720p with the others.
@@ -203,9 +203,9 @@ That is the picture at the top of the README: the main film cut shorter (its ope
 fight, the room's first and last piece), 395 pictures, 26 s, 8.3 MB, a few minutes to encode. The other three films'
 pictures are made the same way, from their own plans (`moves-en.json`, `dress-en.json`; `modes-gif-en.json` is the modes
 film cut shorter): the moves at 720 px and `--q=40` (414 pictures, 28 s, 8.5 MB), the modes at 800 px, `--q=40`
-and `--fps=12` (432 pictures, 36 s, 8.3 MB), the character room at 800 px and `--q=45` (402 pictures, 27 s, 4.8 MB). Wet streets cost the
+and `--fps=12` (375 pictures, 31 s, 7.2 MB), the character room at 800 px and `--q=45` (402 pictures, 27 s, 4.8 MB). Wet streets cost the
 most. Prefer WebP whenever the place that shows it accepts it: full colour, and a fraction of a GIF's size. Every one of
-them is loaded by everybody who opens the page, so add them up (30 MB here). Do not begin a range inside a fade
+them is loaded by everybody who opens the page, so add them up (29 MB here). Do not begin a range inside a fade
 from black: a lossy animated WebP shows those pictures as blocks.
 
 A GIF, for the places that only take GIFs:
@@ -259,7 +259,7 @@ notices. A film that is cut from several takes therefore uses **stems**:
     bed carried it into scenes that show none: the modes film had the ultimate's sound twice over pictures without
     one, and the main film had it doubled (6 dB up) under its opening.
   - In the plan, the bed steps aside where the pictures show the ultimate:
-    `"aside": [{ "scene": "moon_ult", "from": 0.033, "to": 5.633 }]` (seconds into the scene; it goes and comes back
+    `"aside": [{ "scene": "ultimate", "from": 0.033, "to": 5.233 }]` (seconds into the scene; it goes and comes back
     on the game's own curves). The ultimate's sound begins a frame after the cut-in's first picture (0.033 s into a
     scene that starts on that picture), and the game brings its music back 5.6 s later: in the effects take that is
     the frame after the one where the sound drops to silence. A scene that is cut before the ultimate is over lets
