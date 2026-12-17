@@ -13,6 +13,9 @@
     <a href="https://eclipse-tokyo-afterglow.funnypenny1.chatgpt.site/">
       <img alt="Play Astra 6.3" src="https://img.shields.io/badge/%E2%96%B6%20Play-Astra%206.3-d9ff58.svg">
     </a>
+    <a href="https://opengame.io/g/f63x59wciq">
+      <img alt="Play the OpenGame Edition" src="https://img.shields.io/badge/%E2%96%B6%20Play-OpenGame%20Edition-c7b6ff.svg">
+    </a>
     <a href="docs/media/eclipse-tokyo-astra-main-1080p.mp4?raw=true">
       <img alt="Download the main video with sound" src="https://img.shields.io/badge/%F0%9F%8E%A5%20Video-with%20sound-b31b1b.svg">
     </a>
@@ -43,11 +46,12 @@ Shibuya up the Pillar of Heaven, or go straight to a duel with one of five knigh
 under 8 MB with three.js r128 inside it. It was first built with Claude Fable 5.2; this edition is its remake by
 GPT-6.3 Astra.
 
-## 🌙 Two editions
+## 🌙 Three editions
 
 | Edition | Play | Source |
 | --- | --- | --- |
 | **Astra 6.3**: the remake by GPT-6.3 Astra (characters, city, the timing of combat, the eclipse that opens the ultimate) | [Play the remake](https://eclipse-tokyo-afterglow.funnypenny1.chatgpt.site/) | This branch · [notes in Japanese](notes/ASTRA_6_3.md) |
+| **OpenGame Edition**: the edition published on OpenGame, entered in its Game Jam #1 | [Play on OpenGame](https://opengame.io/g/f63x59wciq) | — |
 | **Fable 5.2** (Alpha 16): the original, by Claude Fable 5.2 | [Play the original](https://claude.ai/artifact/StXe8pLTTrnpY9w539RQvL) | [`20261212-claude-fable-5.2`](https://github.com/shim0114/eclipse-tokyo/tree/20261212-claude-fable-5.2) |
 
 ## ⚔️ Actions
