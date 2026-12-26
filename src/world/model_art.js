@@ -45,7 +45,7 @@ export function studioShot(G, spec) {
   let h = null;
   try {
     const d = spec.duel ? duelistById(spec.duel) : null, look = d ? d.look : spec.player ? Object.assign({}, G.look, spec.player === true ? { ears: true } : spec.player) : spec.look;
-    h = new Heroine(G.scene, d ? lookPalette(look, PAL_MIKAGE) : lookPalette(look), { look, costume: d?.costume, portrait: d?.portrait, weapon: 'katana', lite: spec.lite !== false, faceRes: spec.faceRes || 256 });
+    h = new Heroine(G.scene, d ? lookPalette(look, PAL_MIKAGE) : lookPalette(look), { look, isAdModel: !spec.player, costume: d?.costume, portrait: d?.portrait, weapon: 'katana', lite: spec.lite !== false, faceRes: spec.faceRes || 256 });
     h.group.position.set(0, 0, 0); h.bladeTarget = spec.blade ? 1 : 0; h.bladeOn = spec.blade ? 1 : 0;
     if (spec.unarmed && h.sword) h.sword.group.visible = false;      // (a model, a singer: no hilt in her hand)
     const anim = new Animator(h, heroineClips()); anim.play(spec.clip || 'stand', { blend: 0 });
@@ -97,7 +97,7 @@ function photograph(G, id) {
   try {
     const d = c.duel ? duelistById(c.duel) : null, look = d ? d.look : c.player ? Object.assign({}, G.look, { ears: true }) : c.look;
     // (the coarser sculpt: a board is seen from across a street)
-    h = new Heroine(G.scene, d ? lookPalette(look, PAL_MIKAGE) : lookPalette(look), { look, costume: d?.costume, portrait: d?.portrait, weapon: 'katana', lite: true, faceRes: 256 });
+    h = new Heroine(G.scene, d ? lookPalette(look, PAL_MIKAGE) : lookPalette(look), { look, isAdModel: !c.player, costume: d?.costume, portrait: d?.portrait, weapon: 'katana', lite: true, faceRes: 256 });
     lap(); h.group.position.set(0, 0, 0); h.bladeTarget = 0; h.bladeOn = 0;
     const anim = new Animator(h, heroineClips()); anim.play('stand', { blend: 0 });
     h.setExpression(FACE[c.face] ?? FACE.smile);
