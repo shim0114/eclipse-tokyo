@@ -44,7 +44,14 @@ const prelude=[
  {t:88,root:[0,0,0],hip:[-.008,-.053,.014],hipR:[2,-32,-1],chest:[-5,13,2],neck:[4,5,1],head:[8,7,-4],rh:[-.177,.138,.242],rb:[-.764,.639,.083],lg:1,lh:[.012,.118,.201],lp:[.713,-.67,-.014],lf:guard.lf,lfr:guard.lfr},
  {...guard,t:103},{...guard,t:117,hip:[-.02,-.139,.012],head:[3,13,-5],rh:[-.279,.157,.23],rb:[-.93,.261,-.257]},
  {...gather,t:143,head:[-10,17,-4],hip:[-.052,-.205,.008],rh:[-.274,.212,.158],rb:[-.856,.17,-.479]},
- {...gather,t:158},{...gather,t:164,head:[-16,15,-4]}, {...drive,t:176}
+ {...gather,t:158}
+];
+const inkLaunch=[
+ {...gather,t:163,head:[-16,15,-4]},
+ {...gather,t:165.8,hip:[-.039,-.30,.047],hipR:[27,-49,-6],spine:[8,10,3],chest:[9,10,-3],neck:[-12,10,3],head:[-22,19,-4],rh:[-.285,.215,.148],rb:[-.824,-.075,-.535]},
+ {...gather,t:168.1,hip:[-.033,-.289,.141],hipR:[30,-42,-7],spine:[11,10,3],chest:[8,15,-4],neck:[-16,12,3],head:[-24,17,-3],rh:[-.287,.208,.107],rb:[-.783,-.287,-.56],lf:[.133,.117,.303],rf:[-.17,.20,-.412],rfr:[39,-12,0]},
+ {...drive,t:171.6,hip:[.008,-.227,.153],hipR:[37,-39,-5],spine:[13,10,2],chest:[7,14,1],neck:[-18,10,2],head:[-26,16,-6],rh:[-.164,.229,.147],rb:[-.827,-.361,-.452],lf:[.128,.24,.421],lfr:[27,10,-6],rf:[-.155,.253,-.491],rfr:[62,-17,0]},
+ {...drive,t:176,hip:[.008,-.18,.173],hipR:[33,-39,-5],spine:[11,10,2],chest:[5,14,1],neck:[-18,10,2],head:[-24,16,-6],rh:[-.164,.237,.179],rb:[-.823,-.244,-.489],lf:[.112,.34,.392],lfr:[32,8,-7],rf:[-.118,.259,-.459],rfr:[63,-15,0]}
 ];
 // Each new cut starts with the preceding follow-through. No reset through a neutral pose.
 const b=clips.ultStrike.keys;
@@ -78,9 +85,9 @@ const bladeAxes=[
 ];
 const goals=[0,-.079,.081,-.059,-.11,.029,0];
 const fractions=[.67,.615,.665,.68,.664,.61,.707];
-let compiled;
+let compiled,quietIntro;
 function compileSequence(){
- const intro=keyList(prelude,'cutinOrbit');
+ const intro=keyList([...prelude,...inkLaunch],'cutinOrbit');
  const combat=[{...drive,t:176,root:[-229,0,0]},
   {...drive,t:182,root:[-222,.033,0],hip:[.017,-.131,.086],hipR:[16,-28,-7],chest:[2,24,6],rh:[-.069,.301,.291],rb:[-.24,.944,.176],lg:.92,lf:[.114,.171,.29],rf:[-.131,.201,-.332]},
   {...b[2],t:186,root:[-207,.052,0],rh:[.053,.32,.286],rb:[.452,.826,.349],lg:.39,re:[-.846,.365,.17],head:[-3,-24,-2],lf:[.144,.175,.327],rf:[-.147,.206,-.409]}];
@@ -111,13 +118,17 @@ function compileSequence(){
 }
 
 // The actor's normal clips may also be in use in the wardrobe and viewer.
-export function choreograph(G,p){
+export function choreograph(G,p,quiet=false){
  const a=p.anim, original={clips:a.clips,breath:a.breath,sway:a.sway,lookW:a.lookW};
  const sequence=compiled||(compiled=compileSequence());
  const local={...a.clips,...sequence};
+ if(quiet){
+   quietIntro??=keyList([...prelude,{...gather,t:164,head:[-16,15,-4]},{...drive,t:176}],'cutinOrbit');
+   local.cutinOrbit=quietIntro;
+ }
  a.clips=local;
  a.lookW=a.breath=a.sway=0;
- return {intro:sequence.cutinOrbit,fight:sequence.ultStrike,restore(){
+ return {intro:local.cutinOrbit,fight:sequence.ultStrike,restore(){
    if(a.clips===local)Object.assign(a,original);
  }};
 }

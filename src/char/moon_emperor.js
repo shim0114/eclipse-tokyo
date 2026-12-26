@@ -1,5 +1,6 @@
 // 月の帝 — the eclipse is borne on a scaffold behind the shoulders.
 // Geometry uses metres and faces +Z. One batched mesh per articulated part.
+import {emperorWings} from './emperor_wings.js';
 const T=THREE,V=(...p)=>new T.Vector3(...p), {sin,cos,PI,pow}=Math,tau=2*PI;
 const smooth=x=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x);};
 const mix=(x,y,u)=>x+(y-x)*u, polar=(a,r,y,z=0)=>[r*sin(a),y,z+r*cos(a)];
@@ -12,9 +13,10 @@ const ember=[2.15,1.31,.66,3],white=[2.75,2.15,1.47,3],abyss=[.002,.0015,.006,0]
 function reliquary(){
   return new T.ShaderMaterial({
     side:T.DoubleSide,
-    uniforms:{lunar:{value:new T.Vector4()}},
+    uniforms:{lunar:{value:new T.Vector4()},downwash:{value:0}},
     vertexShader:`
       uniform vec4 lunar;
+      uniform float downwash;
       attribute vec4 enamel;
       varying vec4 vClay;
       varying vec2 vUV;
@@ -22,17 +24,16 @@ function reliquary(){
       void main(){
         vClay=enamel;vP=position;vUV=uv;
         vec3 p=position;
-        // The vanes lag behind the wing spar. The cloth seams travel with
-        // the pleats, including the metal wire sewn along the hem.
-        if(enamel.w>4.5&&enamel.w<5.5){
-          float wind=sin(lunar.x*1.67-p.x*.64+p.y*.28);
-          p.z+=.32*wind*uv.x*uv.x;
-          p.y+=.12*sin(2.2*lunar.x+position.z*.92)*uv.x;
-        }
         if(enamel.w>6.5){
           float w=smoothstep(.1,4.56,-p.y);
           p.x+=w*.102*sin(3.2*p.z+1.52*lunar.x+p.y*.823);
           p.z+=w*.134*sin(2.5*p.x+1.76*lunar.x+p.y*1.2);
+          if(downwash>0.){
+            float billow=w*w*downwash;
+            float ripple=sin(2.65*lunar.x+2.51*p.z+.87*p.y);
+            p.xz*=1.+billow*(.197+.055*ripple);
+            p.y+=billow*(.25+.139*ripple);
+          }
         }
         vec4 world=modelMatrix*vec4(p,1.);
         vN=mat3(modelMatrix)*normal;vE=cameraPosition-world.xyz;
@@ -66,22 +67,7 @@ function reliquary(){
         vec2 st=vP.xy+vP.z*vec2(.49,-.583);
         float grain=noise(st*52.);
         float stone=noise(st*8.1);
-        if(m>4.5&&m<5.5){
-          // Each feather has a dark overlapping root, folded vanes, a
-          // fine shaft and a comb of barbs catching the rim light.
-          float u=vUV.x,v=abs(vUV.y*2.-1.);
-          float h=u*73.-6.2*v+1.5*sin(u*12.);
-          float fine=1.-smoothstep(.28,.86,fwidth(h));
-          float barb=.5+.5*cos(h*6.283);
-          paint*=.48+.69*smoothstep(.05,.89,u)-.32*v+.24*fine*(barb-.5);
-          paint=mix(paint,vec3(.486,.38,.26),.44*(1.-smoothstep(.015,.04,v))*smoothstep(.13,.84,u));
-          paint=mix(paint,vec3(.029,.023,.063),lunar.y*.42);
-          float wax=.5+.5*sin(21.*dot(R,vec3(.27,.21,.49))+4.*u+.5*v);
-          paint+=vec3(.079,.107,.17)*pow(wax,2.)*u*(1.-v*.81);
-          paint+=vec3(.154,.118,.091)*smoothstep(.76,1.,u)*(.24+.49*barb*fine);
-          spark=smoothstep(.74,.95,stone)*smoothstep(.69,.98,u)*lunar.y;
-          metal=.29+.15*barb*fine;
-        }else if(m>5.5){
+        if(m>5.5){
           // An ink-black eclipse with a calm centre and a turbulent limb.
           float r=vUV.x;
           float a=vUV.y*6.283185;
@@ -183,13 +169,16 @@ class Clay {
     if(vein)this.tube(Array.from({length:steps+1},(_,i)=>at(i/steps,0).toArray()),
       Math.min(.009,w*.046),vein,4);
   }
-  finish(parent,mat,x=0,y=0,z=0){
+  geometry(){
     const g=new T.BufferGeometry();
     g.setAttribute('position',new T.Float32BufferAttribute(this.P,3));
     g.setAttribute('enamel',new T.Float32BufferAttribute(this.C,4));
     g.setAttribute('uv',new T.Float32BufferAttribute(this.U,2));
     g.setIndex(this.I);g.computeVertexNormals();
-    const m=new T.Mesh(g,mat);m.position.set(x,y,z);parent.add(m);return m;
+    return g;
+  }
+  finish(parent,mat,x=0,y=0,z=0){
+    const m=new T.Mesh(this.geometry(),mat);m.position.set(x,y,z);parent.add(m);return m;
   }
 }
 function group(p,x=0,y=0,z=0){
@@ -352,63 +341,6 @@ function robe(){
 
 // Long primary feathers sweep back from a bent, substantial leading edge.
 // The smaller coverts follow the bone, rather than radiating from a hub.
-function pinion(s,lower){
-  const a=new Clay();
-  const bone=(u,o=0)=>{
-    let x=.07+4.47*u,y=.04+3.29*u-1.34*sin(PI*u)*u+.181*sin(PI*u*2.);
-    if(lower){x=.21+3.77*u;y=.32-.85*u+.6*sin(4.8*u);}
-    return [s*x,y+o,-.21-.98*u-.27*sin(PI*u)];
-  };
-  const n=lower?17:23;
-  for(let j=0;j<4;j++){
-    const count=n+4*j;
-    for(let i=0;i<=count;i++){
-      let f=i/count,root=bone(.083+.891*f,-.016*j),k=(.3+.748*f);
-      let x=.25+f*6.67+1.01*sin(1.89*f),y=-4.21+8.88*pow(f,1.56);
-      let sweep=sin(3.43*i+1.18*j+.497*s)+.48*cos(8.66*i+1.28*s);
-      y+=sweep*.091+Math.max(0,f-.68)*.77*sin(i*4.412+s*1.091);
-      if(lower){x=.84+4.92*f+.42*sin(3.33*f)+sweep*.101;y=-5.13+4.25*f*f+.156*sweep;}
-      let z=-3.73+1.66*f+.231*sin(f*PI*2.);
-      const fac=[1,.743,.54,.297][j],l=fac*(1+.057*cos(i*5.6+j*2+s*.51)+.047*sin(i*134)+.023*sweep);
-      const dx=(s*x-root[0])*l,dy=(y-root[1])*l,dz=(z-root[2])*l;
-      const len=Math.hypot(dx,dy),nx=-s*dy/len,ny=s*dx/len;
-      const w=(lower?.305:.37)*(.98+.103*f)*[.915,1.02,.864,.766][j];
-      const bent=.41*fac*cos(2.87*f)-.017*k+.074*sweep;
-      let tone=[.232,.148,.112,.202][j]*(.85+.09*cos(i*2.418)+.13*f)*(lower?.69:1);
-      const color=[tone*.966,tone*.99,tone*1.167+.014,5];
-      a.grid(j?10:16,6,color,(u,v)=>{
-        const r=2*v-1,arc=sin(PI*u),g=pow(arc,j?.651:.887)*(.989+.17*u);
-        const cut=(u>.64&&((Math.floor(u*173)+i)%7===1))?.84:1;
-        const off=(r*w*g*cut+bent*arc+u*u*(.141*sin(i*5.61+s)));
-        return V(root[0]+dx*u+nx*off,
-          root[1]+dy*u+ny*off,
-          root[2]+dz*u+.197*j+g*(.142-.152*r*r-.106*r)+.373*arc);
-      });
-    }
-  }
-  a.tube(track(24,u=>bone(u,.04)),track(24,u=>.004+.39*pow(1-u,.606)),obsidian,12);
-  for(let j=0;j<3;j++){
-    let path=track(22,u=>{
-      const [x,y,z]=bone(.96*u,j*.059);
-      return [x,y,z+.619*pow(1-u,.55)+.043*j];
-    });
-    a.tube(path,track(22,u=>.008+.049*(1-u)),[ash,bronze,gold][j],6);
-  }
-  for(let i=0;i<19;i++){
-    let k=i/19,[x,y,z]=bone(k);
-    let r=.91-.479*k+.062*sin(i*2);
-    a.leaf([x,y-.17,z+.483],[x+s*r,y+r*.826,z+.139],.175*r,s*.103,i%2?steel:obsidian,pewter,.087);
-  }
-  if(!lower)for(let j=0;j<2;j++){
-    a.tube(track(32,(u,i)=>{
-      const [x,y,z]=bone(.183+.747*u);
-      const p=[x,y-(.945+.62*j)*sin(u*PI),z+.95];
-      if(i%3===2)pendant(a,p,.279+.506*sin(PI*u),.042,j?pewter:bronze);
-      return p;
-    }),.013,j===1?bronze:gold,5);
-  }
-  return a;
-}
 function arm(s){
   const a=new Clay();
   a.tube([[0,.124,.02],[s*.13,-.24,.089],[s*.388,-.77,.174],[s*.535,-1.207,.204],[s*.63,-1.58,.22]],[.284,.369,.289,.297,.253],damask,24);
@@ -534,29 +466,34 @@ export class MoonEmperorModel {
     this.head.scale.set(.96,.91,.97);
     this.halo=nimbus().finish(this.body,mat,0,3.12,-1.18);
     this.eclipse=occultation().finish(this.body,mat,0,3.12,-1.273);
+    this.wings=emperorWings(this.body,mat,Clay);
     this.limbs=[];
     for(const s of sides){
       const upper=arm(s).finish(this.body,mat,s*1.15,1.985,0);
       const elbow=fore(s).finish(upper,mat,s*.63,-1.58,.22);
-      const high=pinion(s,false).finish(this.body,mat,s*.62,1.85,-1.28);
-      const low=pinion(s,true).finish(this.body,mat,s*.62,1.26,-1.01);
       if(s===-1){
         this.staff=scepter().finish(elbow,mat,s*.161,0,1.39);
         this.tip=group(this.staff,0,3.88,0);
       }
-      this.limbs.push({upper,elbow,high,low,s});
+      this.limbs.push({upper,elbow,s});
     }
     this.strike=V();this.correction=new T.Quaternion();
     this.time=0;this.pose(0,0);
   }
   pose(dt,phase,p={}){
     const t=this.time+=dt;
-    const {lift=0,smite=0,sweep=0,invoke=0,kneel=0,die=0,turn=0,flash=0,charge=0,unseal=1,drive=0}=p;
-    const f=phase===1?unseal:phase>=2?1:0;
+    const {lift=0,smite=0,sweep=0,invoke=0,kneel=0,die=0,turn=0,flash=0,charge=0,unseal=1,drive=0,
+      flight=0,landing=0,pulse=0}=p;
     const e=phase===2?unseal:0;
-    const rest=sin(1.45*t),drop=smooth(die),slump=kneel+.96*drop;
+    // Hold the kneel for the dialogue, then straighten before the teleport.
+    const rest=sin(1.45*t),slump=kneel*(1-smooth(die/.365));
+    const air=phase===2?flight:0,cast=air*pulse;
+    const flex=this.wings.pose(t,phase,p,slump);
     this.material.uniforms.lunar.value.set(t,e,flash,charge);
-    this.hips.position.y=4.72+rest*.063+.32*invoke-.263*smite-.849*slump;
+    this.material.uniforms.downwash.value=air*(1.+flex);
+    // Altitude belongs to the battle controller. Only the lift through
+    // the shoulders and the delayed weight of the robe live in the pose.
+    this.hips.position.y=4.72+rest*.063+.32*invoke-.263*smite-.849*slump+.39*flex;
     this.hips.rotation.x=drive*.072;
     this.body.rotation.set(-.154*lift+.178*smite+.419*slump+.142*drive,turn+.035*sin(1.19*t),-.047*invoke+.081*sweep);
     this.skirt.rotation.set(.049+.034*rest+.262*drive+.24*slump,-.08*turn+.058*sin(1.09*t),.092*sweep);
@@ -565,15 +502,21 @@ export class MoonEmperorModel {
     this.eclipse.visible=e>.001;
     this.eclipse.scale.setScalar(.001+.999*smooth(e));
     this.head.rotation.set(.147+.029*rest+.23*slump-.213*invoke,-turn*.78,-sweep*.086);
-    for(const {s,upper,elbow,high,low} of this.limbs){
-      const arc=sin(t*1.34-.26*s),span=invoke*.138+.054*charge+.135*f;
-      high.rotation.set(-.052+arc*.034+.171*drive,s*(.126+.093*rest-.167*f+.16*slump),s*(-.113+.046*arc+span-.306*slump));
-      low.rotation.set(.011+rest*.046,s*(.126+.076*arc-.182*f),s*(-.054-.041*rest-.084*invoke-.215*slump));
-      low.visible=f>.001;
-      low.scale.setScalar(.015+.985*smooth(f));
-      const a=s<0?lift:invoke;
+    if(air>0){
+      this.body.rotation.x+=.114*air+.046*cast-.127*flex;
+      this.head.rotation.x+=air*(.376+.148*invoke)+.047*cast;
+      this.skirt.rotation.x+=.097*air-.244*flex-.15*air*landing;
+      this.skirt.rotation.z+=.051*air*sin(1.74*t);
+    }
+    for(const {s,upper,elbow} of this.limbs){
+      const arc=sin(t*1.34-.26*s),a=s<0?lift:invoke;
       upper.rotation.set(-.146-.742*a+.152*slump-.368*smite,-.038*s+s*.148*a,s*(.078+.026*arc+.593*a+.132*invoke-.146*slump));
       elbow.rotation.set((s<0?.241:.863)-.034*arc-(s<0?.31:1.12)*a+.369*slump+.366*smite,-.034*s+(s<0?sweep*.41:0),s*.042);
+      if(air>0){
+        upper.rotation.z+=s*(air*(s<0?.49:.351)-.143*flex-.116*cast);
+        upper.rotation.x+=air*(s<0?-.33:.14)+.146*cast;
+        elbow.rotation.x+=air*(s<0?-.234:.129)+.184*cast;
+      }
     }
     // Orient the crescent in actor space, then map it back to the wrist.
     // Every swing passes through the same contact point as the shock wave.
@@ -591,12 +534,16 @@ export class MoonEmperorModel {
     const bank=Math.atan2(-hand.x,Math.hypot(hand.y,hand.z));
     this.staff.scale.y=mix(1,len/3.88,blend**4);
     this.staff.rotation.set(
-      mix(.081+.032*rest-.489*lift,pitch,blend),
+      mix(.081+.032*rest-.489*lift-.138*air+.111*cast,pitch,blend),
       mix(-.068*turn,.078,blend),
-      mix(.216+.019*rest+.083*lift+1.08*sweep,bank,blend),'XZY');
+      mix(.216+.019*rest+.083*lift+1.08*sweep+.213*air,bank,blend),'XZY');
     this.staff.quaternion.premultiply(q.invert());
-    this.hips.scale.setScalar(1-.999*smooth((drop-.252)/.748));
-    this.root.visible=die<1;
+    this.root.visible=die<.47;
   }
-  dispose(){this.root.traverse(o=>o.geometry?.dispose());this.material.dispose();this.root.removeFromParent?.();}
+  dispose(){
+    const geometries=new Set();
+    this.root.traverse(o=>{if(o.geometry)geometries.add(o.geometry);});
+    for(const g of geometries)g.dispose();
+    this.wings.dispose();this.material.dispose();this.root.removeFromParent?.();
+  }
 }

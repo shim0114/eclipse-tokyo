@@ -1,6 +1,7 @@
 // Nagi's final body: a long-necked, four-legged black dragon. This owns only its
 // own articulated rig and materials; no heroine, Mikage or shared shader state
 // is changed. Root transforms belong to the combat controller (+Z forward).
+import {crownRidges,orbitalCrest,scapularMantle,wingCrests,throatKeel} from './dragon_crests.js';
 import {DragonStorm} from './dragon_storm.js';
 import {makeToonSet,applyToonSet} from './toon.js';
 import {DragonBatch,dragonGeometry,dv,dc,ds} from './dragon_geometry.js';
@@ -11,6 +12,7 @@ const INFO=Object.freeze({forwardAxis:'+Z',bodyRadius:1.7,hitHeight:1.8,cameraTa
 
 export class BlackDragon{
  constructor(scene,options={}){
+  this.detailed=options.detailed!==false;
   this.scene=scene;this.root=new THREE.Group();this.root.name='nagi-black-dragon';this.root.rotation.order='YXZ';scene.add(this.root);
   this.info=INFO;this.time=0;this.disposed=false;this.geometries=new Set();this.materials=new Set();this.sections=[];this.neck=[];this.tail=[];this.legs=[];this.wings=[];this.pieceCount=0;
   this.uniforms={uMuzzle:{value:new THREE.Vector4(0,0,0,0)},uHeart:{value:0},uStorm:{value:0},uDragonTime:{value:0},uDragonHeat:{value:1},uDragonHinge:{value:new THREE.Vector2(1,0)}};
@@ -67,6 +69,7 @@ export class BlackDragon{
    b.coat([[s*.12,2.051,.45],[s*.31,2.39,1.04],[s*.48,2.76,1.24],[s*.52,3.14,.81],[s*.59,3.22,.41]],
     [[.118,.121],[.264,.328],[.244,.297],[.28,.313],[.11,.11]],8,9,.029,-1);
   }
+  if(this.detailed)scapularMantle(b);
   this.torso=this.mesh(b,this.body,'dragon-torso-scales');
  }
  buildNeck(){
@@ -115,6 +118,7 @@ export class BlackDragon{
       }
     }
     b.add(dragonGeometry(p,uv,ix),3);
+    if(this.detailed)throatKeel(b,p,r);
     b.line(lip.slice(2,11).filter((_,idx)=>idx%2===0),.0085,4);
     // The inner tips of the cheek scales lap over the edge of each
     // throat plate. Each pair grows outwards along the neck's surface.
@@ -233,7 +237,12 @@ export class BlackDragon{
   for(const s of [-1,1]){
     const horn=[[s*.117,.165,.33],[s*.298,.357,.003],[s*.579,.555,-.382],
      [s*.863,.701,-.827],[s*.898,.941,-1.218],[s*.762,1.153,-1.543],[s*(.568+.027*s),1.363+.045*s,-1.878]];
+    const root=b.p.length;
     b.sweep(horn,[[.092,.091],[.216,.246],[.186,.202],[.128,.164],[.087,.116],[.044,.057],[.002,.002]],14,69,26);
+    if(this.detailed){
+      crownRidges(b,root,horn,69,26);
+      orbitalCrest(b,s);
+    }
     // The folded temple flanges describe the old long, narrow wedge of the jaw.
     b.sweep([[s*.259,.036,.27],[s*.413,.064,-.042],[s*.59,.168,-.315],[s*.781,.274,-.648],[s*.809,.53,-1.21]],
       [[.096,.054],[.115,.176],[.139,.173],[.094,.099],[.004,.004]],13,32,16);
@@ -471,6 +480,7 @@ export class BlackDragon{
    // carpal pad along smooth digits, forming an unbroken leading arch.
    frame.sweep([wrist,[s*2.735,3.518,.24],[s*2.779,3.819,.109],[s*3.135,4.06,-.244]],
      [[.184,.156],[.167,.15],[.092,.079],[.003,.003]],14,27,14);
+   if(this.detailed)wingCrests(frame,s,armPath,fingers);
    frame.flesh(wrist,[.219,.193,.188],1);
    const membrane=new DragonBatch(),anchor=dv(s*-.411,-1.143,-1.689),anchorWeight=[];
    const distal=anchor.clone().sub(dv(...wrist));
@@ -537,7 +547,12 @@ export class BlackDragon{
  setVisible(visible){this.root.visible=!!visible;}
  getMouthWorld(out=dv()){this.root.updateMatrixWorld(true);return this.mouthAnchor.getWorldPosition(out);}
  getChestWorld(out=dv()){this.root.updateMatrixWorld(true);return this.chestAnchor.getWorldPosition(out);}
- getClawWorld(out=dv(),side=1){const sign=side==='R'||side===-1?-1:1;this.root.updateMatrixWorld(true);return this.legs.find(x=>x.fore&&x.side===sign).anchor.getWorldPosition(out);}
+ getClawWorld(out=dv(),side=1,wrist=null){
+  const sign=side==='R'||side===-1?-1:1,leg=this.legs.find(x=>x.fore&&x.side===sign);
+  this.root.updateMatrixWorld(true);
+  if(wrist)wrist.setFromMatrixPosition(leg.foot.matrixWorld);
+  return out.setFromMatrixPosition(leg.anchor.matrixWorld);
+ }
  update(dt,motion={}){
   if(this.disposed)return;dt=dc(Number.isFinite(dt)?dt:0,0,.10);this.time+=dt;
   const action=motion.action||'idle',p=dc(Number.isFinite(motion.progress)?motion.progress:0),intensity=dc(Number.isFinite(motion.intensity)?motion.intensity:1,0,2),t=this.time;
@@ -604,7 +619,58 @@ export class BlackDragon{
      -.10*hold(.292,.349,.351,.421)+.129*hold(.364,.461,.472,.565)+.076*hold(.845,.912,.913,1);
    this.body.position.z+=2.37*Math.sin(this.body.rotation.x-flightPitch)+.215*brace-.23*crouch;
   }
-  const active=action==='idle'||action==='walk'||action==='flight'?1:0;
+  const nova=action==='nova';
+  let coil=0,rear=0,stamp=0,liftPaws=0;
+  if(nova){
+   // Rock back on the planted hind legs. Both forefeet accelerate all
+   // the way to the hit frame, then the shoulders absorb the impact.
+   coil=hold(0,.123,.137,.30);
+   const fall=dc((p-.551)/.099)**2;
+   rear=ds(.133,.493,p)*(1-fall);
+   liftPaws=ds(.164,.524,p)*(1-fall);
+   stamp=hold(.608,.679,.709,.898);
+   const pitch=.068*coil-.218*rear+.124*stamp-.036*hold(.745,.851,.859,1);
+   const hip=this._axis.set(0,1.935,-1.1);
+   this.body.position.add(hip.applyQuaternion(this.body.quaternion));
+   this.body.rotation.x+=pitch;
+   this.body.position.sub(hip.set(0,1.935,-1.1).applyQuaternion(this.body.quaternion));
+   this.body.position.y-=.223*coil+.275*stamp;
+   // The shoulder sweeps out first, with the wing fingers trailing it.
+   const beat=q=>-.137*hold(0,.112,.12,.278,q)+.523*hold(.11,.509,.54,.661,q)
+    -.432*hold(.563,.664,.683,.839,q)+.117*hold(.742,.843,.85,1,q);
+   wingStroke=beat(p);
+   flex=.72*(beat(p-.024)-wingStroke)*(1-ds(.88,1,p));
+   fold=.217*hold(.096,.447,.493,.648)-.135*hold(.574,.66,.691,.841);
+   this.uniforms.uDragonHeat.value+=.36*hold(.11,.56,.668,.827)+.52*hit(.65,.034);
+  }
+  const pillars=action==='pillars';
+  const discharge=pillars&&Number.isFinite(motion.pulse)?dc(motion.pulse)*(1-ds(.9,1,p)):0;
+  let chant=0,thrum=0;
+  if(pillars){
+   // Plant the hind feet, draw in the forelegs and lift the chest into a
+   // sustained roar. Only the light snaps on impact. The heavy wing bones
+   // anticipate each volley, with the fingers trailing the shoulders.
+   coil=hold(0,.059,.069,.156);
+   rear=hold(.067,.211,.846,.94);
+   liftPaws=hold(.084,.221,.847,.933);
+   stamp=hold(.891,.944,.951,1);
+   chant=hold(.085,.226,.846,.958);
+   const rhythm=q=>Math.cos(2*Math.PI*(3.45*q-.80)/.265)*hold(.177,.23,.85,.903,q);
+   thrum=rhythm(p);
+   const pivot=this._axis.set(0,1.935,-1.1);
+   this.body.position.add(pivot.applyQuaternion(this.body.quaternion));
+   this.body.rotation.x+=.083*coil-.325*rear-.009*thrum+.059*stamp;
+   this.body.position.sub(pivot.set(0,1.935,-1.1).applyQuaternion(this.body.quaternion));
+   this.body.position.y-=.215*coil+.173*stamp;
+   this.torso.scale.x+=.051*chant+.009*thrum;
+   const beat=q=>-.138*hold(0,.058,.07,.143,q)+.425*hold(.069,.211,.85,.941,q)
+    +.033*rhythm(q)-.15*hold(.857,.936,.948,1,q);
+   wingStroke=beat(p);
+   flex=.83*(beat(p-.018)-wingStroke)*(1-ds(.945,1,p));
+   fold=.24*coil-.105*rear+.12*stamp;
+   this.uniforms.uDragonHeat.value+=.49*chant+.51*discharge;
+  }
+  const active=action==='idle'||action==='walk'||action==='flight'||nova||pillars?1:0;
   this.hunt??=active;this.hunt+=(active-this.hunt)*(1-Math.exp(-14*dt));
   const prowl=this.hunt;
   // Uncurl the S of the neck to reach past the shoulders, while holding
@@ -628,6 +694,16 @@ export class BlackDragon{
     g.rotation.y+=bank*(.065-.047*f);
     g.rotation.z+=bank*.032;
     neckPitch+=g.rotation.x;
+   }else if(nova){
+    const q=p-.033*f;
+    g.rotation.x+=.042*coil-.037*rear+(.39-.546*f)*hold(.566,.658,.708,.92,q);
+    neckPitch+=g.rotation.x;
+   }else if(pillars){
+    // Uncoil from the base to the atlas. The crest follows the chest.
+    const q=p-.026*f;
+    g.rotation.x+=.043*coil+(.072-.225*f)*hold(.059,.203,.842,.943,q)+.049*(1-f)*stamp;
+    g.rotation.y+=.023*Math.sin(8.2*p-f)*chant;
+    neckPitch+=g.rotation.x;
    }
   }
   this.head.rotation.set(.149-breath*.104-roar*.161+.10*land-down*.19-recoil*.12+.032*prowl*Math.cos(1.55*t),
@@ -641,6 +717,14 @@ export class BlackDragon{
    this.head.rotation.x+=(aim-neckPitch-this.body.rotation.x-this.head.rotation.x)*sight;
    this.head.rotation.z+=.117*bank;
    this.jaw.rotation.x+=.47*hold(.075,.142,.154,.298)+.55*hold(.601,.725,.79,.882);
+  }else if(nova){
+   const aim=.397-.313*rear-.141*stamp;
+   this.head.rotation.x+=(aim-neckPitch-this.body.rotation.x-this.head.rotation.x)*hold(0,.148,.784,1);
+   this.jaw.rotation.x+=.65*hold(.207,.519,.596,.689)+.271*hold(.642,.736,.752,.926);
+  }else if(pillars){
+   const aim=-1.06-.025*thrum+.042*Math.sin(11*p);
+   this.head.rotation.x+=(aim-neckPitch-this.body.rotation.x-this.head.rotation.x)*chant;
+   this.jaw.rotation.x+=.766*chant+.052*thrum;
   }
   this.uniforms.uDragonHinge.value.set(Math.cos(this.jaw.rotation.x),Math.sin(this.jaw.rotation.x));
   this.uniforms.uDragonHeat.value+=drawBreath*.206;
@@ -667,6 +751,16 @@ export class BlackDragon{
    target.z+=step*.40;target.y+=Math.max(0,step)*.20+air*.94;target.x+=leg.side*(down*.20+death*.13);target.z+=leg.fore?down*.23:-down*.10;target.y-=down*.05;
    if(leg.fore&&claw&&leg.side===clawSide){target.x+=leg.side*(load*.57-rake*.23);target.y+=load*1.53+rake*.56;target.z+=-load*.20+rake*.94;}
    if(leg.fore){target.z+=air*.20;target.y+=roar*.10;}
+   if(nova&&leg.fore){
+    target.y+=1.414*liftPaws;
+    target.x+=leg.side*.29*liftPaws;
+    target.z+=.369*liftPaws;
+   }
+   if(pillars&&leg.fore){
+    target.y+=1.6*liftPaws+.022*thrum;
+    target.x+=leg.side*.207*liftPaws;
+    target.z+=.107*liftPaws;
+   }
    target.applyMatrix4(this._bodyInverse);
    // Front feet release first. In flight the rear claws trail aft while
    // the forearms fold against the brisket, then reach for the ground.
@@ -687,6 +781,8 @@ export class BlackDragon{
    leg.group.position.copy(leg.rest);leg.group.quaternion.copy(leg.upperQ);leg.knee.quaternion.copy(leg.upperQ).invert().multiply(leg.lowerQ);
    leg.foot.quaternion.copy(leg.lowerQ).invert().multiply(bodyRotationInverse);
    if(leg.fore&&claw&&leg.side===clawSide)leg.foot.rotateX(-load*.22+rake*.10);
+   if(nova&&leg.fore)leg.foot.rotateX(.469*liftPaws);
+   if(pillars&&leg.fore)leg.foot.rotateX(.869*liftPaws);
    if(tuck){
     leg.foot.rotateX(tuck*(leg.fore?.94:2.116));
     leg.foot.rotateZ(tuck*leg.side*.217);
@@ -706,7 +802,7 @@ export class BlackDragon{
    w.group.rotation.set(.045*Math.sin(t*1.1)+air*.14+down*.014+death*.268,w.side*(.132+.073*Math.sin(t*.7)+down*.78+death*.85+load*.12+.53*turn+gather*.21),
     w.side*(-.018+Math.sin(t*.95)*.066+roar*.38+gather*.32+air*.34+.46*turn-land*.16+breath*.14+load*.10-down*.055-death*.14));
    w.group.rotation.z-=this.body.rotation.z*(down+death);
-   if(flight){
+   if(flight||nova||pillars){
     w.group.rotation.x+=.024*cruise+.11*flex-.212*dive+.101*brace;
     w.group.rotation.y+=w.side*(fold-.136*cruise)+bank*.076;
     w.group.rotation.z+=w.side*wingStroke+.062*bank;
@@ -723,7 +819,7 @@ export class BlackDragon{
    // Articulate the carpus in addition to the shoulder. A shared skin
    // weight field on the membrane and the spars keeps all fingertips
    // attached during the lag and reversal at the bottom of each stroke.
-   const bending=flight&&(flex!==0||fold!==0);
+   const bending=(flight||nova||pillars)&&(flex!==0||fold!==0);
    if(bending&&!w.carpus){
     const geo=w.spars;
     const bind=geo.attributes.position.array.slice(),normal=geo.attributes.normal.array.slice();
@@ -776,13 +872,13 @@ export class BlackDragon{
    if(this._box.min.y<.026){const delta=this._bend.set(0,.026-this._box.min.y,0).applyQuaternion(bodyRotationInverse);delta.divide(this.body.scale).applyQuaternion(this._legInverse.copy(leg.lowerQ).invert());leg.foot.position.add(delta);}
   }
   this.root.updateMatrixWorld(true);
-  this.storm.update(this,action,p);
+  this.storm.update(this,action,p,discharge);
   // Keep reflected heat on a moving, nodding head. Ramp up ahead of the jet.
   const lumen=this.uniforms.uMuzzle.value;
   if(breath>0 || roar>0 || this.uniforms.uStorm.value>.005){
    const pos=this._axis.set(0,-.12,1.41).applyMatrix4(this.head.matrixWorld);
    const shimmer=.94+.073*Math.sin(t*33.5)+.043*Math.sin(t*49.87);
-   const heat=breath*(.068+.94*ds(.375,.44,p))+.115*roar;
+   const heat=breath*(.068+.94*ds(.375,.44,p))+.115*roar+.32*chant+.42*discharge;
    lumen.set(pos.x,pos.y,pos.z,heat*shimmer*.765);
   }else lumen.w=0;
  }

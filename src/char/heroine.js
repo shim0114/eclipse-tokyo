@@ -453,8 +453,10 @@ Surf surface(vec3 p, vec3 N){
       hl.add(pv);
       this.headRibbon = pv;
     }
+    // 弧光 wears just the suit. Its seams are drawn by the body material.
+    const usesStreamlineJewels = this.look.suitStyle && (this.pal.suitStyle | 0) !== 9 && !this.pal.frameShape;
     this.gear = this.classic ? buildClassicGear(this, bowGeometry) : this.frame
-      ? this.look.suitStyle && !this.pal.frameShape ? [buildStreamlineJewels(this)] : []
+      ? usesStreamlineJewels ? [buildStreamlineJewels(this)] : []
       : buildSuitGear(this);
   }
 
@@ -517,6 +519,9 @@ Surf surface(vec3 p, vec3 N){
     const hb = this.rig.baseBind[this.rig.index.head], cb = this.rig.baseBind[this.rig.index.chest];
     const stH = hairStyle(this.look.hair), back = stH.back, bob = back === 'bob', silk = !!stH.silk, blunt = !!stH.blunt, style = this.look.hair;
     const lunar=this.frame && style==='silk' && !this.costume && !this.pal.firefly;
+    // Keep kiri's level fringe and temple locks. Only Kaguya's back lengths taper.
+    const tapered = this.frame && style === 'kiri' && !this.opt.isAdModel && !this.costume && !this.portrait && !this.pal.firefly;
+    const hem = tapered && [.042, .079, .021, .085, .043, .092, .019, .053, .007, .076, .038, .052, .099, .024, .058];
     const train=this.frame && silk && this.pal.suitStyle === 2 && !this.costume;
     const N = bob ? 6 : 15;
     // the curtain down the back: waist-length, or a bob that turns in under the jaw
@@ -567,27 +572,35 @@ Surf surface(vec3 p, vec3 N){
         return hairCapPoint(style, az + sweep, el, LIFT[i] + (layer || k % 2 ? 0 : 0.0012));
       });
       const m = pts.length, S = pts[m - 1];
-      const uneven = (k % 3 === 1 ? 1 : k % 3 === 2 ? 0.45 : 0) * (blunt ? 0.018 : 0.055);      // (their ends at uneven lengths; cut straight, nearly level)
+      const uneven = tapered ? hem[k % hem.length] : (k % 3 === 1 ? 1 : k % 3 === 2 ? 0.45 : 0) * (blunt ? 0.018 : 0.055);
       const lenScale = (1 - 0.52 * Math.pow(Math.abs(phiDeg) / 100, 2)) * (layer ? 0.9 : 1) * (1 - uneven);      // (the sides end above the elbow: nothing stands out past the waist)
       const n = lunar && !this.lite && !layer && !wisp ? 21 : 18;
-      const seg = .7072 * lenScale * (wisp ? .91 : 1) / (n - 1);
+      const wispLength = tapered ? .93 + .019 * (k % 5) : .91;
+      const seg = .7072 * lenScale * (wisp ? wispLength : 1) / (n - 1);
       const hx1 = sx * 0.108 * (layer ? 0.82 : 1), hz1 = -0.034 + cz * (layer ? 0.105 : 0.128);
       // A shallow S-curve travels across the mass, with loose strands curling away
       // above it. Vary depth as well as width so the tips peel apart during a turn.
       for (let i = 1; i < n; i++) {
         const d = i * seg, t = i / (n - 1);
         let u = Math.min(1, d / (lunar ? .206 : .13)); u = u * u * (3 - 2 * u);
-        const wave = (blunt?.014:wisp?.082:.043)*Math.sin(8.25*t+phi*1.47-.86)*Math.pow(t,1.21)
-          + .018*t*Math.cos(12*t+phi*3);
-        const fan = sx*((wisp?.066:.040)*Math.sin(Math.PI*t)+.030*t);
-        const depth = (wisp ? .058 : .029) * Math.sin(Math.PI*t) + .012 * Math.sin(phi*3 + 4.2*t) * t
+        const fall = tapered ? Math.max(0, (t - .338) / .662) : 0;
+        const turn = fall * fall * (3 - 2 * fall);
+        const amplitude = blunt ? .014 + (wisp ? .036 : .017) * turn : wisp ? .082 : .043;
+        const wave = amplitude * Math.sin(8.25*t+phi*1.47-.86)*Math.pow(t,1.21)
+          + .018*t*Math.cos(12*t+phi*3)
+          + (tapered ? turn * (.008*Math.sin(1.62*k+2.5*t) + .007*Math.sin(4.1*phi+5*t) + .014*Math.sin(t*6.8-6.6)) : 0);
+        const fan = sx*((wisp ? (tapered ? .045 : .066) : .040)*Math.sin(Math.PI*t)+.030*t-.017*turn);
+        const depth = (wisp ? (tapered ? .045 : .058) : .029) * Math.sin(Math.PI*t) + .012 * Math.sin(phi*3 + 4.2*t) * t
           + (train ? .034*(1-Math.cos(Math.PI*Math.max(0,(d-.305)/.41))) : 0)
           + (lunar ? .021 * (phiDeg / 86) ** 2 : .046 * Math.max(0, (Math.abs(phiDeg) - 65) / 23));
         pts.push([S[0] + (hx1 - S[0] + fan + wave) * u, S[1] - d, S[2] + (hz1 - S[2] - depth) * u - .027 * Math.min(1, d/.5)]);
       }
       const rest = pts.map((q) => this._headLocal(q)), rest2 = rest.map((v) => V3(hb.x + v.x - cb.x, hb.y + v.y - cb.y, hb.z + v.z - cb.z));
       const w2 = pts.map((_, i) => { if (i < m) return 0; let w = Math.min(1, Math.max(0, ((i - m + 1) / (n - 1) - 0.1) / 0.34)); w = w * w * (3 - 2 * w); return w * 0.94; });
-      const t1 = blunt ? 0.86 : 0.59 + .10 * (k % 3) / 2, cut = blunt ? 0.42 : lunar ? .963 : .93, pw = blunt ? 2 : 1.44, tm = (m - 1) / (pts.length - 1);      // (tm: where it leaves the head)
+      const t1 = tapered ? (wisp ? .43 : layer ? .701 : .534 + .034 * ((k * 3) % 5))
+        : blunt ? .86 : .59 + .10 * (k % 3) / 2;
+      const cut = tapered || lunar ? .963 : blunt ? .42 : .93, pw = tapered ? 1.48 : blunt ? 2 : 1.44;
+      const tm = (m - 1) / (pts.length - 1);      // where it leaves the head
       const ss = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
       const rootLength=tm*(lunar ? .94 : .5);
       const profile = (t) => {
@@ -597,12 +610,13 @@ Surf surface(vec3 p, vec3 N){
         const spread = lunar && !layer && !wisp ? .64 + .36 * ss((t-tm)/.31) : 1;
         return spread * (t < rootLength ? 0.3 + 0.7 * ss(t / rootLength) : t < t1 ? 1 : 1 - cut * Math.pow((t - t1) / (1 - t1), pw));
       };
-      strands.push({ bone: head, rest, bone2: chest, rest2, w2, normal: V3(sx, 0, cz), width: wisp ? .0085 : layer ? .042 : .047, thick: wisp ? .003 : .011, profile,
-        thickProfile: (t) => (0.3 + 0.7 * ss((t - tm * 0.8) / 0.2)) * Math.min(1, profile(t) * 1.2), tipExt: blunt ? .007 : lunar ? .023 : .016,
-        outlineProfile: (t) => ss((t - tm * 0.25) / (tm * 0.75)), center: hairC, round: m + (lunar ? 4 : 2),
+      const fine = wisp && tapered;
+      strands.push({ bone: head, rest, bone2: chest, rest2, w2, normal: V3(sx, 0, cz), width: fine ? .005 : wisp ? .0085 : layer ? .042 : .047, thick: fine ? .0019 : wisp ? .003 : .011, profile,
+        thickProfile: (t) => (0.3 + 0.7 * ss((t - tm * 0.8) / 0.2)) * Math.min(1, profile(t) * 1.2), tipExt: tapered ? .013 : blunt ? .007 : lunar ? .023 : .016,
+        outlineProfile: (t) => ss((t - tm * 0.25) / (tm * 0.75)) * (tapered ? Math.min(1, .05 + 1.86 * profile(t)) : 1), center: hairC, round: m + (lunar ? 4 : 2),
         // Transport the arc with the torso. Residual velocity alone can
         // flip an entire long chain on the next contact with the train.
-        damping: train ? .48 : .914 + .006 * (k % 3), radius: wisp ? .010 : lunar && layer ? .006 : .014, pin: m, outline: wisp ? .44 : .80,
+        damping: train ? .48 : .914 + .006 * (k % 3), radius: wisp ? .010 : lunar && layer ? .006 : .014, pin: m, outline: fine ? .22 : wisp ? .44 : .80,
         stiff0: .55, stiff1: train ? .028 : (wisp ? .007 : .010) + .0007 * (k % 4),
         stiffPow: 3.2, bend: train ? .55 : .47, carry: train ? .86 : layer ? .26 : .16 });
     };
@@ -706,6 +720,8 @@ Surf surface(vec3 p, vec3 N){
         stiff0: 0.72, stiff1: 0.022, stiffPow: 2.5, gravityScale: 0.45,
       });
     }
+    // Append after the face locks to keep their strand IDs and highlights unchanged.
+    if (tapered && !this.lite) for (const angle of [-76, -47, -11, 17, 57, 79]) long(angle, 0, true);
     const set = makeToonSet(HAIR_STRAND_SURF, { defines:lunar?{LUNAR_SILK:1}:{},aData: true, sNormal: true, uniforms: hairUniforms(this.pal) });
     set.uniforms.uOutlineW.value = this.frame ? 0.001 : 0.0013;
     this.sets.push(set);

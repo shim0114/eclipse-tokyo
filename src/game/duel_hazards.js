@@ -1,7 +1,6 @@
 import { astralFall } from '../fx/astral_dial.js';
 import { knightLane, knightShot } from '../fx/knight_lane.js';
 import { dragonBreath } from '../fx/dragon_breath.js';
-import { dragonField } from '../fx/dragon_sweep.js';
 import { makeNagiFault } from '../fx/nagi_fault.js';
 // Telegraphs, persistent ground effects and parryable curved shots for the new duels.
 // All damage still goes through Player.tryHit, including dodge invulnerability.
@@ -18,12 +17,12 @@ export class DuelHazards {
   const r=Math.max(.45,o.r||2),inner=Math.max(0,o.inner||0),gap=o.safeAngle??null,gapWidth=o.safeWidth||.9;
   const start=gap===null?0:gap+gapWidth*.5,length=gap===null?TAU:TAU-gapWidth;
   const root=new THREE.Group();root.position.set(o.x||0,this.G.stage.groundY+.028,o.z||0);
-  const fill=this.mesh(new THREE.RingGeometry(Math.max(.001,inner),r,96,1,start,length),o.color||0xff794a,.10);fill.rotation.x=-Math.PI/2;root.add(fill);
-  const ring=this.mesh(new THREE.RingGeometry(r-.045,r+.025,96,1,start,length),o.color||0xff794a,.85);ring.rotation.x=-Math.PI/2;ring.position.y=.006;root.add(ring);
+  const surface=o.diskPulse?new THREE.CircleGeometry(r,160):new THREE.RingGeometry(Math.max(.001,inner),r,96,1,start,length);
+  const fill=this.mesh(surface,o.color||0xff794a,o.diskPulse?.12:.10);fill.rotation.x=-Math.PI/2;root.add(fill);
+  const ring=this.mesh(new THREE.RingGeometry(r-.045,r+.025,o.diskPulse?160:96,1,start,length),o.color||0xff794a,.85);ring.rotation.x=-Math.PI/2;ring.position.y=.006;root.add(ring);
   this.root.add(root);
   const f={...o,id:++this.serial,root,fill,ring,r,inner,age:0,delay:Math.max(.6,o.delay??.85),duration:Math.max(.08,o.duration??.3),tick:o.tick||.72,nextHit:0,fx:0,gap,gapWidth};
-  if(o.dragonTail || o.eruption)dragonField(f,!!o.eruption);
-  else if(this.boss.duel?.id==='astraya'&&!inner&&gap===null)astralFall(f);
+  if(this.boss.duel?.id==='astraya'&&!inner&&gap===null)astralFall(f);
   this.fields.push(f);return f;
  }
  addShot(o={}){
@@ -85,6 +84,23 @@ export class DuelHazards {
   const epoch=this.epoch,ready=this.events.filter(e=>e.at<=this.clock);this.events=this.events.filter(e=>e.at>this.clock);for(const e of ready){if(this.epoch!==epoch)break;e.fn();}
   const p=this.G.player;
   for(let i=this.fields.length-1;i>=0;i--){const f=this.fields[i];if(!f)continue;f.age+=dt;
+   if(f.diskPulse){
+    // The rim is fixed. Sample the whole disk together, once, even across a long frame.
+    const remaining=f.delay-f.age,charge=Math.min(1,f.age/f.delay),fade=Math.max(0,Math.min(1,1+remaining/f.duration));
+    f.fill.material.opacity=(.12+.12*charge)*fade;
+    f.ring.material.opacity=(.85+.15*charge)*fade;
+    if(!f.spent&&remaining<=1e-9){
+     f.spent=true;
+     const q=f.root.position;
+     if(Math.hypot(p.pos.x-q.x,p.pos.z-q.z)<=f.r+1e-9){
+      const result=this.impact(f.damage,q,{unblockable:f.unblockable,knock:f.knock});
+      f.hit=result==='hit'||result==='blocked';
+      if(epoch!==this.epoch)break;
+     }
+    }
+    if(remaining+f.duration<=1e-9){this.destroy(f.root);this.fields.splice(i,1);}
+    continue;
+   }
    if(f.age>f.delay+f.duration+(f.linger||0)){this.destroy(f.root);this.fields.splice(i,1);continue;}
    const active=f.age>=f.delay,progress=Math.min(1,f.age/f.delay);
    f.fill.material.opacity=active?.24:.07+.10*progress;f.ring.material.opacity=active?.9:.5+.4*Math.sin(progress*Math.PI*.5);f.ring.scale.setScalar(active?1:.94+.06*progress);

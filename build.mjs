@@ -1,5 +1,6 @@
 // Bundles src/<entry>.js and inlines it into an HTML template.
 // usage: node build.mjs [game] [preview] [--minify] [--pages]
+import { loadingStyles } from './tools/loading-art.mjs';
 import { jpFonts } from './tools/font-pack.mjs';
 import esbuild from 'esbuild';
 import fs from 'fs';
@@ -42,6 +43,7 @@ for (const name of (targets.length ? targets : Object.keys(all))) {
   let html = template.replace('/*__BUNDLE__*/', () => js).replace('/*__FONTS__*/', () => fonts + jpFonts());
   if (name === 'game') {
     html = html.replace('/*__BATTLE__*/', () => fs.readFileSync('src/game/battle.css', 'utf8'));
+    html = html.replace('/*__LOADING__*/', () => loadingStyles(fs.readFileSync('src/game/loading.css', 'utf8')));
     html = html.replace('/*__NIGHT__*/', () => fs.readFileSync('src/game/night.css', 'utf8'));
   }
   // Keep the distributed game genuinely portable: r128 ships with the source.

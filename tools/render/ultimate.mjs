@@ -90,7 +90,11 @@ for(;n<=last;n++){
  if(n>=0 && !flow.ultActive){end=n;break}
  if(n>=0)z=flow.zanshin;
  if(process.env.CANCEL && n===Number(process.env.CANCEL)){
-    flow.stopAll();end=n;break;
+    const original=z.saved?.pos.clone(),frame=z.j;
+    flow.stopAll();
+    assert.ok(!z.inkAnchor,'cancel must release the ink stage');
+    if(frame>=130 && frame<142)assert.ok(p.pos.distanceTo(original)<1e-6);
+    end=n;break;
  }
  p.update(raw,raw);
  if(z)afterZanshinPose(G);
@@ -102,6 +106,13 @@ for(;n<=last;n++){
  G.vfx.update(G.worldFreeze?raw:free*G.timeScale+held*.3,G.time,camera,st.groundY,H/(2*Math.tan(camera.fov*Math.PI/360)),raw);
  if(n<0)continue;
  assert.equal(G.cutinOn,z.j<142);
+ const launching=!z.quiet&&z.j>=130&&z.j<142;
+ assert.equal(!!z.inkAnchor,launching,'ink travel stays inside the cut-in');
+ if(launching){
+   const d=p.pos.distanceTo(z.inkAnchor);
+   if(z.j<=135)assert.ok(d<.09,'hold the guard until the wind cue');
+   if(z.j>=139)assert.ok(d>1.8,'cross the disc before the cut');
+ }
  assert.equal(G.worldFreeze,z.j<267);
  assert.equal(G.cinematic,true);
  if(z.j>=215 && !landed){

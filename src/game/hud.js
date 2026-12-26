@@ -292,6 +292,9 @@ export class Hud {
   }
   update(dt, camera, w, h) {
     this.readout.update();
+    const boss=this.G.flow?.boss;
+    const tide=boss?.kind==='emperor' && boss.state==='flight';
+    if (this.tide!==tide) { this.tide=tide; this.el.classList.toggle('tide',tide); }
     // lagging bars
     if (this.hpK !== undefined) { this.hpLag += (this.hpK - this.hpLag) * Math.min(1, dt * 2.5); $('hp-lag').style.transform = `scaleX(${Math.max(0, this.hpLag)})`; }
     if (this.bossK !== undefined) { this.bossLag += (this.bossK - this.bossLag) * Math.min(1, dt * 2.0); $('boss-lag').style.transform = `scaleX(${Math.max(0, this.bossLag)})`; }

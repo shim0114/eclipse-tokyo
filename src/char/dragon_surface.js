@@ -1,4 +1,4 @@
-// Matte charcoal scales, rubbed edges and a layered keratin crown.
+// Obsidian lamellae, a layered keratin crown and violet light beneath the hide.
 import {TOON_VERT, TOON_FRAG_HEAD} from './toon.js';
 
 // The commissure stretches around the same pivot as the lower jaw.
@@ -25,23 +25,32 @@ Surf surface(vec3 p,vec3 N){
  float k=vData.x;vec2 uv=vData.yz;
  float fr=1.-clamp(dot(normalize(cameraPosition-vW),N),0.,1.);
  float surge=max(0.,uDragonHeat-.83);
- float patina=vnoise3(p*11.),grain=vnoise3(p*59.);
- // Fade the finest roughness at combat distance to suppress shimmer.
+ // At combat distance the grain is subpixel. Keep the broad structure
+ // but skip a full 3D noise sample once the fine relief has faded away.
  float detail=1.-smoothstep(.006,.024,length(fwidth(p)));
- grain=mix(.5,grain,detail);
+ float patina=vnoise3(p*11.),grain=.5;
+ if(detail>0.) grain=mix(.5,vnoise3(p*59.),detail);
  float sky=clamp(.46+.47*N.y+.43*(patina-.5),0.,1.);
  vec3 stone=mix(vec3(.013,.012,.018),vec3(.078,.085,.107),sky);
  vec3 basalt=stone*(.867+.173*grain);
- vec3 ion=vec3(.323,.097,.779);
+ vec3 ion=vec3(.367,.092,.822);
+ // Match the fine amethyst filaments in Nagi's armour. The light is
+ // anchored in the relief, driven by her existing breath and storm cues.
+ float pulse=.58*uHeart+.72*uStorm+.58*surge;
+ vec3 violet=ion*(.215*min(1.,uDragonHeat*1.25)+pulse);
+ vec3 pearl=vec3(.262,.247,.406);
  s.base=basalt;
  gH=.0041*(grain-.5)+.012*(patina-.5);
  if(k>14.5){
    // Smoky quartz. Only the facets pick up the colour of the pulse.
    float facet=.28+.72*sin(3.142*uv.y);
    gRough=.145;gReal=.27;gMetal=.26;
-   s.base=mix(basalt,vec3(.063,.037,.101),facet);
-   s.emis=ion*facet*.117*uHeart+vec3(.163,.139,.215)*fr*fr;
-   s.spec=.39;s.gloss=69.;
+   float cut=clamp(.53+.43*N.y-.24*N.x,0.,1.);
+   s.base=mix(basalt,vec3(.112,.037,.211),facet);
+   float flash=clamp(1.-abs(uv.y-.63)*5.2,0.,1.);
+   s.emis=violet*facet*(.60+1.03*cut)+pearl*fr*fr;
+   s.emis+=vec3(.57,.46,.90)*(.43*flash*cut+smoothstep(.80,.98,cut))*facet;
+   gH*=.13;s.spec=.42;s.gloss=79.;
  }else if(k>13.5){
    float angle=uv.x*6.2831853, twist=angle*4.-uv.y*3.1;
    float rib=pow(.5+.5*cos(twist+.32*grain),5.);
@@ -50,25 +59,33 @@ Surf surface(vec3 p,vec3 N){
    float flute=pow(.5+.5*cos(angle*19.-uv.y*4.+1.94*patina),4.);
    float worn=smoothstep(.49,.99,uv.y+.119*(patina-.5));
    s.base=mix(basalt*.91,vec3(.162,.167,.18),worn)*(.71+.32*growth+.44*rib);
-   s.emis=vec3(.24,.26,.31)*(.21*growth+.58*rib+.29*flute)*(.12+.49*fr+.27*max(0.,N.y));
+   float polish=.14+.49*fr+.27*max(0.,N.y);
+   s.emis=pearl*(.19*growth+.62*rib+.21*flute)*polish;
+   s.emis+=violet*(.24+.61*worn)*rib*(.62+.38*growth);
+   s.emis+=vec3(.18,.19,.29)*flute*fr*worn;
    gH+=.003*growth+.004*rib+.003*flute;
    s.spec=.186;s.gloss=50.;gRough=.53-.17*worn+.1*grain;
  }else if(k>12.5){
-   float field=vnoise3(p*4.67)+.343*vnoise3(p*10.42)+.092*grain;
+   float field=vnoise3(p*4.67)+.343*patina+.092*grain;
    float seam=1.-smoothstep(.009,.033,abs(field-.701));
    float lip=pow(.5+.5*cos(uv.x*12.566+uv.y*1.287),4.);
    s.base=basalt*(.82+.31*lip+.22*patina-.38*seam);
-   s.emis=vec3(.079,.092,.142)*lip*fr*fr+ion*seam*.133*uStorm;
+   s.emis=pearl*lip*fr*fr*.58+violet*(seam*.22+.25*lip*lip)*(.34+.77*patina);
    gH+=.005*field-.003*seam;
    s.gloss=42.;s.spec=.191;
  }else if(k>11.5){
    float edge=smoothstep(.62,.93,uv.x);
    float keel=1.-smoothstep(.06,.42,uv.x);
-   gRough=.34+.17*patina;
-   s.base=basalt*(.958+.205*uv.y+.23*keel-.378*edge);
-   s.emis=vec3(.148,.184,.25)*(fr*fr+.21*keel+.08)*(1.-edge)*(.28+.93*uv.y);
-   gAO=1.-.67*edge;gH+=.008*keel;
-   s.spec=.18*(1.-edge);s.gloss=54.;
+   // The first UV coordinate measures radius from the actual raised
+   // centre. Scratches catch on the bevel, leaving the overlap in shadow.
+   float bevel=1.-smoothstep(.03,.17,abs(uv.x-.63));
+   float grazed=smoothstep(.29,.84,.61*patina+.39*uv.y);
+   gRough=.44+.12*patina-.18*bevel;
+   s.base=basalt*(.958+.205*uv.y+.28*keel-.45*edge);
+   s.emis=pearl*(fr*fr+.21*keel+.065)*(1.-edge)*(.24+.68*uv.y);
+   s.emis+=violet*grazed*(.21*keel+.51*bevel)*(.25+.75*fr);
+   gAO=1.-.74*edge;gH+=.008*keel+.0021*bevel;
+   s.spec=.22*(1.-edge);s.gloss=57.;
  }else if(k<.5){
    s.base=basalt*.61;
    s.rim=.25;s.spec=.067;
@@ -80,14 +97,15 @@ Surf surface(vec3 p,vec3 N){
    s.base=basalt*(.81+.47*wear+.29*lip);
    gRough=.62-.26*wear;
    s.spec=.147;gH+=.005*striae;
-   s.emis=vec3(.106,.125,.17)*(lip*fr*fr+.31*fibre*(.44+.56*fr));
+   s.emis=pearl*(.68*lip*fr*fr+.21*fibre*(.44+.56*fr));
+   s.emis+=violet*(.16*lip+.41*fibre*wear)*(.22+.78*fr);
  }else if(k<2.5){
    float bands=.5+.5*cos(uv.y*92.+patina*1.7+uv.x*6.283);
    float fibre=.5+.5*cos(uv.x*75.398+patina*3.+uv.y*6.);
    float wear=smoothstep(.16,1.,uv.y+.15*(grain-.5));
    s.base=mix(basalt,vec3(.161,.162,.177),wear)*(.85+.17*fibre+.077*bands);
    s.rim=.41;gMetal=.02;gH+=.003*fibre+.005*bands*(1.-wear);
-   s.gloss=44.;s.spec=.22;
+   s.gloss=44.;s.spec=.22;s.emis=violet*wear*(.14+.26*fibre*fr);
  }else if(k<3.5){
    float fold=1.-smoothstep(.015,.125,abs(uv.y-.196));
    float furrow=.5+.5*sin(uv.x*43.+patina*3.3-uv.y*5.);
@@ -99,8 +117,12 @@ Surf surface(vec3 p,vec3 N){
    s.emis=vec3(.093,.114,.141)*ridge*(.21+.33*fr+.28*split)*(.48+.44*furrow)*(.51+.65*nick);
    s.emis+=vec3(.093,.109,.142)*spine*nick*(.28+.33*ridge);
    float fleck=smoothstep(.35,.64,patina+.27*grain);
-   s.emis+=ion*(surge*.89+.19*uHeart)*fleck*(.42*fold+.39*split)*(.36+.64*abs(uv.x));
-   s.spec=.088;gRough=.609;gAO=1.-.74*fold;
+   // Twin curved ridges pick up the heart from below, leaving the
+   // central shield of each overlapping throat plate nearly black.
+   float shoulder=smoothstep(.08,.76,abs(uv.x));
+   s.emis+=violet*(.42+.58*fleck)*(.43*fold+.85*split)*(.24+.76*shoulder);
+   s.emis+=pearl*(.23*ridge+.14*spine)*(.25+.75*fr)*nick;
+   s.spec=.128;gRough=.52;gAO=1.-.74*fold;
    gH+=.005*furrow+.006*ridge;
  }else if(k<4.5){
    s.base=basalt*.46;s.spec=.044;
@@ -119,13 +141,15 @@ Surf surface(vec3 p,vec3 N){
    // A thin annulus against a shaded socket keeps the pupil dark
    // through bloom. The pupil contracts as the storm gathers.
    vec2 iris=vec2(uv.x*3.07+.69,uv.y+.04);
-   float slit=1.-smoothstep(.69,1.,length(iris*vec2(3.58+uStorm,1.06)));
-   float glint=1.-smoothstep(.044,.19,length(iris-vec2(-.27,.19)));
-   float rim=1.-smoothstep(.051,.25,abs(length(iris)-.74));
-   float shade=1.-smoothstep(.65,1.17,length(iris));
-   vec3 light=mix(vec3(.994,.745,1.45),vec3(.38,.116,.75),smoothstep(-.66,.58,iris.y));
-   vec3 glow=light*(shade+.72*rim)+vec3(.207,.062,.402)*(1.-abs(uv.x));
-   s.emis=glow*(1.-slit)*(1.13+.39*surge+.54*uStorm+.34*uHeart)+vec3(1.61)*glint;
+   float radius=length(iris);
+   float slit=1.-smoothstep(.73,1.,length(iris*vec2(3.17+uStorm,1.01)));
+   float glint=1.-smoothstep(.039,.16,length(iris-vec2(-.37,.26)));
+   float rim=1.-smoothstep(.051,.25,abs(radius-.74));
+   float shade=1.-smoothstep(.65,1.17,radius);
+   float crescent=(1.-smoothstep(-.58,-.12,iris.y))*rim;
+   vec3 light=mix(vec3(.958,.724,1.42),vec3(.34,.103,.81),smoothstep(-.66,.58,iris.y));
+   vec3 glow=light*(shade+.62*rim)+vec3(.245,.061,.526)*(1.-abs(uv.x));
+   s.emis=(glow+vec3(.27,.32,.43)*crescent)*(1.-slit)*(1.12+.39*surge+.54*uStorm+.34*uHeart)+vec3(1.71)*glint;
    s.base=vec3(.045,.031,.058);s.spec=0.;gReal=0.;s.rim=.1;
  }else if(k<9.5){
    float folds=.5+.5*cos(51.*uv.x+grain*1.5+uv.y*4.);
@@ -137,6 +161,8 @@ Surf surface(vec3 p,vec3 N){
    s.base=basalt*.77;s.spec=.18;gRough=.4;s.emis=ion*(.13+.44*surge+.36*uStorm)*(.31+.69*patina);
  }else{
    s.base=vec3(.016,.011,.019);s.spec=.025;s.rim=.036;gReal=.04;
+   float orbit=(1.-abs(uv.x))*(1.-smoothstep(.25,.89,abs(uv.y)));
+   s.emis=violet*(.27*orbit);
  }
  if(k<3.5 || k>11.5){
    float rim=fr*fr*fr;
@@ -171,7 +197,9 @@ vec3 surfacePost(vec3 color,vec3 p,vec3 n,vec3 view){
  float graphite=dot(color,vec3(.26,.57,.17));
  float skin=1.-step(5.5,vData.x)*step(vData.x,9.5);
  float chest=step(1.5,vData.w);
- color=mix(color,graphite*vec3(.948,.982,1.069),skin*(.74-.67*chest*uHeart));
+ float enamel=step(14.5,vData.x);
+ float desaturate=max(.06,.44-.39*chest*uHeart-.27*enamel-.17*uStorm);
+ color=mix(color,graphite*vec3(.932,.942,1.085),skin*desaturate);
  float fres=pow(1.-clamp(dot(n,view),0.,1.),2.);
  // Broad moon reflection over the worn facets. The two shoulders of the
  // highlight remain visible at a distance, the rough underside stays black.
@@ -179,8 +207,9 @@ vec3 surfacePost(vec3 color,vec3 p,vec3 n,vec3 view){
    vec3 reflected=reflect(-view,n);
    float key=max(0.,dot(reflected,vec3(-.673,.693,-.258)));
    float fill=max(0.,dot(reflected,vec3(.816,.461,-.347)));
-   float edge=key*key*key+.57*fill*fill*fill;
-   color+=vec3(.155,.182,.233)*edge*(.59+.71*fres)*gAO;
+   float silver=key*key*key;
+   float bounce=fill*fill*fill;
+   color+=(vec3(.189,.202,.294)*silver+vec3(.133,.085,.271)*bounce)*(.55+.82*fres)*gAO;
  }
  if(uMuzzle.w>0.){
    vec3 ray=uMuzzle.xyz-vW;
@@ -220,28 +249,33 @@ export function wingGlass(uniforms){
     float seam=exp(-d*22.)+exp(-(1.-y)*65.);
     float rib=pow(.5+.5*cos(x*31.416+1.73*mottling+sin(y*8.)),12.);
     float vein=1.-smoothstep(.012,.041,abs(scar-.527));
-    float glow=.12+.83*uStorm;
+    float glow=.48*min(1.,1.25*uDragonHeat)+.66*uStorm+.24*uHeart;
     // Branching bands spread from the proximal metacarpals. Deeper
     // roots and finer capillaries share the same moving membrane.
     float spanPhase=x*3.14159+.25*sin(5.*y+3.*x)+.07*mottling;
     float stem=abs(cos(spanPhase*2.+.5*y));
     float riblet=abs(cos(15.*spanPhase+10.*y+1.23*mottling));
-    float cord=exp(-39.*stem)*(.51+.49*y);
-    float fork=exp(-16.*riblet)*exp(-2.94*stem);
+    // Keep a tapered violet trunk even in the distant fight camera.
+    // The secondary branches fade out first as the web foreshortens.
+    float branchDetail=1.-smoothstep(.013,.05,fwidth(x));
+    float cord=exp(-23.*stem)*(.90-.41*y);
+    float fork=exp(-13.*riblet)*exp(-2.94*stem)*branchDetail;
     float tension=pow(max(0.,1.-2.*d),3.);
     vec3 c=mix(vec3(.015,.014,.021),vec3(.095,.096,.125),smoothstep(.24,1.38,mottling)*(.55+.49*y));
     c+=vec3(.058,.061,.081)*rib*(.07+y*.24)+vec3(.086,.093,.113)*fr*fr;
     c*=.891+.153*tissue-.218*vein;
     c=mix(c,vec3(.017,.017,.026),.78*seam);
-    c+=mix(vec3(.201,.224,.28),vec3(.312,.087,.633),uStorm)*glow*(.33*seam+.27*vein+.57*cord+.28*fork+.112*tension);
+    float sheath=1.-smoothstep(.024,.31,stem);
+    vec3 blood=mix(vec3(.24,.095,.56),vec3(.49,.15,.94),uStorm);
+    c+=blood*glow*(.39*seam+.095*vein+.94*cord+.48*fork+.14*tension+.18*sheath);
     c+=vec3(.169,.181,.24)*smoothstep(.983,1.,y)*(.36+.45*tissue);
     // Light catches strained folds radiating out of the wrist. With
     // the storm active it passes through fine branching vessels.
     float pleat=.5+.5*cos(x*54.+mottling*3.11+scar*.89+vBind.z*2.4);
     float web=smoothstep(.06,.32,d)*smoothstep(.09,.85,y);
     float tissueLight=web*(.32+.68*mottling)*(.22+.46*pleat+.32*tissue);
-    c+=vec3(.068,.055,.101)*tissueLight;
-    c+=vec3(.161,.136,.196)*(.55*cord+.44*fork+.18*rib)*(.44+.52*tissue);
+    c+=vec3(.079,.047,.136)*tissueLight;
+    c+=vec3(.235,.173,.366)*(.53*cord+.23*fork+.15*rib)*(.44+.52*tissue);
     c*=1.-.36*vein-.19*pleat-.46*seam;
     float alpha=clamp(.987-.071*y+.15*seam+.053*tissue-.28*holes-.042*web,.78,.998);
     gl_FragColor=vec4(finish(dissolveEdge(c)),alpha);

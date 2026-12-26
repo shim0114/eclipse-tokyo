@@ -1119,8 +1119,8 @@ export class Flow {
     p.face(p.dirTo(boss.pos));
     const {x,z} = boss.pos, az = boss.yaw;
     cam.play(t => {
-      const k = ease(Math.min(1,t/4.08)), r = 9.52 - .88*k, a = az + .82 - .32*k;
-      return {pos:[x+Math.sin(a)*r,2.17+1.62*k,z+Math.cos(a)*r],tgt:[x,5.91-.42*k,z],fov:41+8*k};
+      const k = ease(Math.min(1,t/4.08)), r = 12.4 + 2.18*k, a = az + .82 - .32*k;
+      return {pos:[x+Math.sin(a)*r,2.17+1.62*k,z+Math.cos(a)*r],tgt:[x,5.69-.32*k,z],fov:43+6*k};
     });
     yield .61;
     hud.say(d.name,'全軍、帰還せよ。地上はお前たちに任せる。',3.18);

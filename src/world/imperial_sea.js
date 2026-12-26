@@ -174,7 +174,7 @@ export function imperialSea(G){
     const boss=G.flow?.boss;
     const phase=boss?.phase,level=phase===2?1:phase===1?.18:0;
     u.night.value+=(level-u.night.value)*(1-Math.exp(-dt*1.4));
-    if(boss?.pos)u.sovereign.value.set(boss.pos.x,boss.pos.z,Math.max(0,1-(boss.deadT||0)));
+    if(boss?.pos)u.sovereign.value.set(boss.pos.x,boss.pos.z,Math.max(0,1-(boss.deadT||0)-(boss.flight?.height||0)));
     else u.sovereign.value.z=0;
   },
   dispose(){for(const a of [sky,floor]){a.geometry.dispose();a.material.dispose()}env.dispose()}

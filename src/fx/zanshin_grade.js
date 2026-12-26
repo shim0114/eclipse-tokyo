@@ -1,5 +1,6 @@
 // The ink pass is a variant of our existing HDR composite. Its shader and
 // uniforms are cached without changing the standard game's shader or bloom.
+import {inkExit,inkPath} from './zanshin_ink.js';
 import {hits, ease, spline} from '../game/zanshin_motion.js';
 import {renderZanshinIntro,prepareZanshinIntro} from './zanshin_intro.js';
 const T=THREE;
@@ -14,6 +15,7 @@ function variant(post) {
  const vars={still:{value:0},frameNow:{value:0},take:{value:0},weak:{value:0},star:{value:new T.Vector3()},rim:{value:new T.Vector4()},split:{value:new T.Vector4()}};
  Object.assign(m.uniforms,vars);
  m.fragmentShader=`
+ ${inkPath}
  uniform float take,weak,frameNow,still;
  uniform vec3 star;
  uniform vec4 rim,split;
@@ -142,19 +144,7 @@ function variant(post) {
      col=mix(col,vec3(lum)*vec3(1.,.961,.881),hush*.51);
 
    }
-   if(take>=168.&&take<183.&&still<.5){
-     float s=(take-168.)/14.;
-     float n=rel.y-.114*rel.x;
-     float fly=rel.x+1.32-2.61*s;
-     float r=Ng(vec2(fly*1.95,n*74.));
-     float jitter=.51*Ng(vec2(fly*1.91,n*372.))+.35*Ng(vec2(fly*6.,n*115.))+.14*grain;
-     float smear=abs(fly+.22*n+(.17+.27*r)*sin(7.*n)+.45*jitter);
-     float throat=1.-smoothstep(.04,.51,abs(n));
-     float tail=1.-smoothstep(.013,.66,smear+.53*throat+.41*r-.423*jitter);
-     tail*=smoothstep(.01,.355,s)*(1.-smoothstep(.63,1.,s));
-     col=mix(col,vec3(.016,.009,.048)+vec3(.106,.089,.13)*jitter,tail);
-     col+=vec3(.96,.397,.077)*exp(-abs(n+.269-.147*fly)*215.)*tail;
-   }
+   ${inkExit}
    gl_FragColor=vec4(col,1.);
  `);
 

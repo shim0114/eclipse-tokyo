@@ -1,4 +1,29 @@
 ja	en	zh-Hans	ko
+五つの波の先に	Beyond the fifth wave	五波之后	다섯 번째 파도 너머
+東京湾の水上舞台。機兵の群れを抜け、ミカゲとの手合わせへ。	Fight through the machines on Tokyo Bay and cross blades with Mikage.	在东京湾的水上舞台突破机兵的包围，与御影切磋。	도쿄만의 수상 무대에서 기계병을 돌파한 뒤 미카게와 겨뤄 보자.
+白刃の閃き	Flash of steel	白刃闪光	칼날의 섬광
+大槌の隙	The hammer falls	重锤的破绽	망치의 빈틈
+乱れ波	Riptide	乱潮	거센 물결
+月下の手合わせ	Moonlit duel	月下切磋	달빛 아래의 대련
+近づいて連続で斬る	Move in and tap to chain slashes	靠近敌人，连按攻击	다가가서 연타로 베기
+敵に向かって突進	Dash toward the enemy	向敌人突进	적을 향해 돌진하기
+奥義を放つ	Unleash your ultimate	施放奥义	오의 발동
+斬って奥義を溜める	Slash to charge your ultimate	斩击积攒奥义	베기로 오의 충전하기
+さあ、腕を見せて。	Show me what you’ve learned.	让我看看你的本事。	실력을 보여 봐.
+白い光に合わせてパリィ。赤い攻撃は直前に回避。	Parry on the white flash. Dodge red attacks just before they land.	白光亮起时招架。红色攻击即将命中时闪避。	하얀 빛에 맞춰 받아넘기고, 붉은 공격은 맞기 직전에 피하자.
+白い光に合わせてパリィ	Parry on the white flash	白光亮起时招架	하얀 빛에 맞춰 받아넘기기
+今、パリィ！	Parry now!	现在招架！	지금 받아넘겨!
+二太刀目も白い光に合わせて	Wait for the second flash	等第二次白光再招架	두 번째 빛에 맞춰 한 번 더
+もう一度、パリィ！	Parry again!	再次招架！	한 번 더 받아넘겨!
+体勢が崩れた！ 反撃しよう	Staggered! Strike back	敌人失衡了！反击	자세가 무너졌다! 반격하기
+隙を突いて反撃	Strike while exposed	趁机反击	빈틈을 노려 반격하기
+赤い円に注意。槌が落ちる直前に回避	Watch the red circle. Dodge just before impact	注意红圈，在砸落前一刻闪避	붉은 원이 보이면 내려찍기 직전에 회피하기
+槌が落ちる直前に回避	Dodge just before the hammer hits	在重锤落下前一刻闪避	망치가 떨어지기 직전에 회피하기
+今！ 円の外へ回避	Dodge out of the circle now!	现在！闪避到圈外	지금! 원 밖으로 회피하기
+稽古はここまで。月へ行くなら、私を倒してみせて。	Training’s over. To reach the moon, you’ll have to defeat me.	练习到此为止。想去月球，就先打倒我。	연습은 여기까지야. 달에 가려면 나를 쓰러뜨려 봐.
+物語の終盤、第五幕「天ノ柱」でミカゲと再び刃を交える。	Late in the story, you’ll face Mikage again at the Pillar of Heaven in Act V.	故事接近尾声时，你将在第五幕「天之柱」与御影再度交锋。	이야기 후반부인 제5막 「하늘의 기둥」에서 미카게와 다시 맞붙는다.
+物語を始める	Start the Story	开始剧情	스토리 시작
+直接ミカゲと戦う	Fight Mikage Now	直接挑战御影	미카게와 바로 대결
 月蝕トーキョー	Eclipse Tokyo	月蚀东京	월식 도쿄
 月片	Moon Shards	月片	월편
 新型機	New Model	新型机	신형기
@@ -544,18 +569,18 @@ JSON 書き出し	Export JSON	导出 JSON	JSON 내보내기
 聖紅・戴冠の連剣	Holy Crimson: Coronation Blades	圣红·戴冠连剑	성홍·대관의 연검
 黒龍・双爪	Black Dragon: Twin Claws	黑龙·双爪	흑룡·쌍조
 黒龍・三爪	Black Dragon: Triple Claws	黑龙·三爪	흑룡·삼조
-黒龍・尾薙ぎから爪	Black Dragon: Tail Sweep into Claw	黑龙·扫尾接爪	흑룡·꼬리 휩쓸기에서 발톱
+黒龍・紫電震から双爪	Black Dragon: Thunderquake into Twin Claws	黑龙·紫电震接双爪	흑룡·자전진 후 쌍조
 黒龍・天墜	Black Dragon: Skyfall	黑龙·天坠	흑룡·천추
-黒龍・薙ぎ払う尾	Black Dragon: Sweeping Tail	黑龙·横扫之尾	흑룡·휩쓰는 꼬리
+黒龍・紫電震	Black Dragon: Thunderquake	黑龙·紫电震	흑룡·자전진
 黒龍・紫蝕の息	Black Dragon: Violet Eclipse Breath	黑龙·紫蚀吐息	흑룡·자식의 숨결
 黒龍・墜翼	Black Dragon: Falling Wing	黑龙·坠翼	흑룡·추익
-黒龍・終焉の紫焔	Black Dragon: Violet Flame of the End	黑龙·终焉紫焰	흑룡·종언의 자염
+黒龍・紫焔の柱	Black Dragon: Violet Flame Pillars	黑龙·紫焰之柱	흑룡·자염의 기둥
 黒龍の体勢を崩した	The Black Dragon's posture is broken	击破了黑龙的架势	흑룡의 자세를 무너뜨렸다
 紅蓮・燎原	Crimson Lotus: Wildfire	红莲·燎原	홍련·요원
 火走り	Running Fire	走火	달리는 불
 焔輪 — 懐へ	Flame Ring — get in close	焰轮 — 贴近她	염륜 — 품속으로
-結晶の鎧……！ 連撃が長くなります！	Crystal armor…! Her strings get longer!	结晶铠甲……！连击会变长！	수정 갑옷…! 연격이 길어져요!
-聖紅の剣——空からも降ってきます！	The Holy Crimson sword — it falls from the sky too!	圣红之剑——还会从天上落下来！	성홍의 검——하늘에서도 떨어져요!
+結晶の雨……！ 剣を止めても降り続いています！	Crystal rain! It keeps falling even when she stops swinging!	结晶雨……！她停剑了，雨却还在下！	결정의 비가……! 검을 멈춰도 계속 쏟아져요!
+雨が激しくなりました！ 足元に気をつけて！	The rain is getting heavier! Watch your step!	雨势变强了！小心脚下！	비가 더 거세졌어요! 발밑을 조심해요!
 ——ここからは、流れの速さで参ります。	— From here, I come at the speed of the current.	——从这里开始，我将以水流的速度出手。	——여기서부터는 흐름의 속도로 가겠습니다.
 ……もっと速く。追いつけますか。	…Faster still. Can you keep up?	……再快一些。你追得上吗。	…더 빠르게. 따라올 수 있습니까.
 分身も斬ってきます！	Her reflections cut too!	分身也会斩过来！	분신도 베어 와요!
@@ -1582,9 +1607,9 @@ cu:普通	Normal	普通	보통
 今の、もう一度。	Try that again.	刚才那招，再来一次。	방금 그거, 한 번 더.
 ここからは教えてないわよ。	I never taught you this part.	接下来的招式，我可没教过你。	여기서부터는 가르쳐 준 적 없지.
 紅椿	Crimson Camellia	红椿	붉은 동백
-最終形態では三度続けて突進する。	In her final form, she charges three times in a row.	最终形态下，她会连续突进三次。	최종 형태에서는 세 번 연속 돌진한다.
+剣を振るたびに紅い結晶を降らせる。	Calls down red crystals with every sword stroke.	每次挥剑都会降下赤红结晶。	검을 휘두를 때마다 붉은 결정이 쏟아진다.
 赤い線を横に避けよう。ツバキが通り過ぎた跡には結晶が残る。	Sidestep the red line. Tsubaki leaves a trail of crystals behind her.	向侧面躲开红线。椿冲过的地方会留下一排结晶。	붉은 선을 옆으로 피하자. 츠바키가 지나간 자리에 결정이 줄지어 남는다.
-結晶の列から離れよう。	Stay clear of the line of crystals.	远离成排的结晶。	결정이 늘어선 곳에서 벗어나자.
+第二形態からは結晶の雨が止まない。足元の花が閉じる前に移動しよう。	Crystal rain never stops after her first form. Move before the ring around each flower closes.	从第二形态起，结晶雨不会停歇。在脚下的花纹收拢前移开。	제2형태부터 결정의 비가 멈추지 않는다. 발밑의 꽃이 오므라들기 전에 움직이자.
 礼は一度で結構です。では！	One bow will do. En garde!	行一次礼就够了。接招！	인사는 한 번이면 충분합니다. 그럼!
 もう一本！	One more round!	再来一局！	한 판 더!
 踏みますよ。	Mind my step.	我要踏下去了。	발을 구르겠습니다.
@@ -1691,18 +1716,18 @@ cu:普通	Normal	普通	보통
 月面帝政	Lunar Empire	月面帝国	월면 제국
 天杖・日蝕	Solar Eclipse Scepter	天杖·日食	천장 · 일식
 特別決闘	Special Duel	特别决斗	특별 결투
-四翼を開き、天から光の柱を落とす。	Spreads four wings and calls down pillars of light.	展开四翼，从天降下光柱。	네 날개를 펼쳐 하늘에서 빛의 기둥을 내린다.
+片翼ずつ開き、天の柱で退路を断つ。	Unfurls one wing at a time and seals off escape with pillars of light.	逐一展开双翼，以天之柱封锁退路。	날개를 하나씩 펼치고 하늘의 기둥으로 퇴로를 막는다.
 静かの海	Sea of Tranquility	静海	고요의 바다
 地上の戦火が月に及ぶのを恐れ、東京の封鎖を命じた。	He ordered Tokyo sealed off to keep the war on Earth from reaching the Moon.	为防止地上的战火蔓延到月球，他下令封锁了东京。	지상의 전쟁이 달까지 번질 것을 우려해 도쿄 봉쇄를 명령했다.
 白い閃光に合わせて弾く。日蝕のときは二つの赤い範囲の間へ。	Parry the white flash. During the eclipse, stand between the two red zones.	看到白光时弹反。日蚀时，躲到两片红色区域之间。	흰빛에 맞춰 쳐내세요. 일식이 일어나면 붉은 두 영역 사이로 피하세요.
 東京の封鎖を解いたそうだな、カグヤ。	I hear you lifted the lockdown on Tokyo, Kaguya.	辉夜，听说你解除了东京的封锁。	카구야, 네가 도쿄의 봉쇄를 풀었다고 들었다.
-白い光は弾けます。赤い床を避けて！	Parry the white flashes. Stay clear of the red zones!	白光可以弹反，避开红色区域！	흰빛은 쳐낼 수 있어요. 붉은 범위를 피하세요!
+光弾は白く光ったら弾き返せます。赤い床を避けて！	Parry the bolts at the white flash to send them back. Avoid the red zones!	光弹闪白时可以弹回去。避开红色区域！	하얗게 빛날 때 광탄을 튕겨내세요. 붉은 바닥을 피해요!
 天座	Throne of Heaven	天座	천좌
-四翼	Four Wings	四翼	네 날개
+片翼	One Wing	单翼	외날개
 黒日	Black Sun	黑日	검은 태양
 柱を開けば、次は月が戦場になる。	Open the Pillar, and the Moon will be the next battlefield.	一旦开放天之柱，月球就会成为下一个战场。	기둥을 열면 다음 전장은 달이 될 것이다.
 それでも通るなら、この杖を折ってみせよ。	If you still mean to pass, break my scepter.	执意要过，就折断这柄权杖吧。	그래도 지나가겠다면 이 지팡이를 꺾어 보거라.
-第二形態 · 四翼	Second Form · Four Wings	第二形态 · 四翼	제2형태 · 네 날개
+第二形態 · 片翼	Second Form · One Wing	第二形态 · 单翼	제2형태 · 외날개
 最終形態 · 黒日	Final Form · Black Sun	最终形态 · 黑日	최종형태 · 검은 태양
 一対一決闘：対戦相手{n}人	One-on-one duel · {n} opponents	一对一决斗 · {n}名对手	일대일 결투 · 상대 {n}명
 関所、開きました！ でも、帝の艦隊が東京に向かってます！	The gates are open! But the Emperor’s fleet is heading for Tokyo!	关卡开了！可是，月帝的舰队正朝东京驶来！	관문이 열렸어요! 그런데 황제의 함대가 도쿄로 향하고 있어요!
@@ -1717,3 +1742,6 @@ cu:普通	Normal	普通	보통
 東京の封鎖を解くため、天ノ柱を抜けて月の帝のもとへ。	Fight your way up the Pillar and confront the Lunar Emperor to lift the blockade of Tokyo.	为解除东京的封锁，穿过天之柱，面见月帝。	도쿄의 봉쇄를 풀기 위해 하늘 기둥을 지나 달의 황제를 만나러 간다.
 最終決戦	Final battle	最终决战	최종 결전
 中央通り	Chuo-dori	中央大街	주오도리
+天の柱	Heaven’s Pillars	天之柱	하늘의 기둥
+月光の連弾	Moonlight Volley	月光连弹	월광 연사
+黒日・潮の裁き	Black Sun · Judgment of the Tides	黑日·潮汐之裁	흑일 · 밀물의 심판

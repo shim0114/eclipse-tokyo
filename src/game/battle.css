@@ -224,3 +224,74 @@ body.cine.qte #say { opacity:0; }
   #hud #prompt .pb { margin-block:6px; }
   #hud #prompt-t { font-size:15px; }
 }
+
+/* Let the wings occupy the usual health bar area while he is out of reach. */
+#hud.tide #boss { visibility:hidden; }
+#hud.tide #toast { top:max(8px,env(safe-area-inset-top,0px)); }
+
+/* 月下演武 */
+#title #m-moon small {
+  display:block; font-family:'Chakra Petch',var(--font-jp);
+  letter-spacing:.075em;
+}
+#title #m-moon.nosub small {font-size:12px;letter-spacing:.025em}
+#hud #moon-guide {
+  --hint-ink:#dcd3fc;
+  position:absolute; left:50%; bottom:20%; transform:translateX(-50%);
+  display:flex; align-items:center; justify-content:center; gap:.72em;
+  width:max-content; max-width:90vw; padding:.54em 2.2em; box-sizing:border-box;
+  color:#fff; font-weight:700; letter-spacing:.035em;
+  font-size:clamp(14px,2.35vmin,23px); line-height:1.35; text-align:center;
+  text-shadow:0 2px 4px #060714; pointer-events:none; z-index:5;
+  background:linear-gradient(90deg,transparent,rgba(9,11,30,.86) 12% 88%,transparent);
+}
+#hud #moon-guide kbd {
+  display:block; font:inherit; padding:.09em .53em; color:var(--hint-ink);
+  border:1.4px solid currentColor; border-bottom-width:3px; border-radius:.28em;
+  min-width:.65em; letter-spacing:0;
+}
+#hud #moon-guide[data-action="parry"]{--hint-ink:#f5faff}
+#hud #moon-guide[data-action="dodge"]{--hint-ink:#ffb2ac}
+#hud #moon-guide[data-action="skill"]{--hint-ink:#96f7ff}
+#hud #moon-guide[data-action="ult"]{--hint-ink:#ffe49d}
+#hud #moon-guide.on-beat kbd {
+  background:var(--hint-ink); border-color:var(--hint-ink); color:#15152c;
+  text-shadow:none; box-shadow:0 0 .6em color-mix(in srgb,var(--hint-ink) 45%,transparent);
+}
+#hud #moon-guide[hidden],body.cine #hud #moon-guide,#hud #say.on ~ #moon-guide {display:none}
+#skirmish-result [data-moon-duel].hidden{display:none!important}
+#skirmish-result.moon-win .sk-result-message{line-height:1.65!important;text-wrap:balance}
+#skirmish-result.moon-win .sk-result-actions{grid-template-columns:repeat(3,minmax(0,1fr))}
+#skirmish-result.moon-win .sk-result-actions button{
+  position:static;min-width:0;text-align:center;justify-content:center;
+  white-space:normal;line-height:1.35;text-wrap:balance;overflow-wrap:anywhere;
+}
+#skirmish-result.moon-win .sk-result-actions :is([data-retry],[data-select],[data-lobby]){
+  padding:8px 4px!important;min-height:44px;letter-spacing:normal;
+  background:#ffffff08!important;color:#dce5ed!important;border:1px solid #ffffff32!important;
+}
+#skirmish-result.moon-win .sk-result-actions :is([data-next],[data-moon-duel]){
+  grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;
+  text-align:left;gap:12px;font-weight:700;
+}
+#skirmish-result.moon-win .sk-result-actions [data-next]{
+  border-color:#8bcaff99!important;
+  background:linear-gradient(100deg,#328cec5e,#326fc533)!important;
+  color:#e8f6ff!important;
+}
+#skirmish-result.moon-win [data-next]:is(:focus-visible,:hover,.nav-on){
+  outline:2px solid #93d4ff;outline-offset:1px;
+}
+#skirmish-result.moon-win .sk-result-actions [data-moon-duel]{
+  border-color:#ff94a480!important;background:linear-gradient(100deg,#cf43574f,#ab374329)!important;
+  color:#fff3f4!important;
+}
+#skirmish-result [data-moon-duel] small{color:#f0bfca;letter-spacing:.12em;white-space:nowrap;font-size:12px}
+#skirmish-result [data-moon-duel]:is(:focus-visible,:hover,.nav-on){outline:2px solid #efbcc7;outline-offset:1px}
+#skirmish-result.moon-win :is([data-retry],[data-select],[data-lobby]):is(:focus-visible,:hover,.nav-on){outline:2px solid #cfdef0;outline-offset:1px}
+@media (pointer:coarse) and (orientation:landscape) {
+  #hud #moon-guide {bottom:16%; max-width:53vw; font-size:clamp(12px,3.3vmin,18px); padding:.4em 1.2em; gap:.5em}
+}
+@media (orientation:portrait) {
+  #hud #moon-guide {bottom:32%; font-size:clamp(13px,3.4vw,19px); letter-spacing:0; padding:.5em 1.25em}
+}

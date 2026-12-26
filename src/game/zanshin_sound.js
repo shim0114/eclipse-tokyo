@@ -1,4 +1,5 @@
 import { bgm, se } from './zanshin_stems.js';
+import { mixLaunch } from './zanshin_wind.js';
 
 // The film score was printed in two passes using the same master gain. The
 // musical instruments and the blade / wind therefore sum to the same mix,
@@ -39,7 +40,10 @@ export function warmZanshin(G) {
     bank = { buses };
     cache.set(ctx, bank);
     bank.ready = Promise.all([decode(ctx, bgm), decode(ctx, se)])
-      .then(([music, effects]) => { bank.stems = { bgm: music, se: effects }; })
+      .then(([music, effects]) => {
+        mixLaunch(effects);
+        bank.stems = { bgm: music, se: effects };
+      })
       .catch(() => { /* The live game instruments below also work without an MP3 decoder. */ });
   }
   return bank.ready;

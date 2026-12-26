@@ -18,11 +18,11 @@ const WARN = 0xec4262;
 // ---- where they come up
 // n sites around (cx, cz): the distance of each is drawn from a normal fall-off of width sigma, and one draw in four from
 // one 2.3 times as wide (the tail: now and then one comes up far out). No two closer than gap — a body passes between any
-// two rings — none inside keep of the centre, none off the floor. o.fixed: sites that are there whatever is drawn
-// (the one under her opponent's feet). Each site carries r, its distance from the centre: the bloom travels outward by it.
+// two rings — none inside keep of the centre, none off the floor. Each site carries
+// its distance from the centre so the bloom can travel outward.
 export function scatter(stage, cx, cz, n, o = {}) {
   const sigma = o.sigma ?? 3.3, gap = o.gap ?? 2.15, keep = o.keep ?? 1.3, lim = stage.arena - .9;
-  const out = (o.fixed || []).map((q) => ({ x: q.x, z: q.z, fixed: true }));
+  const out = [];
   const gauss = () => { let u = 0; while (!u) u = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(TAU * Math.random()); };
   for (let tries = 0; out.length < n && tries < n * 40; tries++) {
     const r = Math.abs(gauss()) * sigma * (Math.random() < .25 ? 2.3 : 1), a = Math.random() * TAU;

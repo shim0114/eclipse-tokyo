@@ -75,15 +75,55 @@ function glaze(ctx, x, y, rx, ry, angle, colour, opacity = 1) {
   ctx.fillStyle = g; ctx.fillRect(-1, -1, 2, 2); ctx.restore();
 }
 
+// Both left and right curves are sampled in drawing order, which means
+// the x coordinate may be increasing or decreasing.
+function lidY(points, x) {
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1], b = points[i];
+    if ((x - a[0]) * (x - b[0]) <= 0 && a[0] !== b[0])
+      return a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]);
+  }
+  return null;
+}
+
+// A broad arch over Tsubaki's iris. Its peak sits just outside the pupil,
+// leaving her low, trailing outer corner and fine lash width intact.
+function camelliaLids(o, pal) {
+  const [x1,y1,x2,y2,low1,low2] = pal.lid;
+  const trace = (a,b,c,d,e,f,g) => sampleBez([a,b,c,d],18).concat(sampleBez([d,e,f,g],18).slice(1));
+  const combat = pal.stare[0], spread = Math.max(combat, o.open);
+  const v = (.99 - spread) * 18;
+  const inner = [-64,9], outer = [67,-2+v];
+  const up = trace(inner,[x1,y1+v],[-23,-37+v],[5,-37+v],[30,-37+v],[x2,y2+v],outer);
+  const lo = trace(outer,[62,low1],[42,29],[16,30],[-14,31],[-40,low2],inner);
+  if (o.open >= combat) return [up, lo];
+
+  // The phase change holds a half blink. Its two lids meet at the same
+  // point as the automatic blink in controlEyeUV, with fixed canthi.
+  const shut = 1 - o.open / combat;
+  const close = (edge, other, travel) => edge.map(([x,y]) => [x, lerp(y, lidY(other,x), travel * shut)]);
+  return [close(up,lo,.89), close(lo,up,.11)];
+}
+
 // lid curves of one eye in canvas units: +x = outer side (mirrored by m), y down
-let EYE_TILT = 0, EYE_HEIGHT = 1;   // -1 drooping (tare-me) .. +1 upturned (tsuri-me): set per atlas from the palette
-function eyeCurves(cx, cy, m, o) {
-  const open = o.open * EYE_HEIGHT, sharp = o.sharp || 0, low = o.lower || 0;
+// The two upper controls set the shape of the lid as it opens. The same
+// path is used for paint, stencil, moving iris and the blink lookup.
+const baseLid=[-44,-60,30,-66,34,38,1,25,16];
+function eyeCurves(cx, cy, m, o, pal) {
+  const open = o.open * (pal.eyeHeight||1), sharp = o.sharp || 0, low = o.lower || 0;
+  const lid = pal.lid || baseLid, camellia = pal.persona === 'crimson';
+  const [x1,y1,x2,y2,low1,low2,weight]=lid;
   const T = (p) => [cx + m * p[0], cy + p[1]];
-  const I = [-62, 12 + sharp * 2 + EYE_TILT * 3], O = [66, -6 - sharp * 4 - EYE_TILT * 8];
-  const up = [I, [-44, lerp(24, -60, open) + sharp * 10], [30, lerp(22, -66, open) + sharp * 3], O];
-  const lo = [O, [50, 34 - low * 16], [-28, 38 - low * 16], I];
-  const U = sampleBez(up).map(T), L = sampleBez(lo).map(T);
+  let up, lo;
+  if (camellia) {
+    [up,lo] = camelliaLids(o,pal);
+  } else {
+    const tilt = pal.eyeTilt || 0;
+    const I = [-62, 12 + sharp * 2 + tilt * 3], O = [66, -6 - sharp * 4 - tilt * 8];
+    up = sampleBez([I, [x1, lerp(24,y1,open) + sharp * 10], [x2, lerp(22,y2,open) + sharp * 3], O]);
+    lo = sampleBez([O, [50, low1 - low * 16], [-28, low2 - low * 16], I]);
+  }
+  const U = up.map(T), L = lo.map(T);
   const n = U.length - 1;
   // outer edge of the upper lash band (variable thickness)
   const outer = [];
@@ -93,24 +133,29 @@ function eyeCurves(cx, cy, m, o) {
     let nx = -(b[1] - a[1]), ny = b[0] - a[0];
     const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l;
     if (ny > 0) { nx = -nx; ny = -ny; }
-    const th = 1.3 + 9.3 * Math.pow(Math.sin(t * Math.PI * 0.62), 1.55) + 3.4 * t * t;
+    const th = weight*(1.3 + 9.3 * Math.pow(Math.sin(t * Math.PI * 0.62), 1.55) + 3.4 * t * t);
     outer.push([U[i][0] + nx * th, U[i][1] + ny * th]);
   }
-  return { U, L, n, T, outer, open, sharp, low };
+  return { U, L, n, T, outer, open, sharp, low, lid, camellia };
 }
 function lashPath(ctx, C, m) {
   const { U, n, outer, sharp } = C, oc = U[n];
   ctx.beginPath();
   U.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])));
-  // wing: wraps the corner, then flicks
-  ctx.bezierCurveTo(oc[0] + m * 6, oc[1] + 5, oc[0] + m * 18, oc[1] + 1, oc[0] + m * 25, oc[1] - 16 - sharp * 4);
-  ctx.quadraticCurveTo(oc[0] + m * 15, oc[1] - 8, outer[n][0], outer[n][1]);
+  // Wing wraps the corner before flicking back to the lash band.
+  if (C.camellia) {
+    ctx.quadraticCurveTo(oc[0]+m*9, oc[1]+5, oc[0]+m*C.lid[7], oc[1]-C.lid[8]);
+    ctx.quadraticCurveTo(oc[0]+m*16, oc[1]-4, outer[n][0], outer[n][1]);
+  } else {
+    ctx.bezierCurveTo(oc[0] + m * 6, oc[1] + 5, oc[0] + m * 18, oc[1] + 1, oc[0] + m * C.lid[7], oc[1] - C.lid[8] - sharp * 4);
+    ctx.quadraticCurveTo(oc[0] + m * 15, oc[1] - 8, outer[n][0], outer[n][1]);
+  }
   for (let i = n; i >= 0; i--) ctx.lineTo(outer[i][0], outer[i][1]);
   ctx.closePath();
 }
 // One eye without its iris: white, lid shading, lashes, crease.
 function drawEye(ctx, cx, cy, m, o, pal) {
-  const C = eyeCurves(cx, cy, m, o);
+  const C = eyeCurves(cx, cy, m, o, pal);
   const { U, L, n, T, outer, open, sharp } = C;
   if (open > 0.12) {
     ctx.save();
@@ -134,7 +179,12 @@ function drawEye(ctx, cx, cy, m, o, pal) {
     for (const [px, py, r] of [[U[0][0], U[0][1], 16], [U[n][0], U[n][1], 14]]) { g = ctx.createRadialGradient(px, py, 1, px, py, r); g.addColorStop(0, 'rgba(236,150,160,0.55)'); g.addColorStop(1, 'rgba(236,150,160,0)'); ctx.fillStyle = g; ctx.fillRect(px - r, py - r, r * 2, r * 2); }
     ctx.restore();
   }
-  // The crease and its warm tint turn with the upper eyelid.
+  // Follow the upper lash instead of painting a high fixed arc above
+  // the shallower eyes. Leave a narrow tapered gap at both corners.
+  const fold = pal.foldGap && outer.slice(5,n-4).map(([x,y], i) => {
+    const t = i / (n - 10);
+    return [x, y - pal.foldGap * (.42 + .58 * Math.sin(Math.PI*t))];
+  });
   const c0 = T([-52, lerp(2, -31, open) + sharp * 5]);
   const c1 = T([-10, lerp(-21, -92, open) + sharp * 8]);
   const c2 = T([53, lerp(-13, -47, open) + sharp * 2]);
@@ -144,8 +194,14 @@ function drawEye(ctx, cx, cy, m, o, pal) {
     ctx.save();
     ctx.beginPath();
     U.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])));
-    ctx.quadraticCurveTo(oc[0] + m * 10, oc[1] - 26, c2[0], c2[1]);
-    ctx.quadraticCurveTo(c1[0], c1[1], c0[0], c0[1]); ctx.closePath();
+    if (fold) {
+      for (let i=fold.length-1; i>=0; i--) ctx.lineTo(...fold[i]);
+      ctx.globalAlpha *= .53;
+    } else {
+      ctx.quadraticCurveTo(oc[0] + m * 10, oc[1] - 26, c2[0], c2[1]);
+      ctx.quadraticCurveTo(c1[0], c1[1], c0[0], c0[1]);
+    }
+    ctx.closePath();
     const g = ctx.createLinearGradient(0, cy - 70, 0, cy - 20);
     g.addColorStop(0, pal.lidTint0); g.addColorStop(1, pal.lidTint1);
     ctx.fillStyle = g; ctx.fill(); ctx.clip();
@@ -171,6 +227,27 @@ function drawEye(ctx, cx, cy, m, o, pal) {
     if(pal.persona==='kaguya'){
       tuft(17,3,2.3,1.45);tuft(22,6,4.3,2.6);tuft(25,9,6.4,3.2);
       tuft(27,15,8.6,4.5);tuft(28,13,5.4,2.4);tuft(31,17,6,4.6);
+    }else if(pal.persona==='naval'){
+      tuft(24,7,3,1.6);tuft(28,11,4,2.6);tuft(31,19,5,3.8);
+      // A narrow sweep of beni follows the outer corner.
+      const [x,y]=U[n];
+      ctx.fillStyle='#a12b46';ctx.beginPath();ctx.moveTo(x,y);
+      ctx.quadraticCurveTo(x+m*11,y+1,x+m*28,y-10);
+      ctx.quadraticCurveTo(x+m*14,y+8,x-m*8,y+5);ctx.fill();
+      ctx.fillStyle=lg;
+    }else if(pal.persona==='crimson'){
+      tuft(26,10,4,1.9); tuft(30,18,6,3); tuft(33,20,4,2.6);
+      const [x,y] = U[n];
+      ctx.fillStyle = '#982136'; ctx.beginPath(); ctx.moveTo(x+3*m,y-4);
+      ctx.quadraticCurveTo(x+10*m,y+1,x+26*m,y-4);
+      ctx.quadraticCurveTo(x+6*m,y+6,x-7*m,y+9); ctx.fill();
+      ctx.fillStyle = lg;
+    }else if(pal.persona==='obsidian'){
+      tuft(19,5,3,1.3); tuft(23,8,5,1.7); tuft(26,11,6,2.4);
+      tuft(29,13,8,2.6); tuft(32,17,5,3.3);
+    }else if(pal.lashLight){
+      tuft(16,4,3,1.5);tuft(21,7,5,2);tuft(24,11,7,3);
+      tuft(27,17,10,4.3);tuft(29,15,6,2.2);tuft(31,21,8,5.2);tuft(33,15,2,2.1);
     }else{
     tuft(15, 3, 5, 1.6); tuft(21, 6, 7, 2.3); tuft(23, 10, 11, 3.5);
     tuft(26, 13, 11, 2.2); tuft(27, 18, 14, 5.3); tuft(30, 15, 8, 3.8);
@@ -182,9 +259,9 @@ function drawEye(ctx, cx, cy, m, o, pal) {
       const [x, y] = outer[j], q = outer[j - 1];
       glaze(ctx, x, y + 4, w, 3, Math.atan2(y - q[1], x - q[0]), '#d39cbf', a);
     }
-    if(pal.persona==='kaguya'){
+    if(pal.persona==='kaguya'||pal.lashLight){
       // A cool sliver at the lash roots contrasts with the warm outer wing.
-      ctx.lineCap='round';ctx.strokeStyle='rgba(178,182,251,.48)';ctx.lineWidth=1.38;
+      ctx.lineCap='round';ctx.strokeStyle=pal.lashLight||'rgba(178,182,251,.48)';ctx.lineWidth=1.38;
       ctx.beginPath();
       for(let k=11;k<=19;k++){
         const [x,y]=U[k]; if(k===11)ctx.moveTo(x,y-1.55);else ctx.lineTo(x,y-1.55);
@@ -193,9 +270,20 @@ function drawEye(ctx, cx, cy, m, o, pal) {
     }
     ctx.restore();
     { const a = U[0], b = U[2]; ctx.beginPath(); ctx.moveTo(b[0], b[1] - 1.2); ctx.quadraticCurveTo(a[0], a[1] - 0.6, a[0] - m * 6.5, a[1] + 4.6); ctx.quadraticCurveTo(a[0] - m * 0.5, a[1] + 2.2, b[0], b[1] + 1.4); ctx.closePath(); ctx.fill(); }
-    ctx.fillStyle = pal.crease; ctx.beginPath(); ctx.moveTo(...c0);
-    ctx.quadraticCurveTo(...c1, ...c2);
-    ctx.quadraticCurveTo(c1[0] - m * 1.4, c1[1] + 4, ...c0); ctx.fill();
+    ctx.fillStyle = pal.crease; ctx.beginPath();
+    if (fold) {
+      ctx.moveTo(...fold[0]);
+      for (let i=1; i<fold.length; i++) ctx.lineTo(...fold[i]);
+      for (let i=fold.length-2; i>=0; i--) {
+        const [x,y] = fold[i];
+        ctx.lineTo(x,y+1.35*Math.sin(Math.PI*i/(fold.length-1)));
+      }
+    } else {
+      ctx.moveTo(...c0);
+      ctx.quadraticCurveTo(...c1, ...c2);
+      ctx.quadraticCurveTo(c1[0] - m * 1.4, c1[1] + 4, ...c0);
+    }
+    ctx.fill();
     // Soft lower waterline, with very short tapered lashes only at the outer corner.
     const line = (a, b, dy, ink, width, alpha) => {
       ctx.globalAlpha = alpha; ctx.lineWidth = width; ctx.strokeStyle = ink; ctx.lineCap = 'round';
@@ -245,10 +333,51 @@ function sparkle(ctx, x, y, w, h, fill) {
   ctx.quadraticCurveTo(-.12, -.14, 0, -1);
   ctx.fill(); ctx.restore();
 }
+// The tall pupil sits beneath a wine-coloured veil. Short radial fibres
+// and a narrow coral reflection catch the light along the lower edge.
+function drawCamelliaIris(ctx, pal) {
+  const rx = IRIS_RX, ry = IRIS_RY;
+  ctx.translate(IRIS_BOX, IRIS_BOX + 1);
+  ctx.scale(pal.irisScale, pal.irisScale);
+  ctx.beginPath(); ctx.ellipse(0,0,rx,ry,0,0,Math.PI*2); ctx.clip();
+  const g = ctx.createLinearGradient(0,-ry,0,ry);
+  g.addColorStop(0,pal.irisTop); g.addColorStop(.36,pal.irisUpper);
+  g.addColorStop(.68,pal.irisMid); g.addColorStop(.88,pal.irisLow); g.addColorStop(1,pal.irisBottom);
+  ctx.fillStyle = g; ctx.fillRect(-42,-42,84,84);
+  for (let i=0; i<38; i++) {
+    ctx.save(); ctx.rotate(i*.165); ctx.fillStyle = i%2 ? '#ff9e8728' : '#3c0d2035';
+    ctx.beginPath(); ctx.moveTo(-1,20); ctx.lineTo(Math.cos(i*2)*3,38); ctx.lineTo(1,26);
+    ctx.fill(); ctx.restore();
+  }
+  const veil = ctx.createRadialGradient(0,-5,5,0,-1,31);
+  veil.addColorStop(.1,'#20071fd6'); veil.addColorStop(.63,'#310b2830'); veil.addColorStop(1,'#ff2a6200');
+  ctx.fillStyle = veil; ctx.fillRect(-42,-42,84,84);
+  ctx.strokeStyle = '#ffe4cc75'; ctx.lineWidth = 1.15;
+  ctx.beginPath(); ctx.arc(0,-2,31,.55,2.22); ctx.stroke();
+  const oval = (x,y,a,b,t,c) => {
+    ctx.fillStyle = c;
+    ctx.beginPath(); ctx.ellipse(x,y,a,b,t,0,Math.PI*2); ctx.fill();
+  };
+  for (let j=0; j<4; j++) {
+    ctx.save(); ctx.translate(0,-4); ctx.rotate(.7*j-.85);
+    oval(0,24,1.1,3.7,.39,'#ffcebd59'); ctx.restore();
+  }
+  oval(0,-6,9,25,0,pal.pupil);
+  glaze(ctx,0,25,37,17,0,pal.irisLow,.45);
+  oval(-8,19,13,3.5,-.28,'#ff8885');
+  oval(-17,-2,6,2.7,-.26,'#fff6df');
+  oval(-10,-2,1.8,1.4,0,'#fff');
+  ctx.strokeStyle = pal.irisRim; ctx.lineWidth = 4.2;
+  ctx.beginPath(); ctx.ellipse(0,0,rx,ry,0,0,Math.PI*2); ctx.stroke();
+}
 function drawIrisTile(ctx, S, pal) {
   const k = S / (IRIS_BOX * 2);
   ctx.save(); ctx.scale(k, k);
   const ix = IRIS_BOX, iy = IRIS_BOX, rx = IRIS_RX, ry = IRIS_RY;
+  if (pal.persona === 'crimson') {
+    drawCamelliaIris(ctx,pal);
+    ctx.restore(); return;
+  }
   if (pal.irisScale) {
     ctx.translate(ix, iy); ctx.scale(pal.irisScale, pal.irisScale);
     ctx.translate(-ix, -iy);
@@ -299,7 +428,15 @@ function drawIrisTile(ctx, S, pal) {
   glaze(ctx, -3, 10, 13, 9, .12, pal.irisMid, .48);
   ctx.strokeStyle = hexA(deep, .59); ctx.lineWidth = 1.6;
   ctx.beginPath(); ctx.ellipse(0, 0, 12.8, 16.8, 0, .28, 2.97); ctx.stroke();
-  if (pal.persona === 'astral') sparkle(ctx, 0, 1, 7.2, 13, pal.moon);
+  // The iris crest moves with the gaze, under the reflections on the cornea.
+  if(pal.persona==='astral'){
+    // A muted reflection inside the violet pupil, below the white highlights.
+    sparkle(ctx,0,1,4.4,7.8,'rgba(175,184,245,.44)');
+  }
+  if(pal.persona==='obsidian'){
+    // An amber edge around a rounder pupil, without a pointed slit.
+    glaze(ctx,9,7,3.5,6,-.38,'#ffce7e',.55);
+  }
   ctx.restore();
   // the light from below: a bright crescent along the lower rim, and under it the paler band of a cel with a hard upper edge
   g = ctx.createRadialGradient(ix, iy + ry * 1.02, 1, ix, iy + ry * 0.8, ry * 0.78);
@@ -363,6 +500,32 @@ function drawBrow(ctx, cx, cy, m, o, pal) {
   const ti = o.tilt || 0, ra = o.raise || 0;
   ctx.save(); ctx.translate(cx, cy - 77 - ra + ti * 2); ctx.scale(m, 1); ctx.rotate((pal.browAngle || 0) - ti * .15);
   ctx.fillStyle = pal.brow;
+  // The combed brow of the imperial knight, the low straight blade,
+  // the swept brow and the soft arch have different silhouettes.
+  if(pal.persona==='astral'){
+    ctx.beginPath();ctx.moveTo(-59,9);ctx.lineTo(-49,-2);
+    ctx.bezierCurveTo(-22,-5,12,-6,28,-8);ctx.quadraticCurveTo(48,-6,70,9);
+    ctx.quadraticCurveTo(44,-1,26,0);ctx.lineTo(-45,11);ctx.fill();
+    ctx.restore();return;
+  }
+  if(pal.persona==='naval'){
+    ctx.beginPath();ctx.moveTo(-48,3);ctx.quadraticCurveTo(-40,-5,8,-6);
+    ctx.quadraticCurveTo(45,-7,65,2);ctx.quadraticCurveTo(28,-4,-37,6);
+    ctx.quadraticCurveTo(-48,7,-48,3);ctx.fill();ctx.restore();return;
+  }
+  if(pal.persona==='crimson'){
+    ctx.translate(0,m===1?2:6);ctx.beginPath();ctx.moveTo(-55,6);
+    ctx.bezierCurveTo(-44,-3,20,-11,38,-8);
+    ctx.quadraticCurveTo(53,-6,67,4);ctx.quadraticCurveTo(42,-2,25,0);
+    ctx.lineTo(-44,9);ctx.quadraticCurveTo(-52,10,-55,6);ctx.fill();
+    ctx.restore();return;
+  }
+  if(pal.persona==='obsidian'){
+    ctx.translate(0,3);ctx.beginPath();ctx.moveTo(-53,6);
+    ctx.quadraticCurveTo(27,-14,47,-4);ctx.lineTo(63,4);
+    ctx.quadraticCurveTo(35,-4,-43,10);ctx.quadraticCurveTo(-53,11,-53,6);
+    ctx.fill();ctx.restore();return;
+  }
   // Taper the brow up to its arch, then to a fine outer point. The light
   // feathering on the bridge softens the transition from skin to brow.
   ctx.beginPath(); ctx.moveTo(-55, 7);
@@ -408,28 +571,27 @@ function drawMaskTile(ctx, ox, oy, tw, th, st, pal) {
   ctx.save();
   ctx.translate(ox, oy); ctx.beginPath(); ctx.rect(0, 0, tw, th); ctx.clip();
   ctx.scale(k, k);
-  const ink = { browAngle: pal.browAngle, brow: '#0000ff', lash: '#0000ff', cornerBlush: 'rgba(0,0,0,0)' };
+  const ink = { persona:pal.persona, browAngle: pal.browAngle, brow: '#0000ff', lash: '#0000ff', cornerBlush: 'rgba(0,0,0,0)' };
   ctx.fillStyle = '#0000ff';
   for (const [ex, m, o] of eyes) {
     // Her blink uses blue as an independent brow stencil. Including
     // the lash band here would retain a second row when her eyes close.
     if (pal.persona !== 'kaguya') {
       if (o.happy) drawHappyEye(ctx, ex, ey, m, ink);
-      else { ctx.fillStyle = '#0000ff'; lashPath(ctx, eyeCurves(ex, ey, m, o), m); ctx.fill(); }
+      else { ctx.fillStyle = '#0000ff'; lashPath(ctx, eyeCurves(ex, ey, m, o, pal), m); ctx.fill(); }
     }
     drawBrow(ctx, ex, ey, m, st.brow || {}, ink);
   }
   ctx.restore();
   const img = ctx.getImageData(ox, oy, tw, th), d = img.data;
-  const yAt = (P, x) => { for (let i = 0; i < P.length - 1; i++) { const a = P[i], b = P[i + 1]; if ((x - a[0]) * (x - b[0]) <= 0 && a[0] !== b[0]) return a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]); } return null; };
   const cl = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
   const ER = 1.3, AA = 1.2 / k;   // inset from the lid lines, and edge softness (face units)
   for (const [ex, m, o] of eyes) {
     if (o.happy || !(o.open > 0.12)) continue;
-    const C = eyeCurves(ex, ey, m, o), U = C.U, L = C.L, n = C.n;
+    const C = eyeCurves(ex, ey, m, o, pal), U = C.U, L = C.L, n = C.n;
     const xa = Math.min(U[0][0], U[n][0]), xb = Math.max(U[0][0], U[n][0]);
     for (let px = Math.max(0, Math.floor(xa * k)); px <= Math.min(tw - 1, Math.ceil(xb * k)); px++) {
-      const xu = (px + 0.5) / k, yU = yAt(U, xu), yL = yAt(L, xu);
+      const xu = (px + 0.5) / k, yU = lidY(U, xu), yL = lidY(L, xu);
       if (yU === null || yL === null || yL - yU < 0.5) continue;
       // The top 1/16 of the mask lies well outside the iris. Store the upper
       // and lower lid UVs there for continuous blinks, including custom eye shapes.
@@ -496,15 +658,15 @@ function drawEyeTile(ctx, ox, oy, tw, th, st, pal) {
     ctx.fillStyle = lunar?'rgba(67,35,53,.85)':pal.mole;
     ctx.beginPath(); ctx.arc(exR + 44, ey + 50, lunar?2.18:2.8, 0, Math.PI * 2); ctx.fill();
   } else if (pal.persona === 'crimson') {
-    ctx.fillStyle = '#b13655';
-    for (const [x, y, r] of [[-43, 52, -.54], [-36, 48, .56]]) {
-      ctx.beginPath(); ctx.ellipse(exL + x, ey + y, 2.4, 5.5, r, 0, Math.PI * 2); ctx.fill();
-    }
+    // A single sliver of red beneath the outer lid.
+    const x=exL-47,y=ey+40;
+    ctx.fillStyle='#9d2242';ctx.beginPath();ctx.moveTo(x-4,y-5);
+    ctx.quadraticCurveTo(x+9,y+2,x+5,y+8);
+    ctx.quadraticCurveTo(x-1,y+9,x-4,y-5);ctx.fill();
+    ctx.fillStyle='#ff99a1';ctx.beginPath();ctx.ellipse(x+2,y+3,1.3,2.7,-.6,0,Math.PI*2);ctx.fill();
   } else if (pal.persona === 'naval') {
-    ctx.fillStyle = 'rgba(158,80,79,.44)';
-    for (const side of [-1, 1]) for (const [x, y, r] of [[-4,56,1.7],[12,48,1.4],[28,57,1.8],[44,49,1.5],[54,59,1.1]]) {
-      ctx.beginPath(); ctx.arc((side < 0 ? exL : exR) + side * x, ey + y + side*x*.042, r, 0, Math.PI*2); ctx.fill();
-    }
+    ctx.fillStyle='rgba(56,27,45,.82)';
+    ctx.beginPath();ctx.arc(exL-48,ey+36,3.45,0,Math.PI*2);ctx.fill();
   } else if (pal.persona === 'astral') {
     sparkle(ctx, X(0), ey - 74, 10, 20, '#9266be');
     sparkle(ctx, X(0), ey - 74, 5, 12, '#b8ecff');
@@ -522,9 +684,15 @@ function drawMouthTile(ctx, ox, oy, tw, th, kind, pal) {
   ctx.translate(ox, oy); ctx.beginPath(); ctx.rect(0, 0, tw, th); ctx.clip();
   ctx.scale(k, k);
   const X = (xm) => (xm - MOUTH_DESIGN[0]) * UPM, Y = (ym) => (MOUTH_DESIGN[1] + MOUTH_DESIGN[3] - ym) * UPM;
-  const cx = X(0), cy = Y(1.5545), ny = Y(1.5807);
+  const cx = X(0), cy = Y(1.5545)+(pal.lipY||0), ny = Y(1.5807);
   // The narrow bridge turns into a small triangular plane at the nose tip.
-  if(pal.persona==='kaguya'){
+  if(pal.persona==='astral'){
+    glaze(ctx,cx+6,ny+1,7,14,-.28,'#a55264',.18);
+    glaze(ctx,cx-2,ny-3,5,10,-.06,'#fff5e8',.62);
+    ctx.fillStyle='rgba(140,66,76,.63)';
+    ctx.beginPath();ctx.moveTo(cx+4,ny-9);ctx.lineTo(cx+10,ny+6);
+    ctx.lineTo(cx+2,ny+10);ctx.lineTo(cx+6,ny+5);ctx.fill();
+  }else if(pal.persona==='kaguya'||pal.lashLight){
     glaze(ctx,cx-3,ny-2,7,6,-.47,'#fff4ed',.38);
     ctx.fillStyle=pal.noseHi;
     ctx.beginPath();ctx.ellipse(cx-3,ny,2.55,1.48,-.72,0,Math.PI*2);ctx.fill();
@@ -551,8 +719,10 @@ function drawMouthTile(ctx, ox, oy, tw, th, kind, pal) {
   ctx.strokeStyle = pal.mouthLine;
   if (kind === 'neutral' || kind === 'soft' || kind === 'firm' || kind === 'smile') {
     const w = (kind === 'firm' ? 25 : kind === 'smile' ? 37 : kind === 'soft' ? 34 : 31) * (pal.lipWidth || 1);
-    const c = kind === 'firm' ? -1.6 : (kind === 'smile' ? 9 : kind === 'soft' ? 5.6 : 2.7) + (pal.smile || 0);
-    const left = cy - c * .64, right = cy - c;
+    const c = kind === 'firm' ? (pal.firmCurve??-1.6) : (kind === 'smile' ? 9 : kind === 'soft' ? 5.6 : 2.7) + (pal.smile || 0);
+    const left=cy-c*(pal.persona==='astral'?.93:.64);
+    const right=cy-c-((kind==='firm'||pal.persona==='obsidian'||pal.persona==='crimson')?pal.corner||0:0);
+    const depth=pal.persona==='naval'?13:pal.persona==='crimson'?14:pal.persona==='astral'?16:18;
     // One corner rises first. Diffuse colour at the edges gives the line a
     // softer middle break, with a much smaller glint on the lower lip.
     lipTint(cy + 3, w + 3, 14);
@@ -561,7 +731,7 @@ function drawMouthTile(ctx, ox, oy, tw, th, kind, pal) {
     ctx.beginPath(); ctx.moveTo(cx - w, left);
     ctx.bezierCurveTo(cx - w * .4, cy + 1, cx - 12, cy - 9, cx, cy - 4);
     ctx.bezierCurveTo(cx + 10, cy - 8, cx + w * .4, cy + 1, cx + w, right);
-    ctx.bezierCurveTo(cx + w * .39, cy + 18, cx - w * .37, cy + 17, cx - w, left); ctx.fill();
+    ctx.bezierCurveTo(cx + w * .39, cy + depth, cx - w * .37, cy + depth-1, cx - w, left); ctx.fill();
     glaze(ctx, cx - 4, cy + 8, 16, 4.5, .09, pal.lipHi, .48);
     ctx.globalAlpha = 1;
     const ink = ctx.createLinearGradient(cx - w, 0, cx + w, 0);
@@ -577,7 +747,7 @@ function drawMouthTile(ctx, ox, oy, tw, th, kind, pal) {
       const x = cx + w * sign, y = sign === 1 ? right : left;
       ctx.beginPath(); ctx.ellipse(x, y, pal.persona==='kaguya'?1.84:2.4, 1.7, -sign * .68, 0, Math.PI * 2); ctx.fill();
     }
-    gloss(cy + 8);
+    gloss(cy + (pal.lid?depth*.45:8));
   } else if(kind==='cat'&&pal.persona==='kaguya') {
     // Preserve the double curve of the studio's omega smile, but use
     // the same width and lower-lip detail as her other expressions.
@@ -639,8 +809,6 @@ function finishData(c) {
 }
 // res: eye tile width in px (1024 = full, 512 = light)
 export function makeFaceAtlas(pal = defaultFacePalette(), res = 1024, maxEdge = 2048) {
-  EYE_TILT = pal.eyeTilt || 0;
-  EYE_HEIGHT = pal.eyeHeight || 1;
   // Keep every atlas within a 2048 px edge, including the five eye rows (4096 for a face that is seen close on a device
   // that has it: the eye band is then 1024 px across instead of 648, and the lashes stay drawn lines in a close-up).
   const maxTile = Math.floor((maxEdge / EYE_ROWS / 8) / (EYE_DESIGN[3] / EYE_DESIGN[2])) * 8;
@@ -648,8 +816,14 @@ export function makeFaceAtlas(pal = defaultFacePalette(), res = 1024, maxEdge = 
   const ec = document.createElement('canvas'); ec.width = tw * EYE_COLS; ec.height = th * EYE_ROWS;
   const ex = ec.getContext('2d');
   // Her combat stare narrows slightly. Use the very same curves to stencil the iris and moving lids.
-  const states = (pal.persona === 'mikage' || pal.persona === 'obsidian') ? EYE_STATES.map((st,i) => i !== EYES.sharp ? st :
-    { l:E(.918,{sharp:.49,lower:.18}), brow:{raise:1.64,tilt:.61} }) : EYE_STATES;
+  const stare=pal.stare||(pal.persona==='mikage'?[.918,.49,.18,1.64,.61]:null);
+  const states=stare?EYE_STATES.map((st,i)=>{
+    if (pal.persona === 'crimson' && i === EYES.sharpHalf)
+      return { ...st, brow: { raise: stare[3], tilt: stare[4] } };
+    if(i!==EYES.sharp)return st;
+    const [open,sharp,lower,raise,tilt]=stare;
+    return {l:E(open,{sharp,lower}),brow:{raise,tilt}};
+  }):EYE_STATES;
   states.forEach((st, i) => drawEyeTile(ex, (i % EYE_COLS) * tw, Math.floor(i / EYE_COLS) * th, tw, th, st, pal));
   // mask atlas at half resolution, same layout
   const kw = tw / 2, kh = th / 2;

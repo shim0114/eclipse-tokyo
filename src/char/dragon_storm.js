@@ -94,19 +94,30 @@ export class DragonStorm{
    this.stroke(this.twig,id*3+f+1,power*.73,w*.6,.96);
   }
  }
- update(d,action,p){
+ update(d,action,p,discharge=0){
   // The second, much smaller beat dies fully away between heart cycles.
   const beat=(d.time+.95)%4.83;
   let heart=.898*gauss((beat-1.74)/.205)+.556*gauss((beat-2.10)/.272);
-  const fly=action==='flight',load=fly?ds(.012,.106,p)*(1.-ds(.784,.896,p)):0;
+  const fly=action==='flight',nova=action==='nova',pillars=action==='pillars';
+  const load=fly?ds(.012,.106,p)*(1.-ds(.784,.896,p)):
+   nova?ds(.043,.52,p)*(1-ds(.684,.835,p)):
+   pillars?ds(.036,.206,p)*(1-ds(.866,.962,p)):0;
   let crest=0;
   if(fly)for(const stroke of crests)crest+=gauss((p-stroke)/.031);
   if(fly)heart=Math.max(heart,.95*gauss((p-.1)/.055),.79*gauss((p-.707)/.094));
+  if(nova){
+   crest=.67*gauss((p-.527)/.075)+1.26*gauss((p-.65)/.028);
+   heart=Math.max(heart,load*(.61+.51*crest));
+  }
+  if(pillars){
+   crest=1.25*discharge;
+   heart=Math.max(heart,load*(.69+.51*crest));
+  }
   d.uniforms.uHeart.value=.69*heart*(action==='death'?1.-ds(0,.37,p):1);
   d.uniforms.uStorm.value=load*(.27+.67*crest);
   this.mesh.visible=load>.001;
   if(!this.mesh.visible)return;
-  this.power=load*(.84+.69*crest);this.clock=p*4.2;this.count=0;
+  this.power=load*(.84+.69*crest);this.clock=p*(nova?2.55:pillars?3.45:4.2);this.count=0;
   const local=this.local.copy(d.root.matrixWorld).invert();
   for(const wing of d.wings){
    const s=wing.side;
@@ -123,8 +134,20 @@ export class DragonStorm{
    this.arcChain(shoulder,wrist,.67,.35,.64,.97,.182);
    this.arcChain(wrist,tip,.56,.21,.75,fronts,.194);
    this.arcChain(tip,spur,.31,-.76,.72,.87,.163);
-   wake.copy(tip);wake.z-=3.15+1.58*crest;wake.x+=s*.65;wake.y+=.39*Math.sin(37*p+s);
-   this.arcChain(tip,wake,.22,-.15,.61,.93,.176,.95);
+   if(nova){
+    // Charge between the wing digits, then ground both arcs on the stomp.
+    const ground=ds(.565,.65,p);
+    wake.set(s*7.68,.08,-1.58+.54*Math.sin(42*p+s)).lerp(elbow,1-ground);
+    this.arcChain(tip,wake,.22,-.15,.46,.93+.38*ground,.176,.95-.81*ground);
+   }else if(pillars){
+    // Upward leaders echo each volley without drawing a new floor target.
+    wake.copy(tip);wake.x-=s*(.62+.31*Math.sin(27*p+s));wake.z+=.72;
+    wake.y+=1.12+1.57*crest;
+    this.arcChain(tip,wake,.16,-.13,.49,.74+.44*crest,.17,.92);
+   }else{
+    wake.copy(tip);wake.z-=3.15+1.58*crest;wake.x+=s*.65;wake.y+=.39*Math.sin(37*p+s);
+    this.arcChain(tip,wake,.22,-.15,.61,.93,.176,.95);
+   }
    this.arcChain(horn,elbow,.87,-.42,.69,.70,.154);
    this.arcChain(brow,horn,.18,.05,.32,.81,.121);
    this.arcChain(jowl,neck,-.28,.15,.38,.66,.123);

@@ -1,5 +1,4 @@
-// Each accessory sits on the actual bind surface. The jacket and breast pin, for example,
-// sample leather's own relief, not the bare silhouette. All fittings share one draw call.
+// Each accessory follows its bind surface. All fittings share one draw call.
 import { SHOULDER_HALF } from './frame_sculpt.js';
 const V=(x,y,z)=>new THREE.Vector3(x,y,z);
 const PI=Math.PI, TAU=PI*2, sin=Math.sin,cos=Math.cos;
@@ -32,7 +31,7 @@ export function tailor(st,sdf,put,wire,bead,inlay){
        return v(cos(a)*b,sin(a)*b,.14+.27*sin(t*PI)+.18*(1-t)-.48*(u-.5)**2);
      };
      band(5,8,at,c);
-     wire(line(12,u=>u<.5?at(0,u*2):at(1,2-2*u)),.0012,gold);
+     wire(line(12,u=>u<.5?at(0,u*2):at(1,2-2*u)),Math.min(.0012,r*.065),gold);
    }
    bead(v(0,0,.35),.34*r,gold);bead(v(0,0,.59),.225*r,pearl);
  }
@@ -83,19 +82,15 @@ export function tailor(st,sdf,put,wire,bead,inlay){
    inlay(1.343,.0168,.033);
    for(let m of [-1,1])wire(line(18,t=>wall(m*(.015+.025*t),1.343-.008*Math.sin(PI*t),.0014)),.00121,gold);
  }else if(st===4){
-   for(let j=0;j<2;j++){
-     const pt=t=>wall(.084*(t*2-1),1.437-(.11-.04*j)*sin(PI*t),.005+j*.002);
-     wire(line(40,pt),.0014,gold);
-     for(let i=0;i<23;i++)bead(pt((i+1)/24),.0037,j?pearl:gold);
-   }
-   pin(wall(0,1.322,.008),.021,pearl);
+   // A single fine chain, a tiny five-petal setting and four seed pearls.
+   const pt=t=>wall(.057*(2*t-1),1.445-.059*sin(PI*t),.0033);
+   wire(line(48,pt),.00078,gold);
+   for(const t of [.19,.29,.71,.81])bead(pt(t),.00164,pearl);
+   bead(pt(.5),.0023,gold);
+   pin(wall(0,1.376,.0043),.0085,pearl);
  }else if(st===5){
+   // Sleeve tabs belong to the jacket mesh and follow its rolled leather.
    lanyard(1,.26,2.16,1.034,silver);lanyard(1,.36,1.66,.999,silver);
-   for(let m of [-1,1]){
-     shoulder(m,.041,.058,.054,lacquer,silver,.21);
-     for(let j=0;j<4;j++)bead(wall(m*(.102-.01*j),1.402-.015*j,.021),.0036,silver);
-   }
-   pin(wall(-.086,1.378,.019),.021,garnet,6,-.2);
  }else if(st===7 || st===8){
    const q=st===7, material=q?garnet:crystal;
    for(let j=0;j<(q?3:2);j++){
@@ -113,13 +108,6 @@ export function tailor(st,sdf,put,wire,bead,inlay){
      wire(line(13,cord),.0016,gold);
      for(let j=0;j<4;j++)bead(cord(1-j*.067),.0039,j%2?pearl:material);
    }
- }else if(st===9){
-   for(let m of [-1,1]){
-     for(let j=1;j>=0;j--)shoulder(m,.025+.054*j,.065,.054-.01*j,j?lacquer:blue,pearl,.47);
-     const pt=t=>wall(m*(.052*sin(PI*t)+.012),1.431-.086*t,.00155);
-     wire(line(18,pt),.0023,silver);wire(line(16,t=>pt(.39+t*.4)),.0032,blue);
-   }
-   inlay(1.341,.0142,.028,silver,blue);
  }else if(st===11){
    const at=(u,t)=>arm(-1,.116+.072*t,(u-.5)*TAU,.043+.003*sin(PI*t));
    band(30,5,at,lacquer);

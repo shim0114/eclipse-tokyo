@@ -88,7 +88,7 @@ export class BattleReadout {
     // The story duelists commit a form change once their current attack
     // ends. Damage in excess of the phase gate is discarded by the boss.
     const actor = this.G.flow?.boss;
-    const gate = actor?.immortal && actor.isBoss ? [.66,.33,0][actor.phase] : 0;
+    const gate = actor?.immortal && actor.isBoss && actor.kind!=='emperor' ? [.66,.33,0][actor.phase] : 0;
     k = Math.max(gate || 0,ratio(k));
     this.enemyLife = k;
     this.balance = ratio(br);

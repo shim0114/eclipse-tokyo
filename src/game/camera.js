@@ -65,7 +65,7 @@ export class GameCamera {
     // the camera behind. The ground warning and the player's feet stay in view.
     const flight = dragon?.art?.active?.kind === 'flight' ? dragon.art.active : null;
     const rising = flight ? 1.2*Math.min(1,Math.max(0,(.913-flight.age/flight.end)/.15)) :
-      dragon && ['slam', 'transform'].includes(dragon.art?.active?.kind) ? 1 : 0;
+      dragon && ['slam', 'transform', 'pillars'].includes(dragon.art?.active?.kind) ? 1 : 0;
     if(flight)this.loftT=Math.max(this.loftT,rising*.57);
     this.dragonRise = dragon ? this.dragonRise + (rising - this.dragonRise) * follow(rawDt, 4.5) : 0;
     // A small push and roll with acceleration, independent of combat timing.

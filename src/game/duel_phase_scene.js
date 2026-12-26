@@ -32,7 +32,7 @@ function waterReleaseShot(b,gy,t,ease) {
 const STYLE = {
   scarlet: { col: [2.6, .5, .95], pale: [2.3, 1.75, 2.05],
     say: [null, null],
-    warn: ['結晶の鎧……！ 連撃が長くなります！', '聖紅の剣——空からも降ってきます！'] },
+    warn: ['結晶の雨……！ 剣を止めても降り続いています！', '雨が激しくなりました！ 足元に気をつけて！'] },
   water: { col: [.5, 2.2, 2.05], pale: [1.55, 2.3, 2.35],
     say: [null, '本物を見切れますか？'],
     warn: [null, '分身も斬ってきます！'] },
