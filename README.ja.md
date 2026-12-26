@@ -8,13 +8,15 @@ Version 1.0　｜　2026年12月17日公開　｜　[Game Jam #1](https://openga
 
 3D 描画に対応したパソコンで遊べます。キーボードとマウスのほか、コントローラーにも対応しています。
 
-## このブランチについて
+## 手元で遊ぶ
 
-[OpenGame の公開履歴](https://opengame.io/g/f63x59wciq#updates)を通常版と分けて記録しています。提出時のファイルと、対応するソースの版は未確認です。**ゲームは上の「OpenGame で遊ぶ」から開けます。** このブランチの ZIP に入っているのは公開記録のみです。
+[OpenGame 版の ZIP をダウンロード](https://github.com/shim0114/eclipse-tokyo/archive/refs/heads/opengame-edition.zip)して展開し、[index.html](index.html) を WebGL 対応のパソコンのブラウザーで開きます。ビルドは不要です。すぐに戦闘を始めるには「Lunar Tide（月下演武）」を選びます。
+
+このブランチには、ボイス追加前の [OpenGame Version 1.0](https://opengame.io/g/f63x59wciq#updates) を保存しています。BGM と効果音は当時のままです。公開版の HTML から、OpenGame が配信時に挿入するスクリプト2本だけを除きました。提出時の ZIP と元のソースコミットは未確認です。
 
 ## 比較用のソース
 
-次の2版にはどちらも「月下演武」の五連戦があり、ロード画面で見分けられます。OpenGame への提出版と同一かどうかは確認できていません。
+次の2版にも「月下演武」の五連戦があります。どちらのビルドも OpenGame 版とは異なります。
 
 | サイト保存版 | ロード画面 | ソース |
 | --- | --- | --- |
