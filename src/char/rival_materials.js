@@ -76,6 +76,10 @@ Surf surface(vec3 p,vec3 N){
   float edge=pow(clamp(1.0-lit,0.,1.),2.);
   vec3 rich=mix(C_BASE,C_ACCENT,.34+uCostumePhase*.052);
   vec3 accent=mix(C_BASE,C_ACCENT,.66);
+  if(uKind>.5 && uKind<1.5){
+    rich*=vec3(1.34,.61,.68);
+    accent*=vec3(1.14,.72,.74);
+  }
   gSoftSpec=1.;
   if(id<1.5||id>6.5){
     vec3 silkCol=C_BASE;

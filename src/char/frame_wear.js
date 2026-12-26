@@ -90,8 +90,28 @@ export function buildFrameLeatherLayers(rig, pal, lite = false) {
   const { grid, merge, tube, interpolate, jacketPoint, surfaceZ, radialPoint, thighPoint, fromMesh, material, skin, GARMENT } = leatherKit;
   const build = pal.frameShape ? { shape: pal.frameShape } : {};      // (cut for the build of whoever wears it)
   const layers = [], sdf = buildFrameBodySDF(rig, 'leather', build), torso = buildFrameBodySDF(rig, 'leather', Object.assign({ noArms: true }, build));
+  // The welt and its inset share the pocket batch. Two rows of saddle
+  // stitching run along the folds, in the coordinates of the leather strip.
+  const welts = /* glsl */`
+#define surface baseWelt
+${GARMENT}
+#undef surface
+Surf surface(vec3 p, vec3 N){
+  Surf s=baseWelt(p,N);
+  if(vData.w>.5){
+    float u=vData.x,v=vData.y;
+    float stitch=(line(.107,.014,u)+line(.893,.014,u))*dash(v*37.);
+    float fold=strip(.20,.80,u);
+    s.base=mix(C_LEATHER*.48,C_LEATHER*1.12,fold);
+    s.base+=vec3(.114,.099,.132)*stitch;
+    if(vData.w>1.5)s.base=vec3(.163,.051,.132)*(.68+.32*fold);
+    s.spec=.18;s.gloss=52.;gCoat=.27;
+  }
+  return s;
+}`;
   const add = (name, mesh, part = 0) => {
-    const geometry = fromMesh(mesh, sdf, rig), set = material(GARMENT, geometry, pal, { aData: true, doubleSide: true, uniforms: { uPart: { value: part } } });
+    const shader = name === 'leather-jacket-pocket-welts' ? welts : GARMENT;
+    const geometry = fromMesh(mesh, sdf, rig), set = material(shader, geometry, pal, { aData: true, doubleSide: true, uniforms: { uPart: { value: part } } });
     set.uniforms.uOutlineW.value = part === 2 ? 0.00025 : 0.00055;
     const item = { name, geometry, set, mesh: skin(geometry, set, rig, name) }; layers.push(item); return item;
   };
@@ -166,7 +186,52 @@ export function buildFrameLeatherLayers(rig, pal, lite = false) {
       const crease = 0.0015 * Math.sin(t * 145 + Math.sin(a) * 2) * Math.exp(-Math.pow((t - 0.265) / 0.070, 2));
       const r = (t > 0.03 ? Math.max(rad, Math.min(armR(t, a) + 0.0045, rad + 0.013)) : rad) + crease; return [shoulder.x + side * S2 * (t + Math.cos(a) * r), shoulder.y - S2 * t + S2 * Math.cos(a) * r, shoulder.z + Math.sin(a) * r];
     };
-    add('leather-sleeve-' + suffix, grid(25, 28, point, side > 0));
+    const rows = 25, cols = 28, stride = 3 * (cols + 1);
+    const sleeveMesh = grid(rows, cols, point, side > 0);
+    add('leather-sleeve-' + suffix, sleeveMesh);
+    // Lay the fold directly on the cut sleeve. Interpolate on its actual
+    // triangles, including the small changes where it clears the upper arm.
+    const onSleeve = (a, v, relief) => {
+      const col = ((a / TAU + 1) % 1) * cols, row = rows * v;
+      const i = Math.floor(col), j = Math.floor(row), x = col - i, y = row - j;
+      const index = j * stride + 3 * i, p = sleeveMesh.positions;
+      const normal = [side * S2 * Math.cos(a), S2 * Math.cos(a), Math.sin(a)];
+      return normal.map((n, k) => {
+        const o = index + k;
+        const base = x + y <= 1
+          ? p[o] * (1 - x - y) + p[o + 3] * x + p[o + stride] * y
+          : p[o + stride + 3] * (x + y - 1) + p[o + 3] * (1 - y) + p[o + stride] * (1 - x);
+        return base + relief * n;
+      });
+    };
+    const welt = (at, mark = 1, width = 10) => {
+      const panel = grid(26, width, at, side > 0);
+      for (let i = 3; i < panel.data.length; i += 4) panel.data[i] = mark;
+      dark.push(panel);
+    };
+    // A sloping welt rolls from the back of the shoulder towards the
+    // jacket's front seam. Only the right one opens into a zip pocket.
+    const pocketSide = side < 0;
+    const path = (u, t, lift = 0) => {
+      const w = (.15 + (pocketSide ? .57 : .32) * Math.pow(Math.sin(Math.PI * t), .65));
+      const a = -.27 + 1.97 * t + .03 * Math.sin(Math.PI * t) + w * (u - .5);
+      const v = .198 + (pocketSide ? .408 : .366) * t;
+      const roll = .0017 + .0028 * Math.sin(Math.PI * u) * Math.sin(Math.PI * t);
+      return onSleeve(a, v, roll + lift);
+    };
+    welt(path);
+    if (pocketSide) {
+      welt((u, v) => path(.32 + .36 * u, .31 + .49 * v, .0011), 2, 4);
+      for (const u of [.31, .69]) {
+        const rail = Array.from({length: 17}, (_, i) => path(u, .31 + .49 * i / 16, .0017));
+        metal.push(tube(rail, .0012, 5));
+      }
+      // The cut-out pull lies along the sleeve, with a bevel at the tip.
+      metal.push(tube([[.22,.342],[.78,.342],[.78,.377],[.22,.377],[.22,.342]]
+        .map(([u, v]) => path(u, v, .0034)), .0021));
+      metal.push(tube([[.48,.365],[.52,.423],[.23,.487],[.08,.481],[-.01,.452],[.31,.379],[.48,.365]]
+        .map(([u, v]) => path(u, v, .0054)), .0017));
+    }
     add('leather-sleeve-cuff-' + suffix, grid(4, 28, (u, v) => {
       const t = 0.460 + v * 0.023, a = u * TAU, r = Math.max(0.0288, armR(t, a) + 0.0052) + (v > 0.85 ? 0.001 : 0);
       return [shoulder.x + side * S2 * (t + Math.cos(a) * r), shoulder.y - S2 * t + S2 * Math.cos(a) * r, shoulder.z + Math.sin(a) * r];

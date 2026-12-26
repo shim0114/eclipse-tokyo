@@ -1,14 +1,16 @@
+import {inkPath} from './zanshin_ink.js';
 import {NOISE_GLSL} from '../char/toon.js';
 const vertexShader=`varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,.999,1.);}`;
 // The moon and the mountains share the same water reflection. The mask reaches
 // totality on pose frame 162, exactly when the ink grade enters the composite.
 export function zanshinSky(light){
  const T=THREE, aspect={value:16/9};
- const f={value:0}, center={value:new T.Vector2()}, radius={value:.31};
+ const f={value:0}, exitFrame={value:0}, center={value:new T.Vector2()}, radius={value:.31};
  const sky=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
-  uniforms:{f,center,radius,aspect},defines:light?{LIGHT_SKY:1}:{},vertexShader,depthTest:false,depthWrite:false,fragmentShader:`
-  varying vec2 vUv;uniform vec2 center;uniform float f,radius,aspect;
+  uniforms:{f,exitFrame,center,radius,aspect},defines:light?{LIGHT_SKY:1}:{},vertexShader,depthTest:false,depthWrite:false,fragmentShader:`
+  varying vec2 vUv;uniform vec2 center;uniform float f,exitFrame,radius,aspect;
   ${NOISE_GLSL}
+  ${inkPath}
   float fb(vec2 p){
     #ifdef LIGHT_SKY
       return .57*vnoise(p)+.28*vnoise(p*2.22+17.)+.16*vnoise(p*4.62+13.7);
@@ -126,6 +128,12 @@ export function zanshinSky(light){
     c+=vec3(.073,.089,.153)*smoothstep(.021,.28,w);
    }
    if(total>.5){
+    float part=exitFrame>0.?smoothstep(170.48,174.9,f):0.;
+    float gap=vUv.y-cutPath(vUv.x,aspect,exitFrame);
+    float side=sign(gap);
+    z+=vec2(.68,-.29)*part*side;
+    z.x+=part*.24*(torn-.5)+part*(wash-.67)*.31;
+    z.y+=part*(torn-.55)*.09;
     float b=stroke(z,1.);
     b+=.64*stroke(z*1.051+vec2(.031,.021),.64);
     b+=.37*stroke(z*1.094+vec2(.066,-.033),.412);
@@ -147,5 +155,5 @@ export function zanshinSky(light){
    gl_FragColor=vec4(max(vec3(.001),c),1.);
   }`}));
  sky.renderOrder=-440;sky.frustumCulled=false;
- return {sky,center,radius,f,aspect};
+ return {sky,center,radius,f,exitFrame,aspect};
 }

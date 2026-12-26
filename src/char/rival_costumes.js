@@ -7,6 +7,9 @@ import { applyToonSet } from './toon.js';
 import { Atelier, ease, grid, trunkOf, shellOf, limbsOf } from './rival_atelier.js';
 import { threads, foundation, couture, breeze } from './rival_materials.js';
 import { setting } from './rival_crowns.js';
+import { tailorNagi } from './nagi_finishing.js';
+import { tailorShizuru, tailorAstraya } from './tide_star_finishing.js';
+import { tailorTsubaki } from './tsubaki_finishing.js';
 import { buildWaterHeavyRegalia } from './water_heavy_regalia.js';
 export { addRivalOrnaments } from './rival_crowns.js';
 const KINDS=['naval','crimson','obsidian','astral'];
@@ -161,14 +164,6 @@ function bodice(c,armoured) {
       patch(c,torso,gore,red?7:dark?(armoured?3:7):0,'lr',.0018,28,10);
       for(const u of [.22,.75])j.line(points(20,t=>gore(u,t)),.00125,u>.5?4:6);
       if(red){
-        for(let z=0;z<3;z++){
-          const at=(u,v)=>{
-            const x=.013+(.112-z*.014)*v, y=1.235+.034*z+.073*v+.023*sin(PI*v);
-            const width=.036*pow(sin(PI*v),.72);
-            return face(s*x,y+(u-.5)*width,.017+.004*z+.007*sin(PI*u));
-          };
-          patch(c,torso,at,z===1?7:2,'r',.00135,15,6);
-        }
         const stay=(u,v)=>[s*(.03+.069*v+(u-.5)*(.009+.014*v)),1.469-.111*v,.043+.054*v+(face(s*.099,1.358,.011)[2]-.097)*v*v];
         patch(c,torso,stay,0,'lr',.0012,9,5);
         j.gem(stay(.5,.83),.0068);
@@ -195,8 +190,7 @@ function bodice(c,armoured) {
       for(const s of sides)j.line([face(s*.115,1.33,.022),face(s*.061,1.277,.028),face(0,1.294,.032)],.0024);
       j.gem(face(0,1.319,.031),.018,1.7);
     }
-    if(star)j.star(face(0,1.314,.024),.055);
-    j.gem(body.front(0,1.100,.022),.016,1.47);
+    if(!star)j.gem(body.front(0,1.100,.022),.016,1.47);
     j.gem([0,1.447,.066],.0095,1.55);
   }
 }
@@ -247,6 +241,7 @@ function gowns(c,armoured) {
     b[2]-=.062*t*t;
     return b;
   };
+  c.cloth=cloth;
   const lining=(u,v)=>{
     const a=TAU*u;
     const bottom=star?.505+.146*cos(a):red?.77+.051*cos(a):water?.749-.054*sin(a):.632+.035*cos(8*a);
@@ -291,7 +286,7 @@ function gowns(c,armoured) {
     j.line(points(35,u=>fold(u,.916,.005)),.0015,4);
     return;
   }
-  const width=star?1.23:dark?.94:red?.895:1.36;
+  const width=star?1.23:dark?.94:1.36;
   for(const s of sides) {
     const edge=star?.280:red?.456:armoured?.552:.310;
     const face=(u,v)=>{
@@ -302,15 +297,16 @@ function gowns(c,armoured) {
       return cloth(a,1.092+(end-1.092)*v,.009+.038*v*v);
     };
     patch(c,skirt,face,red?0:dark?9:11,'lrb',.0024,32,46);
+    if(red)continue; // The camellia's split train is cut separately.
     for(let i=0;i<3;i++){
       const petal=(u,v)=>{
         const radius=width*(.35+.57*pow(Math.max(0,sin(PI*v)),.77)-.286*v);
         const center=edge+.162+i*.813+.36*v*v;
         const a=s*(center+(u-.5)*radius);
-        const end=(star?.344:red?.757:.592)-.108*i+.086*(s<0&&red);
+        const end=(star?.344:.592)-.108*i;
         return cloth(a,1.09-(1.09-end)*v,.016+v*v*.061+.016*sin(PI*u));
       };
-      const slot=star?(i%2?10:1):red?(i===1?7:1):armoured?3:(i===1?7:0);
+      const slot=star?(i%2?10:1):armoured?3:(i===1?7:0);
       patch(c,skirt,petal,slot,'lr',.00185,20,12);
       j.line(points(17,t=>petal(.51,.20+t*.7)),.00114,i===0?6:4);
       if(i<2)j.gem(petal(.52,.62),.008,1.55);
@@ -329,24 +325,16 @@ function gowns(c,armoured) {
       j.gem(tasset(.5,.84),.011,1.92);
     }
   }
-  if(dark&&!armoured)for(let b=0;b<2;b++){
-    const frill=(u,v)=>{
-      const a=TAU*u;
-      return cloth(a,.947-b*.127-(.126+.029*cos(a*8))*v,.037+.035*v*v+.006*cos(a*30));
-    };
-    patch(c,skirt,frill,b?7:0,'b',.002,9,96);
-  }
   if(star) {
     const veil=(u,v)=>cloth((u-.5)*(.42+.62*sin(v*PI)),1.091-v*(.66+.115*sin(PI*u)),.021+.044*v*v+.006*sin(u*TAU));
     patch(c,skirt,veil,10,'lrb',.0026,32,16);
     for(const v of [.28,.57,.81])j.star(veil(.5,v),.024);
   }
-  if(red||dark) {
+  if(dark) {
     const at=(u,v)=>cloth(-1.57+3.14*u,1.079-v*(.083+.044*sin(PI*u)),.029);
-    patch(c,skirt,at,red?7:3,'tb',.0018,8,40);
-    if(red)j.flower(at(.27,.39),.046);
+    patch(c,skirt,at,3,'tb',.0018,8,40);
     for(const s of sides)for(const h of [.036,.059]){
-      const path=points(17,t=>cloth(s*(.096+1.38*t),1.044-h*sin(t*PI)+.011*t,.047+(armoured?.037:0)));
+      const path=points(17,t=>cloth(s*(.096+1.38*t),1.044-h*sin(t*PI)+.011*t,.067+(armoured?.043:0)));
       j.line(path,.00168);
       if(h>.05)j.gem(path[8],.0085,1.79);
     }
@@ -418,23 +406,21 @@ function sleeves(c,armoured) {
       upper.line(points(24,u=>band(u,.14),true),.0012,4,true);
       upper.gem(band(.24,.52),.009,1.74);
     } else patch(c,arm,(u,v)=>A(.094+v*.063,u*TAU,.002),star?4:0,'tb',.0016,5,28);
-    if(red||dark) {
+    if(dark) {
       for(let b=0;b<(armoured?3:2);b++){
-        if(red&&s<0&&b)continue;
         const pad=(u,v)=>A(.014+b*.033+v*(.054+.041*sin(u*PI)),u*3.68-1.32,.007+.005*b+.011*sin(v*PI));
-        patch(c,arm,pad,dark?3:red?(b?2:7):b?10:1,'tb',.0017,8,16);
+        patch(c,arm,pad,3,'tb',.0017,8,16);
         upper.line(points(14,u=>pad(u,.76)),.0015,4);
       }
     }
-    if(red&&s>0)upper.flower(A(.082,1.42,.034),.042);
     if(star) {
       const anchor=(u,v)=>A(.063+.059*v,.99+(u-.5)*(.40+.48*sin(v*PI)),.014-.011*v);
       patch(c,arm,anchor,4,'lr',.0013,8,8);
       upper.line([A(.070,1.18,.028),anchor(.5,.3),anchor(.5,.7),anchor(.5,1)],.0032,4);
     }
-    if(star||dark)for(let b=0;b<3;b++){
+    if(star)for(let b=0;b<3;b++){
       const x=.193+.035*b, y=1.548-.038*b;
-      upper.leaf(A(.064,1.07,.015),[s*x,y,.018-b*.009],.023,s*.015,star?1:3,.010,true);
+      upper.leaf(A(.064,1.07,.015),[s*x,y,.018-b*.009],.023,s*.015,1,.010,true);
       if(b===0)upper.gem(A(.070,1.18,.028),.010,1.63);
     }
     // Two crossed laces, a boot clasp and an engraved relief over the shin.
@@ -467,6 +453,8 @@ function garment(c,armoured,range) {
   gowns(c,armoured);
   const last=k.p.length/3;
   sleeves(c,armoured);
+  const draped=c.red?tailorTsubaki(c):c.dark?tailorNagi(c,armoured):
+    c.water?tailorShizuru(c):c.star?tailorAstraya(c):null;
   // Mark only hanging fabric and its embellishments, including the metal
   // piping and hem. The same wave deforms every pass, so the ink hugs it.
   const g=new THREE.BufferGeometry();
@@ -476,6 +464,7 @@ function garment(c,armoured,range) {
   g.setIndex(k.ix);
   const drape=new Float32Array(g.attributes.position.count);
   for(let i=first;i<last;i++)drape[i]=ease(1.03,.22,k.p[i*3+1]);
+  if(draped)for(let i=draped[0];i<draped[1];i++)drape[i]=ease(1.03,.22,k.p[i*3+1]);
   g.setAttribute('aDrape',new THREE.BufferAttribute(drape,1));
   const set=classicToonSet(k.surface,g,{hero:true,skinning:true,aData:true,bump:true,doubleSide:true,vertexDeform:breeze,uniforms:k.uniforms});
   set.uniforms.uOutlineW.value=.00053;

@@ -50,7 +50,7 @@ export function cast(G,home){
   // Each sitter has a different resting line through the hips, shoulders and neck.
   const bearing={
     mikage:[-.21, 6, 3,-3,-2, -.035,.028,.022, FACE.neutral],
-    tsubaki:[.28,-9,-5, 2,-4,  .046,.041,.017, FACE.smile],
+    tsubaki:[.28,-9,-5, 2,-4,  .046,.041,.017, FACE.soft],
     shizuru:[.12,-4, 4, 3, 1,  .029,-.041,.039, FACE.soft],
     nagi:[-.29, 7,-6,-2,-1,  .011,.016,.013, FACE.soft],
     astraya:[.22,-4, 3, 1,-6, .021,.077,.061, FACE.neutral]
@@ -73,7 +73,9 @@ export function cast(G,home){
   }
   function choose(id){
     const d=DUELISTS.find(d=>d.id===id),pal=lookPalette(d.look,PAL_MIKAGE);
-    const opt={lite:true,faceRes:G.qname==='low'?512:1024,faceEdge:2048};
+    const lite=d.legacy||G.qname==='low'||G.qname==='mid';
+    const opt={lite,faceRes:G.qname==='low'?512:1024,
+      faceEdge:lite?2048:Math.min(G.renderer?.capabilities?.maxTextureSize||2048,4096)};
     actor=d.legacy?createMikage(G.scene,opt):new Heroine(G.scene,pal,{...opt,look:d.look,costume:d.costume,portrait:d.portrait,weapon:'katana'});
     group=actor.group;group.position.set(0,0,-2);
     if(d.legacy){reg=new MikageRegalia(actor,G.scene);reg.setForm(0);}
@@ -129,7 +131,7 @@ export function cast(G,home){
       group=actor.root;
       group.scale.setScalar(.185);
     }else if(kind==='dragon'){
-      actor=new BlackDragon(G.scene);group=actor.root;group.scale.setScalar(.265);
+      actor=new BlackDragon(G.scene,{detailed:G.qname!=='low'});group=actor.root;group.scale.setScalar(.265);
     }else if(kind==='yata'){
       actor=new YataModel();actor.snap('hover');actor.flap(.31,.52);actor.em.weapon=.63;
       group=actor.root;G.scene.add(group);group.scale.setScalar(.18);

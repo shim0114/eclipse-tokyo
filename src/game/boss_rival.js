@@ -88,12 +88,13 @@ export class RivalBoss extends Enemy {
     if (profile) { this.name = `${profile.title} ${profile.name}`; this.en = `${profile.en} / ${profile.school}`; this.hp = this.maxHp = profile.hp * G.diff.hp; this.poise = this.maxPoise = profile.poise; }
     const pal = profile ? lookPalette(profile.look, PAL_MIKAGE) : PAL_MIKAGE;
     this.glow = profile ? pal.trail : COL;
-    this.h = profile ? new Heroine(G.scene, pal, { faceRes: G.qname === 'low' ? 512 : 768, look: profile.look, costume: profile.costume, portrait: profile.portrait, weapon: 'katana', lite: true })
-      : createMikage(G.scene, {
-        lite: G.qname === 'low' || G.qname === 'mid',
-        faceRes: G.qname === 'low' ? 512 : G.qname === 'mid' ? 768 : 1024,
-        faceEdge: Math.min(G.renderer.capabilities.maxTextureSize || 2048, G.qname === 'low' || G.qname === 'mid' ? 2048 : 4096)
-      });
+    const detail = {
+      lite: G.qname === 'low' || G.qname === 'mid',
+      faceRes: G.qname === 'low' ? 512 : G.qname === 'mid' ? 768 : 1024,
+      faceEdge: Math.min(G.renderer?.capabilities?.maxTextureSize || 2048, G.qname === 'low' || G.qname === 'mid' ? 2048 : 4096)
+    };
+    this.h = profile ? new Heroine(G.scene, pal, { ...detail, look: profile.look, costume: profile.costume, portrait: profile.portrait, weapon: 'katana' })
+      : createMikage(G.scene, detail);
     if (profile?.scale) { this.h.group.scale.setScalar(profile.scale); this.h.rig.worldScale = profile.scale; }      // (how tall she stands: duel_roster.js)
     this.h.jiggleGain = G.jiggle !== undefined ? G.jiggle : 1;
     this.h.initGhosts(3);
@@ -327,8 +328,9 @@ export class RivalBoss extends Enemy {
       }
     } else if (ph === 0 && this.alive && this.hp <= this.maxHp * 0.66 && calm && !G.cinematic) { this.hp = this.maxHp * 0.66; this.startClash(); }
     else if (ph === 1 && this.alive && this.hp <= this.maxHp * 0.33 && calm && !G.cinematic) { this.hp = this.maxHp * 0.33; this.startEclipse(); }
-    this.hazards?.tick(dt);
-    const artHandled = this.art?.update(dt);
+    const artDt = this.dragonActive ? this.art.combatDelta(dt) : dt;
+    this.hazards?.tick(artDt);
+    const artHandled = this.art?.update(artDt);
     if (!artHandled) switch (this.state) {
       case 'wait': break;
       case 'idle': {
@@ -471,7 +473,7 @@ export class RivalBoss extends Enemy {
     if (!scene) { G.hud.say(d.name, d.phaseLines[phase - 1], 2.6); this.forms?.transitionTo(phase); }
     if (dragon) {
       this.forms?.transitionTo(phase);   // (the violet transfiguration plays round her as the dragon breaks out)
-      this.art?.dispose?.();this.dragon=new BlackDragon(G.scene);this.dragonActive=true;
+      this.art?.dispose?.();this.dragon=new BlackDragon(G.scene,{detailed:G.qname!=='low'});this.dragonActive=true;
       this.radius=1.7;this.hitHeight=1.8;this.speed=2.6;this.glow=[1.9,.10,1.48];
       this.art=new DragonDuel(this,this.hazards);this.art.beginTransform();
     }

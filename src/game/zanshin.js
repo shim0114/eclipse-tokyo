@@ -99,7 +99,7 @@ function begin(flow,z){
  G.hitStopT=0;G.impactT=0;G.post.u.uImpact.value=0;
  p.vel.set(0,0,0);p.control=false;p.turnLean=0;p.exprLock=8;
  p.trail.life=.09;p.trail.clear();p.trail2.clear();
- z.kit=choreograph(G,p);
+ z.kit=choreograph(G,p,z.quiet);
  p.pos.copy(offset(z,-2.88,0,2.452));
  p.face(z.yaw+131*Math.PI/180,true);
  h.bladeOn=h.bladeTarget=1;
@@ -113,9 +113,30 @@ function begin(flow,z){
  G.cam.play(()=>lens(G,z));
 }
 
+// The ink stage and combat stage share a clock, but not a travel distance.
+// Keep the six-metre exit out of the seven existing combat contacts.
+const launchDistance=[[130,0],[133,0],[135,-.057],[136,.04],[137,.319],[138,.938],[139,1.86],[140,3.24],[141,5.04],[142,6.4]];
+function leaveInkStage(p,z){
+ if(!z.inkAnchor)return;
+ const delta=z.inkAnchor.clone().sub(p.pos);
+ p.h.shiftSoft(delta.x,delta.y,delta.z);
+ // Unpinned transport targets also carry last frame's world position.
+ for(const part of p.h.softs)for(const strand of part.strands)
+   if(!strand.tp)for(const v of strand.tgt)v.add(delta);
+ p.pos.copy(z.inkAnchor);
+ z.inkAnchor=null;
+}
 function prelude(G,z,raw){
  const p=G.player,h=p.h,i=z.i;
  G.cutinAge=i/176;
+ if(!z.quiet&&z.j>=130){
+   z.inkAnchor??=p.pos.clone();
+   const distance=spline(launchDistance,z.j)[0];
+   const angle=z.yaw+131*Math.PI/180;
+   p.pos.copy(z.inkAnchor);
+   p.pos.x+=distance*Math.sin(angle);p.pos.z+=distance*Math.cos(angle);
+   p.pos.y+=.083*ease(136,140,z.j);
+ }
  p.anim.time=i/60-raw;p.anim.breath=.32;
  const open=ease(36,59,i),intent=ease(87,123,i),lunge=ease(162,176,i);
  Object.assign(h.studioFace,{eyeOpen:.812*(1-ease(8,30,i))+open-.142*intent+.128*lunge,
@@ -130,6 +151,7 @@ function prelude(G,z,raw){
 function rush(flow,z,raw,previous){
  const G=flow.G,p=G.player,h=p.h,j=z.j;
  if(!z.pair){
+   leaveInkStage(p,z);
    G.endCutin();h.setExpression(FACE.battle);
    p.face(z.yaw,true);p.anim.play('ultStrike',{blend:0,force:true});
    p.trail.clear();p.trail2.clear();p.trail.cinemaClock=true;
@@ -232,6 +254,7 @@ export function endZanshin(flow,complete=false){
  if(!z)return;
  flow.zanshin=null;
  const G=flow.G,p=G.player,h=p.h;
+ leaveInkStage(p,z);
  document.body?.classList.remove('zanshin');
  flow.clearLunar();G.endCutin?.();z.kit?.restore();
  G.lensGaze=null;flow.ultActive=G.worldFreeze=G.cinematic=false;

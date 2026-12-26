@@ -453,8 +453,10 @@ Surf surface(vec3 p, vec3 N){
       hl.add(pv);
       this.headRibbon = pv;
     }
+    // 弧光 wears just the suit. Its seams are drawn by the body material.
+    const usesStreamlineJewels = this.look.suitStyle && (this.pal.suitStyle | 0) !== 9 && !this.pal.frameShape;
     this.gear = this.classic ? buildClassicGear(this, bowGeometry) : this.frame
-      ? this.look.suitStyle && !this.pal.frameShape ? [buildStreamlineJewels(this)] : []
+      ? usesStreamlineJewels ? [buildStreamlineJewels(this)] : []
       : buildSuitGear(this);
   }
 

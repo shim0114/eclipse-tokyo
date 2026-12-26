@@ -132,11 +132,23 @@ uniform vec4 uFaceControl; // eye opening, brow lift, brow slant, mouth opening
 // The size of the eyes on the face: each eye (with its lashes, its brow and its iris) is scaled about its own centre,
 // across and up; 1 = as drawn. The band's position on the face is unchanged, so the eyes stay where they are.
 uniform vec2 uEyeSize;
+#ifdef DUEL_FACE
+uniform vec2 uEyeOffset;
+#endif
 vec2 eyeSizeUV(vec2 e){
-  if (uEyeSize.x == 1.0 && uEyeSize.y == 1.0) return e;      // (as drawn: exactly the mapping it always was)
+  #ifndef DUEL_FACE
+  if (uEyeSize.x == 1.0 && uEyeSize.y == 1.0) return e;
+  #endif
   vec2 s = uEyeSize.x > 0.0 ? uEyeSize : vec2(1.0);
   vec2 c = vec2(e.x < 0.5 ? 0.2679 : 0.7321, 0.4482);
+  #ifdef DUEL_FACE
+  // Shift the eye and brow together, including the stencil on the fringe.
+  // Fade both scale and offset to identity across the central star seal.
+  vec2 delta = vec2(sign(e.x - .5), 1.) * uEyeOffset;
+  return mix(e, c + (e - delta - c) / s, smoothstep(.025, .115, abs(e.x - .5)));
+  #else
   return c + (e - c) / s;
+  #endif
 }
 vec3 controlEyeUV(vec2 uv){
   float shut = -uFaceManual;
@@ -381,6 +393,16 @@ vec3 surfacePost(vec3 col, vec3 p, vec3 N, vec3 V){
   ir.rgb*=1.-vec3(.19,.131,.07)*colouredRim;
   #endif
   te.rgb = te.rgb * (1.0 - ir.a * mk.r) + ir.rgb * mk.r;
+  #ifdef DUEL_LID_BLEND
+  // Turn the long upper lashes down as the lids meet. Reach the closed
+  // tile before the automatic blink switches to it at .925.
+  if (uFaceManual < -.69) {
+    vec2 tile = vec2(${EYES.closed % EYE_COLS}.0, ${Math.floor(EYES.closed / EYE_COLS)}.0);
+    vec2 ce = clamp(eDisplay,.002,.998);
+    vec2 at = vec2((tile.x + ce.x) / ${EYE_COLS}.0, 1. - (tile.y + 1. - ce.y) / ${EYE_ROWS}.0);
+    te = mix(te, texture2D(uEyeTex, at), smoothstep(.69,.925,-uFaceManual));
+  }
+  #endif
   #ifdef LUNAR_FACE
   // Lashes turn downwards as the lids meet. Blend only the lid band,
   // keeping the expression's own brows, cheek colour and face markings.
@@ -480,6 +502,7 @@ function headGeometry(h, portrait) {
   const mesh = { ...loft, positions: portrait ? loft.positions.slice() : loft.positions, normals: loft.normals.slice() };
   if (portrait) {
     const [jaw, cheek, chin] = portrait.contour;
+    const press=portrait.nosePress??.31;
     const p = mesh.positions, n = mesh.normals;
     for (let k = 0; k < 3 * mesh.count; k += 3) {
       const y = p[k + 1], x = p[k];
@@ -489,7 +512,7 @@ function headGeometry(h, portrait) {
       const d = Math.max(0, (1.565 - y) / .037);
       p[k] *= 1 + j + c;
       p[k + 1] += chin * d * d;
-      if(portrait.persona==='kaguya' && y<1.55) {
+      if(portrait.persona!=='mikage' && y<1.55) {
         // Round the flat end of the loft into the cheek, retaining the
         // jaw width. Apply the inverse transpose to its ink hull.
         const u=x/.014,v=(y-1.529)/.008,w=.0017*Math.exp(-u*u-v*v);
@@ -497,12 +520,12 @@ function headGeometry(h, portrait) {
         n[k+1]/=1+2*w*v/.008;
         n[k]-=n[k+1]*2*w*u/.014;
       }
-      if ((portrait.persona === 'kaguya' || portrait.persona === 'mikage' || portrait.persona === 'obsidian') && p[k+2] > .084) {
+      if (p[k+2] > .084) {
         // Reduce the projection of the nose in profile without a hard edge at the bridge.
         const z = p[k+2]-.084, s = Math.exp(-(((y-1.591)/.012)**2));
-        p[k+2] -= .31*s*z;
-        n[k+2] /= 1.-.31*s;
-        n[k+1] -= n[k+2]*.62*s*z*(y-1.591)/(.012*.012);
+        p[k+2] -= press*s*z;
+        n[k+2] /= 1.-press*s;
+        n[k+1] -= n[k+2]*2*press*s*z*(y-1.591)/(.012*.012);
       }
       // Inverse transpose of this section's deformation for the ink hull.
       const nx = n[k] / (1 + j + c);
@@ -533,31 +556,59 @@ function headGeometry(h, portrait) {
 
 // Shape and expression are authored together. contour is the jaw and cheek
 // width bias, then chin height in metres. Warmth and eye colour still come
-// from the character's palette.
+// from the character's palette. eyeOffset is in eye-band UV units, outward and up.
+// lid stores the two upper curve control points, the two lower ordinates,
+// lash thickness, and the length and rise of the outer flick.
 const RIVAL_FACE = {
   naval: {
-    persona:'naval', contour:[.066,.025,.0015], eyeSize:[.94,.96], eyeTilt:-.57, eyeHeight:1.04, irisScale:1.035,
-    highlightScale:.93, browAngle:.07, brow:'rgba(107,111,129,.9)', lash:'#343347', lashTip:'#696477',
-    blush:'rgba(222,147,158,.22)', lip:'rgba(230,116,147,.54)', smile:.2, lipWidth:.9,
+    persona:'naval', contour:[-.056,.021,.001], nosePress:.38,
+    eyeSize:[1.032,.87], eyeOffset:[.006,.002], eyeTilt:-1.16, eyeHeight:.937, irisScale:.984,
+    // Long almond, with the high point toward the bridge and a level outer corner.
+    lid:[-46,-61,24,-52,27,34,.69,26,8], foldGap:7, crease:'rgba(156,79,106,.32)',
+    irisTop:'#15192f',irisUpper:'#233765',irisMid:'#177792',irisLow:'#38dfda',irisBottom:'#d2ffe6',
+    irisRim:'#16213e',irisGlow:'rgba(151,255,247,.90)',irisGlow2:'rgba(95,183,248,.48)',pupil:'#101537',
+    highlightScale:.81, browAngle:.034, brow:'rgba(56,73,103,.88)', lash:'#211c37', lashTip:'#92334d',
+    lowerLash:'rgba(105,29,57,.74)',cornerBlush:'rgba(226,72,86,.18)',
+    blush:'rgba(222,147,158,.15)', lip:'rgba(199,40,73,.81)', smile:.4, lipWidth:.9,
+    mouthLine:'#7c1d33', lipY:-1, firmCurve:1.2,
+    lashLight:'rgba(148,239,255,.62)',stare:[.846,.43,.36,1.5,.35],corner:0,
   },
   obsidian: {
-    persona:'obsidian', contour:[.038,.019,.0019], eyeSize:[.948,.967], eyeTilt:.26, eyeHeight:1.019,
-    irisTop:'#32213b',irisUpper:'#583955',irisMid:'#ac671b',irisLow:'#f7ba52',irisBottom:'#fff3a4',
-    irisRim:'#462039', irisGlow:'rgba(255,221,149,.91)',irisGlow2:'rgba(232,170,91,.41)',pupil:'#311421',
-    irisScale:1.069,pupilWidth:.88,highlightScale:1.04, browAngle:.04,brow:'rgba(117,74,66,.82)',
-    lash:'#2e192e', lashTip:'#8e4147', lowerLash:'rgba(93,37,48,.69)',crease:'rgba(194,104,104,.47)',
-    blush:'rgba(238,125,146,.21)', lip:'rgba(219,80,105,.53)', smile:1.12, lipWidth:.94,
+    persona:'obsidian', contour:[-.077,-.016,-.0016], nosePress:.24,
+    eyeSize:[.951,.936], eyeOffset:[-.004,.012], eyeTilt:.04, eyeHeight:.952,
+    // Shorter, rounder aperture, with the curve carried under the amber iris.
+    lid:[-44,-58,37,-61,38,43,.77,20,10], foldGap:8,
+    irisTop:'#281635',irisUpper:'#583452',irisMid:'#bb7826',irisLow:'#efc466',irisBottom:'#fff4be',
+    irisRim:'#44203d',irisGlow:'rgba(255,218,150,.85)',irisGlow2:'rgba(236,177,99,.45)',pupil:'#29172b',
+    irisScale:1.003,pupilWidth:.86,highlightScale:.7,browAngle:-.045,brow:'rgba(87,53,66,.89)',
+    lash:'#2b142e', lashTip:'#7a334e', lowerLash:'rgba(93,37,69,.72)',crease:'rgba(161,78,103,.32)',
+    blush:'rgba(238,125,146,.14)', lip:'rgba(161,46,110,.83)', smile:-1.6,lipWidth:1.16,
+    mouthLine:'#61213f',lipY:4,firmCurve:-1.1,
     nose:'rgba(185,85,82,.54)',noseHi:'rgba(255,252,239,.6)',
+    lashLight:'rgba(209,142,245,.66)',stare:[.867,.47,.34,1.2,.49],corner:2.1,
   },
   crimson: {
-    persona:'crimson', contour:[.038,.008,-.0012], eyeSize:[.96,.93], eyeTilt:.54, eyeHeight:.97,
-    highlightScale:.87, browAngle:-.065, brow:'rgba(120,40,43,.94)', lash:'#341b29', lashTip:'#7b3746',
-    blush:'rgba(229,130,143,.2)', lip:'rgba(225,59,85,.77)', smile:2.6, lipWidth:1.05,
+    persona:'crimson', contour:[-.025,.012,-.0007], nosePress:.305,
+    eyeSize:[1.014,.96], eyeOffset:[.003,.008], eyeHeight:.925,
+    lid:[-49,-23,54,-24,17,22,.74,23,5], foldGap:7,
+    irisTop:'#1e1026',irisUpper:'#52112f',irisMid:'#982139',irisLow:'#e24f59',irisBottom:'#ff9a83',
+    irisRim:'#230a20',pupil:'#230a20',irisScale:.989,
+    browAngle:.065,brow:'rgba(95,24,49,.90)',
+    lash:'#261322',lashTip:'#57152a',lowerLash:'rgba(116,23,54,.74)',crease:'rgba(171,56,88,.31)',
+    blush:'rgba(220,87,120,.13)', lip:'rgba(185,36,74,.76)', smile:-2.1, lipWidth:1.16,
+    mouthLine:'#821d39',lipY:1.5,firmCurve:.15,
+    lashLight:'rgba(255,140,132,.59)',stare:[.86,.525,.34,.7,.55],corner:3.1,
   },
   astral: {
-    persona:'astral', contour:[-.009,.02,-.0014], eyeSize:[1,.93], eyeTilt:-.18, eyeHeight:.99, irisScale:1.044,
-    highlightScale:.88, browAngle:.02, brow:'rgba(85,96,148,.94)', lash:'#29264a', lashTip:'#55518b',
-    blush:'rgba(206,122,164,.16)', lip:'rgba(206,119,163,.60)', smile:-1.1, lipWidth:.95,
+    persona:'astral', contour:[.051,-.019,-.0033], nosePress:.105,
+    eyeSize:[.962,.91], eyeOffset:[-.011,.012], eyeTilt:.16, eyeHeight:.94, irisScale:.934,
+    lid:[-49,-45,42,-74,40,34,.97,23,15],
+    irisTop:'#130f48',irisUpper:'#312782',irisMid:'#5356bc',irisLow:'#88c5ff',irisBottom:'#fff3bc',
+    irisRim:'#261856',irisGlow:'rgba(175,215,255,.96)',irisGlow2:'rgba(218,165,255,.67)',pupil:'#201442',
+    highlightScale:.8,browAngle:-.07,brow:'rgba(62,63,106,.96)',lash:'#231a44',lashTip:'#685397',
+    blush:'rgba(206,122,164,.13)',lip:'rgba(175,86,110,.67)',smile:-2.6,lipWidth:1.25,
+    mouthLine:'#783945',lipY:5,firmCurve:-2.85,
+    lashLight:'rgba(214,200,255,.75)',stare:[.886,.76,.18,1.8,.81],corner:0,
   },
   mikage: {
     persona:'mikage', contour:[-.004,.013,-.00065], eyeTilt:.59, eyeHeight:.927, irisScale:.941, pupilWidth:.87,
@@ -587,13 +638,16 @@ export function buildHeroineHead(rig, pal, res = 1024, style = 'hime', lite = fa
   const makeup = style === 'mikage' ? { ...portrait, ...pal.face } : { ...pal.face, ...portrait };
   const atlas = makeFaceAtlas(Object.assign(defaultFacePalette(), makeup), res, maxEdge);
   const set = makeToonSet(HEAD_SURF, { sNormal:true,
-    defines: lunar ? { COURT_FACE:1,LUNAR_FACE:1 } : style === 'mikage' || style === 'obsidian' ? { COURT_FACE: 1 } : {},
+    defines: lunar ? { COURT_FACE:1, LUNAR_FACE:1 }
+      : portrait?.foldGap ? { COURT_FACE:1, DUEL_FACE:1, DUEL_LID_BLEND:1 }
+      : portrait?.eyeOffset ? { COURT_FACE:1, DUEL_FACE:1 } : portrait ? { COURT_FACE:1 } : {},
     post: true,
     uniforms: {
       uEclipse: {value:0},
       uEyeTex: { value: atlas.eyes }, uMouthTex: { value: atlas.mouth }, uEyeTile: { value: new THREE.Vector2(0, 0) }, uMouthTile: { value: new THREE.Vector2(0, 0) },
       uFringe: { value: new THREE.Vector4(0,0,0,0) }, uBangTex: { value: bangShadowTex(style, lite) }, uEyeMask: { value: atlas.mask }, uIrisTex: { value: atlas.iris }, uIrisP: { value: new THREE.Vector4(0, 1, 0, 1) }, uGaze: { value: new THREE.Vector2(0, 0) }, uBlush: { value: 0 }, uHeadIQ: { value: new THREE.Vector4(0, 0, 0, 1) },
       uFaceManual: { value: 0 }, uFaceControl: { value: new THREE.Vector4(1, 0, 0, 0) }, uEyeSize: { value: new THREE.Vector2(...(portrait?.eyeSize || [1, 1])) },
+      uEyeOffset: { value: new THREE.Vector2(...(portrait?.eyeOffset || [0,0])) },
       uDiction: { value: new THREE.Vector2(0,1) },
       uFaceGlow: { value: style === 'mikage' ? .061 : .085 }, uFaceL: { value: new THREE.Vector3(0.3, 0.6, 0.7) }, C_SKIN: { value: new THREE.Vector3(...pal.skin) },
     },
@@ -873,12 +927,12 @@ function hairData(style = 'hime', lite = false) {
     }
   } else if (st.bangs === 'obsidian') {
     // The diagonal sweep leaves a readable patch of forehead on her right.
-    bang(-0.054, -0.046, -0.032, 1.655, 0.012, 0.007, { th: 0.005 });
-    bang(-0.035, -0.019, 0.005, 1.649, 0.015, 0.010, { th: 0.005 });
+    bang(-0.054, -0.048, -0.037, 1.634, 0.013, 0.007, { th: 0.005 });
+    bang(-0.035, -0.025, 0.002, 1.637, 0.016, 0.010, { th: 0.005 });
     bang(-0.014, 0.010, 0.038, 1.634, 0.016, 0.012, { th: 0.0055 });
     bang(0.013, 0.037, 0.060, 1.624, 0.012, 0.010, { th: 0.005 });
     bang(0.038, 0.054, 0.070, 1.627, 0.009, 0.006, { th: 0.004 });
-    bang(-0.029, -0.011, 0.019, 1.651, 0.004, 0.006, { th: 0.0025 });
+    bang(-0.029, -0.016, 0.013, 1.627, 0.003, 0.006, { th: 0.0025 });
   } else if (st.bangs === 'crimson') {
     // Broad, long tapered locks open around the centre and frame sharp eyes.
     bang(-0.045, -0.054, -0.063, 1.617, 0.014, -0.007);
@@ -1300,7 +1354,7 @@ export function buildHeroineHairCap(rig, pal, opt = {}) {
   // the face's own uniform objects are shared, so the tile and the head rotation stay in step
   const fu = opt.face, fringe = (hairStyle(style).silk || rivalPortrait(style)) ? fu.uFringe.value : null;
   const lunar = lunarFace(pal, style);
-  const set = makeToonSet(HAIRCAP_SURF, { defines:lunar?{LUNAR_FACE:1}:{},post: true, vertexDeform: fringe ? FRINGE_VERTEX : undefined, uniforms: Object.assign(hairUniforms(pal), { uFringe: fu.uFringe, uFaceManual: fu.uFaceManual, uFaceControl: fu.uFaceControl, uEyeSize: fu.uEyeSize, uEyeMask: fu.uEyeMask, uEyeTile: fu.uEyeTile, uHeadIQ: fu.uHeadIQ, uBrowThru: { value: opt.browThru !== undefined ? opt.browThru : 0.6 }, uHime: { value: hairStyle(style).hime } }), aData: true, sNormal: true });
+  const set = makeToonSet(HAIRCAP_SURF, { defines:lunar?{LUNAR_FACE:1}:rivalPortrait(style)?{DUEL_FACE:1}:{},post: true, vertexDeform: fringe ? FRINGE_VERTEX : undefined, uniforms: Object.assign(hairUniforms(pal), { uFringe: fu.uFringe, uFaceManual: fu.uFaceManual, uFaceControl: fu.uFaceControl, uEyeSize: fu.uEyeSize, uEyeOffset: fu.uEyeOffset, uEyeMask: fu.uEyeMask, uEyeTile: fu.uEyeTile, uHeadIQ: fu.uHeadIQ, uBrowThru: { value: opt.browThru !== undefined ? opt.browThru : 0.6 }, uHime: { value: hairStyle(style).hime } }), aData: true, sNormal: true });
   set.uniforms.uOutlineW.value = lunar ? .00103 : .00070;
   const mats = applyToonSet(geo, set);
   const m = new THREE.Mesh(geo, mats);

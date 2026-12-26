@@ -7,7 +7,8 @@ import { StrokeWake } from '../fx/stroke_wake.js';
 import { MeasuredArt } from './duel_power.js';
 import { DuelSpectacle } from './duel_spectacle.js';
 import { PARRY_LEAD } from './enemies.js';
-import { scatter, CrystalGarden } from './duel_crystal.js';
+import { scatter, CrystalGarden, CRYSTAL } from './duel_crystal.js';
+import { CamelliaStorm } from './camellia_storm.js';
 import { feint } from './duel_tactics.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
 const WATER=[.22,1.75,2.35],SCARLET=[2.15,.35,.78];
@@ -38,10 +39,9 @@ const WATER_MOVES=[
 // down on it. Her crystal is no longer a grid laid round her opponent: where it comes up is drawn (duel_crystal.js scatter).
 const SCARLET_MOVES=[
  {name:'cometLine',w:t=>.9+.9*t.distant+.7*t.evasive,cd:7,say:t=>t.distant>.5&&'一直線に、貫くわ。'},
- {name:'skyBloom',w:t=>.35+.5*t.distant+.3*t.turtle,cd:16},
  {name:'rose',w:1,near:7.5},
  {name:'crossing',w:t=>.75+.6*t.distant,far:2.2},
- {name:'breaker',w:t=>.5+1.2*t.turtle,near:6,cd:4},
+ {name:'breaker',w:t=>1.15+1.2*t.turtle,near:6,cd:4},
  {name:'crown',w:.8,phase:1,near:7},
  {name:'crystalArray',w:t=>.1+.3*t.turtle,cd:16},
  // (thornVolley — 棘の投槍 — and rally — 打ち返し — are no longer chosen: no knight of the duels throws orbs now.)
@@ -49,7 +49,7 @@ const SCARLET_MOVES=[
  {name:'petalDance',w:t=>.5+1.2*t.sharp+.4*t.turtle,near:7,cd:3,say:t=>t.sharp>.5&&'返しが上手ね。……なら、間を変えるわ。'},
  {name:'crystalStep',w:t=>.3+1.3*t.hugging+.5*t.aggressive,near:4.5,cd:6},
  {name:'shieldBash',w:t=>.3+1.4*t.turtle,near:5,cd:5,say:t=>t.turtle>.6&&'守りだけでは、薔薇は散らせない。'},
- {name:'leap',w:t=>.5+1.0*t.distant+.6*t.evasive,cd:5,say:t=>t.evasive>.55&&'逃げ場は、上にもないわ。'},
+ {name:'leap',w:t=>2.35+1.0*t.distant+.6*t.evasive,cd:5,say:t=>t.evasive>.55&&'逃げ場は、上にもないわ。'},
  {name:'knightCharge',w:t=>.4+1.0*t.sharp+.5*t.aggressive,cd:12},
 ];
 
@@ -584,6 +584,7 @@ export class ScarletDuel extends BladeDuel {
     // light and far, and she is ready where she lands.
     this.away={dist:4.4,time:.4,height:1.15,chance:.4,cool:.35,pay:45};
     this.parryReward=1.8;this.minimumWhiteWind=.50;this.garden=new CrystalGarden(boss,hazards);
+    this.storm=new CamelliaStorm(boss,hazards);
     this.scarletFeet=new ScarletFootwork();
     this.pressure=0;this.sinceCrystal=6;this.lastContact=-10;this.volleySound='shard';this.volleyPitch=.9;this.feintClip='scarletCut';
   }
@@ -628,13 +629,22 @@ export class ScarletDuel extends BladeDuel {
   }
   choose(distance){
     this.turnCount++;this.side*=-1;
-    // Sword contact queues the signature even at point-blank range; the clock reaches it if the player waits it out.
-    if((this.pressure>=3&&this.sinceCrystal>=8)||this.sinceCrystal>=26){this.signature();return true;}
-    if(distance>10&&Math.random()<.55){this.stepIn();return true;}
-    return this.pickMove(SCARLET_MOVES,distance,'rose');
+    // Open each form from above. Leave a single adaptive sword string
+    // between dives so a player can still contest her on the ground.
+    if(this.lastPattern!=='sky'){this.skyBloom();return true;}
+    return this.pickMove(SCARLET_MOVES,distance,'leap');
+  }
+  land(step){
+    // The final parry can retire the whole string inside strike(). A real
+    // swing releases its crystals before that callback, even if it misses.
+    if(this.step!==step||step.generation!==this.generation||step.landed||
+       step.feint||!this.b.alive||this.b.broken>0)return;
+    this.storm.cut(!!(step.red||step.leap||step.clip==='scarletBreak'));
+    super.land(step);
   }
   // a crystal javelin rides on each thrown shard (duel_power.js volleyStart): pale core, crimson shell, point first
   shotShape(shot,target,from){
+    this.storm.cut();
     const dir=V(target[0]-from[0],0,target[1]-from[1]).normalize(),q=new THREE.Quaternion().setFromUnitVectors(V(0,1,0),dir);
     const shell=new THREE.Mesh(new RubyCut().add({peak:.46}).geometry(),rubyGlass());
     shell.material.uniforms.uGlow.value=1.6;shell.scale.set(.115,.52,.115);shell.quaternion.copy(q);
@@ -702,6 +712,7 @@ export class ScarletDuel extends BladeDuel {
   }
   serveRally(){
     const a=this.active,b=this.b,G=b.G,pl=G.player,gen=this.generation;
+    this.storm.cut();
     this.play('scarletRallyServe',1.15,.05);
     const f=.9,from=[b.pos.x+Math.sin(b.yaw)*f,b.pos.z+Math.cos(b.yaw)*f],target=[pl.pos.x,pl.pos.z];
     const speed=10.5*(1+a.count*.13),dist=Math.hypot(target[0]-from[0],target[1]-from[1]),flight=dist/speed,delay=.45;
@@ -772,13 +783,12 @@ export class ScarletDuel extends BladeDuel {
     this.lastContact=this.clock;this.pressure=Math.min(3,this.pressure+1);
   }
   // ---- crystal
-  // Her signature, from the floor or from the air (the later the form, the oftener from the air).
-  signature(){if(Math.random()<[.4,.5,.55][this.phase])this.skyBloom();else this.crystalArray();}
+  signature(){if(this.lastPattern==='sky')this.crystalArray();else this.skyBloom();}
   crystalCost(){const p=this.phase;return {damage:this.damage(90+p*12),touch:this.damage(46+p*6)};}
   // 紅晶陣: a slow, deliberate string, and the floor round her coming up in crystal while she cuts. The bloom travels outward
-  // from her (the further a site, the later it comes up); one site is under her opponent's feet when it is announced.
+  // from her (the further a site, the later it comes up).
   crystalArray(){
-    const b=this.b,phase=this.phase,pl=b.G.player.pos;
+    const b=this.b,phase=this.phase;
     this.lastPattern='crystal';
     const steps=[this.cut('scarletCut',1.28,{windClip:'scarletRallyDraw',damage:102,lunge:.25,burst:1.35}),
       this.cut('scarletReturn',.68,{side:this.side*.45,damage:106}),
@@ -788,7 +798,7 @@ export class ScarletDuel extends BladeDuel {
     this.sequenceStart(steps,['紅晶陣 — 晶棘の花','紅晶陣 — 二重の晶花','紅晶陣 — 三重の紅晶葬'][phase],1.15);
     this.sequence.crystal=true;this.pressure=0;this.sinceCrystal=0;
     const cost=this.crystalCost();let last=0;
-    for(const q of scatter(b.G.stage,b.pos.x,b.pos.z,[8,11,14][phase],{sigma:3.4,keep:1.6,fixed:[{x:pl.x,z:pl.z}]})){
+    for(const q of scatter(b.G.stage,b.pos.x,b.pos.z,[8,11,14][phase],{sigma:3.4,keep:1.6})){
       const warn=1.05+q.r*.085+Math.random()*.15;last=Math.max(last,warn);
       this.garden.plant({x:q.x,z:q.z,warn,life:2.6+phase*.5+Math.random()*.9,...cost});
     }
@@ -824,7 +834,7 @@ export class ScarletDuel extends BladeDuel {
       const angle=a.yaw-a.startYaw;
       b.yaw=a.startYaw+Math.atan2(Math.sin(angle),Math.cos(angle))*easeStep(a.age/.28);
       if(Math.random()<dt*24){const at=Math.random()*a.len,off=(Math.random()-.5)*1.4;G.vfx.glow(this.point(a.from[0]+a.dir[0]*at+a.dir[1]*off,a.from[1]+a.dir[1]*at-a.dir[0]*off,.2+Math.random()*1.1),.09,SCARLET,.3);}
-      if(a.age>=a.warn){a.stage='ride';a.age=0;this.play('scarletThrust',.45,.04);this.sound('swingHeavy',.9,1.3);G.cam.shake(.22);}
+      if(a.age>=a.warn){a.stage='ride';a.age=0;this.storm.cut(true);this.play('scarletThrust',.45,.04);this.sound('swingHeavy',.9,1.3);G.cam.shake(.22);}
       return true;
     }
     if(a.stage==='ride'){
@@ -850,9 +860,8 @@ export class ScarletDuel extends BladeDuel {
     if(a.age>=.45){if(a.pass<a.passes)this.cometAim(a,.95);else{this.active=null;this.settle(.9);}}
     return true;
   }
-  // 天蓋の種: up off the floor, and from there the floor is sown: every site is ringed before its shard comes down, the bloom
-  // travelling outward from under her, one site under her opponent's feet. Then she comes down herself, on the ring that
-  // marks where (red: get off it). While she is up no blade reaches her.
+  // 天蓋の種: the crystals fall on random marks across the arena.
+  // Only her own dive aims at the opponent, locking once as its ring appears.
   skyBloom(){
     this.lastPattern='sky';const p=this.phase,b=this.b;
     this.begin('sky',['紅晶・天蓋の種','紅晶・降り注ぐ晶種','聖紅・天より蒔く剣'][p]);
@@ -879,11 +888,12 @@ export class ScarletDuel extends BladeDuel {
       for(const q of a.sites)if(a.age>=q.warn-.2&&a.age<q.warn)G.vfx.beam(tip,V(q.x,a.ground+.05,q.z),.05,[2.4,.5,.75],.75);
       if(a.age>=a.sown){
         a.stage='aim';a.age=0;a.to=[pl.x,pl.z];a.aimYaw=b.dirP();a.sky=[b.pos.x,b.pos.z];this.play('scarletWind',1.3,.1);
+        this.storm.slam();
         this.field({x:pl.x,z:pl.z,r:SKY.ring,delay:SKY.warn,duration:.2,damage:this.damage(150+p*10),knock:13,color:0xe15672,fxColor:SCARLET,unblockable:true});
       }
     }else if(a.stage==='aim'){
       const t=clamp((a.age-(SKY.warn-SKY.fall))/SKY.fall);b.turn(a.aimYaw,5,dt);
-      if(t>0&&!a.falling){a.falling=true;this.play('scarletBreak',1,.09);this.sound('swingHeavy',.9,.85);}
+      if(t>0&&!a.falling){a.falling=true;this.storm.cut(true);this.play('scarletBreak',1,.09);this.sound('swingHeavy',.9,.85);}
       if(a.falling){
         const slide=easeStep(t);
         b.pos.x=a.sky[0]+(a.to[0]-a.sky[0])*slide;b.pos.z=a.sky[1]+(a.to[1]-a.sky[1])*slide;b.pos.y=a.ground+SKY.height*(1-t*t);b.h.spawnGhost(.24,SCARLET,.4);
@@ -902,11 +912,21 @@ export class ScarletDuel extends BladeDuel {
     return true;
   }
   sow(a){
-    const b=this.b,G=b.G,pl=G.player.pos,p=this.phase,cost=this.crystalCost();let last=0;
-    a.sites=scatter(G.stage,a.from[0],a.from[1],[9,12,15][p],{sigma:3.7,keep:.9,fixed:[{x:pl.x,z:pl.z}]});
-    for(const q of a.sites){
-      q.warn=1.0+q.r*.07+Math.random()*.25;last=Math.max(last,q.warn);
-      this.garden.plant({x:q.x,z:q.z,warn:q.warn,life:3.2+p*.5+Math.random()*1.1,...cost});
+    const p=this.phase,cost=this.crystalCost(),r=CRYSTAL.radius+(this.b.G.player.radius||.3);
+    let last=0;
+    a.sites=[];
+    for(let i=0;i<9+3*p;i++){
+      const q=this.storm.randomSite(r);
+      if(!q)continue;
+      // Propagate out from the takeoff point, capping the wait for a far corner.
+      const distance=Math.hypot(q.x-a.from[0],q.z-a.from[1]);
+      q.warn=1.0+Math.min(.91,distance*.07)+Math.random()*.25;
+      // The seed and its stationary crystal share one mark and one hit.
+      const seed=this.garden.plant({x:q.x,z:q.z,warn:q.warn,life:3.2+p*.5+Math.random()*1.1,...cost,quiet:true});
+      if(!seed)break;
+      a.sites.push(q);
+      last=Math.max(last,q.warn);
+      this.storm.seed(seed,r);
     }
     a.sown=last+.25;this.dangerUntil=this.clock+a.sown+SKY.warn+.6;this.sound('glint',.5,.8);
   }
@@ -919,14 +939,18 @@ export class ScarletDuel extends BladeDuel {
   }
   onHit(hit){this.contact(hit);return super.onHit(hit);}
   update(dt){
-    const b=this.b;this.garden.update(dt);if(!b.alive&&this.garden.items.length)this.garden.clear();
+    const b=this.b;
+    if(!this.disposed&&!this.ended){
+      if(b.alive){this.garden.update(dt);this.storm.update(dt);}
+      else{this.ended=true;this.garden.clear();this.storm.clear();}
+    }
     if(b.alive&&b.broken<=0&&b.state!=='wait'&&!b.G.cinematic)this.sinceCrystal+=dt;
     return super.update(dt);
   }
-  onPhase(){super.onPhase();this.garden.clear();this.pressure=0;this.sinceCrystal=6;this.lastContact=-10;}
-  onBreak(){this.garden.clear();return super.onBreak();}      // (her posture broken, her crystal breaks with it)
-  onEnd(){this.garden.clear();super.onEnd();}
-  dispose(){this.garden.dispose();super.dispose();}
+  onPhase(){super.onPhase();this.garden.clear();this.storm.clear();this.lastPattern='';this.pressure=0;this.sinceCrystal=6;this.lastContact=-10;}
+  onBreak(){this.garden.clear();return super.onBreak();} // The falling crystals outlast her stance.
+  onEnd(){this.ended=true;this.garden.clear();this.storm.clear();super.onEnd();}
+  dispose(){if(this.disposed)return;this.garden.dispose();this.storm.dispose();super.dispose();}
   cut(clip,wind,extra={}){
     return {clip,wind,hitT:.15,damage:93,range:3.85,arc:1.32,lunge:.6,burst:1.8,burstTime:.19,
       stopDistance:1.9,follow:.075,speed:1,sound:'swingHeavy',pitch:.96,knock:8,guardKnock:5.5,shake:.18,...extra};
@@ -964,7 +988,7 @@ export class ScarletDuel extends BladeDuel {
   onBlocked(hit){
     this.b.blockN=0;if(this.guardAnswer(hit))return true;if(this.sequence?.crystal)return true;
     this.contact(hit);
-    if(this.pressure>=3&&this.sinceCrystal>=3.5){this.blockCount=0;this.crystalArray();}
+    if(this.pressure>=3&&this.sinceCrystal>=3.5){this.blockCount=0;this.signature();}
     else if(++this.blockCount>=2){this.blockCount=0;if(Math.random()<.5)this.breaker();else this.shieldBash();}
     return true;
   }

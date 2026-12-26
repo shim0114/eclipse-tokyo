@@ -224,3 +224,7 @@ body.cine.qte #say { opacity:0; }
   #hud #prompt .pb { margin-block:6px; }
   #hud #prompt-t { font-size:15px; }
 }
+
+/* Let the wings occupy the usual health bar area while he is out of reach. */
+#hud.tide #boss { visibility:hidden; }
+#hud.tide #toast { top:max(8px,env(safe-area-inset-top,0px)); }

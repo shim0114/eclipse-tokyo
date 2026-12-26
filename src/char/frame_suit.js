@@ -426,11 +426,9 @@ Surf surface(vec3 p, vec3 N){
         float ys = 0.838 + 5.2 * pow(max(ax - 0.045, 0.0), 2.0), lift = lineAA(p.y - ys, 0.0014) * bl * smoothstep(0.035, 0.06, ax) * (1.0 - smoothstep(0.15, 0.2, ax)) * step(p.y, 0.95);
         float high = lineAA(dv - 0.012, 0.0014) * front * step(0.018, ax) * step(p.y, 1.05) * (1.0 - smoothstep(0.7 * w, 0.9 * w, ax));
         // the breast: one line under both, close under the fold, dipping under each and rising between them and out to the
-        // side — it draws what the black hides, the lower edge of each breast; and a gem where it rises in the middle
+        // side. Keep this a single unbroken seam through the centre.
         float du = (ax - 0.074) / 0.074, yu = (ax < 0.074 ? 1.210 + 0.03 * du * du : 1.210 + 0.092 * pow(abs(du), 1.7));
         float under9 = lineAA(p.y - yu, 0.0013) * front * (1.0 - smoothstep(0.128, 0.15, ax)) * (isTorso ? 1.0 : 0.0);
-        vec2 gq = vec2(p.x, p.y - 1.2425); float gd = abs(gq.x) / 0.0075 + abs(gq.y) / 0.0125, gem = (1.0 - aastep(1.0, gd)) * front * (isTorso ? 1.0 : 0.0);
-        pipe += band(1.0, 1.32, gd) * front * (isTorso ? 1.0 : 0.0); acc += gem; under9 *= 1.0 - (1.0 - aastep(1.32, gd));
         hgt -= 0.0004 * gs(p.y - yu, 0.0022) * front * (1.0 - smoothstep(0.128, 0.15, ax)) * (isTorso ? 1.0 : 0.0);
         glow += pl + pb + yoke + lift + high + under9;
         hgt -= 0.0005 * (gs(ax - xp, 0.002) * fl * step(0.56, p.y) * step(p.y, 1.4) + gs(ax - xb, 0.002) * bl * step(yk, p.y) * step(p.y, 1.39));

@@ -9,7 +9,7 @@ import { zanshinSky } from './zanshin_sky.js';
 const T = THREE;
 const view = new T.PerspectiveCamera(34, 1, .08, 2000);
 view.layers.enable(1);
-const aim = new T.Vector3(), pos = new T.Vector3(), orient = new T.Quaternion();
+const aim = new T.Vector3();
 const base = new T.Vector3(), tip = new T.Vector3(), gleam = new T.Vector3();
 const hidden = [], keep = new Set();
 const time = {value:0}, motion = {value:1};
@@ -113,6 +113,12 @@ export function prepareZanshinIntro(G){
   });
 }
 
+// Only follow the start of the lunge. Let her run through the ink circle
+// and leave the shot before the cut back to the street.
+const exitLens=[
+  [130,3.493,.893,0,-.027],[133,3.45,.874,0,-.026],[135,3.28,.817,-.04,-.041],
+  [137,3.13,.804,.034,-.076],[139,3.27,.85,.193,-.08],[141,3.54,.90,.402,-.045]
+];
 function lens(G,z,sky){
   const {i,yaw,quiet}=z, ar=G.w/G.h;
   const [a,d,y,el,r,fo,dx,mx,my,mr]=spline(move,i);
@@ -122,7 +128,6 @@ function lens(G,z,sky){
   const shift=dx*(1-(.305+.42*narrow)*portrait);
   const lift=(.325+.11*(1-narrow))*portrait*(1-.23*ease(132,157,i));
   const zoom=Math.max(1,1.005/ar+.255*(1-narrow)*(1-ease(1,1.32,ar)));
-  const final=quiet?0:ease(166,176,i);
   function frame(angle,dist,alt,roll,fov){
     view.position.set(dist*Math.sin(angle),alt,dist*Math.cos(angle)).add(aim);
     view.lookAt(aim);
@@ -130,26 +135,22 @@ function lens(G,z,sky){
     view.fov=2*Math.atan(Math.tan(fov*Math.PI/360)*zoom)*180/Math.PI;
   }
   const axis=yaw+131*Math.PI/180+(quiet?-.25+a*.39:a);
-  aim.copy(G.player.pos);
+  aim.copy(z.inkAnchor||G.player.pos);
   aim.y+=y+lift;
-  frame(axis,quiet?3.34+(d-3.34)*.34:d,el,r,fo);
-  if(final>0){
-    pos.copy(view.position);orient.copy(view.quaternion);
-    aim.copy(G.player.pos).lerp(z.center,.265);
-    // Match the opening combat lens on a narrow screen as the brush clears.
-    const short=Math.max(0,1-ar), width=Math.max(1,1.24/Math.max(.42,ar))/(1+.79*short);
-    const before=view.fov;
-    aim.y=1.01+z.center.y;
-    frame(yaw+1.195,3.41*width,-.35,.056,34);
-    view.fov=before+(34*(1+.8*short)-before)*final;
-    view.position.lerp(pos,1-final);view.quaternion.slerp(orient,1-final);
-  }
-  view.setViewOffset(G.w,G.h,G.w*shift*(1-final),0,G.w,G.h);
+  if(z.inkAnchor){
+    const [dolly,rise,off,roll]=spline(exitLens,z.j);
+    const angle=yaw+131*Math.PI/180;
+    aim.x+=off*Math.sin(angle);aim.z+=off*Math.cos(angle);
+    aim.y+=rise-y;
+    frame(angle-1.388,dolly,-.237,roll,33.1);
+  }else frame(axis,quiet?3.34+(d-3.34)*.34:d,el,r,fo);
+  view.setViewOffset(G.w,G.h,G.w*shift,0,G.w,G.h);
   view.updateMatrixWorld(true);
+  sky.exitFrame.value=quiet?0:z.j;
   sky.f.value=i; sky.aspect.value=ar;
   sky.center.value.set(mx+(.694-.079*narrow-mx)*portrait,my+(.758+.03*narrow-my)*portrait);
   sky.radius.value=Math.min(mr*(1-(.391+.075*narrow)*portrait),ar*(.955-sky.center.value.x));
-  wind.drift(i,final,quiet,G.qname==='low',shift);
+  wind.drift(i,quiet?0:ease(134,142,z.j)*1.9,quiet,G.qname==='low',shift);
 }
 
 export function renderZanshinIntro(G,z) {
@@ -158,7 +159,7 @@ export function renderZanshinIntro(G,z) {
   lens(G,z,sky);
   time.value=i/176*.137;
   motion.value=quiet?.15:1;
-  field.position.copy(h.group.position);
+  field.position.copy(z.inkAnchor||h.group.position);
   field.quaternion.copy(h.group.quaternion);
   field.scale.set(1,.466-.26*ease(10,70,i)+.29*ease(123,151,i),1);
   const fog=GU.uFogDensity.value,outline=GU.uOutlineK.value,alpha=GU.uShadowAlpha.value,self=GU.uSelfOn.value;
@@ -176,6 +177,10 @@ export function renderZanshinIntro(G,z) {
     h.bladeWorld(base,tip);
     gleam.copy(base).lerp(tip,.05+.639*ease(63,89,i)).project(view);
     star?.set(.5+.5*gleam.x,.5+.5*gleam.y,(quiet?.24:.63)*Math.exp(-Math.abs(i-98)*.231));
+    if(z.inkAnchor){
+      const q=gleam.copy(tip).project(view);
+      post.mComp.uniforms.split.value.set(.5+.5*q.x,.5+.5*q.y,0,0);
+    }
     undo=portraitLight(ULT_PORTRAIT,GU,base.lerp(tip,.3),h.group.quaternion);
     GU.uFogDensity.value=0;GU.uOutlineK.value=.556;
     GU.uShadowAlpha.value=0;GU.uSelfOn.value=0;

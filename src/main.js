@@ -264,6 +264,13 @@ G.collidePlayer = (p) => {
     if (p.state === 'skill') continue;
     const dx = p.pos.x - e.pos.x, dz = p.pos.z - e.pos.z, d = Math.hypot(dx, dz), R = e.radius * (e.isBoss ? 0.85 : 1) + 0.36;
     if (d < R && d > 1e-4) { p.pos.x = e.pos.x + dx / d * R; p.pos.z = e.pos.z + dz / d * R; }
+    else if (d <= 1e-4 && (e.dragonActive || e.kind === 'emperor')) {
+      // A direct landing can leave both roots coincident. Give the runner
+      // room on the inside if the emperor came down on the arena rim.
+      const yaw = e.kind === 'emperor' ? Math.atan2(st.cx - e.pos.x, st.cz - e.pos.z) : e.yaw;
+      p.pos.x = e.pos.x + Math.sin(yaw) * R;
+      p.pos.z = e.pos.z + Math.cos(yaw) * R;
+    }
   }
   const dx = p.pos.x - st.cx, dz = p.pos.z - st.cz, d = Math.hypot(dx, dz), R = st.arena - 0.45;
   if (d > R) { p.pos.x = st.cx + dx / d * R; p.pos.z = st.cz + dz / d * R; }
