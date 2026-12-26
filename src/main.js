@@ -68,13 +68,20 @@ const G = {
 window.__G = G;
 G.dir = new Director(G);          // who may attack, and when (director.js)
 
-function progress(p, text) { const l = $('loading'); l.style.setProperty('--p', p); if (text) $('load-t').textContent = text; }
+// These checkpoints count completed boot tasks. Let the browser commit each
+// new state before starting the next synchronous mesh or shader build.
+async function progress(percent, text) {
+  eclipseLoading.progress(percent, text);
+  if (document.hidden) return;
+  await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
+}
 
 async function boot(hot) {
-  progress(0.05, '読み込み中');
+  await progress(12, '読み込み中');
   try { await Promise.race([Promise.all([document.fonts.load('400 40px "Zen Antique"'), document.fonts.load('700 40px "Zen Kaku Gothic New"'), document.fonts.load('600 20px "Chakra Petch"'), document.fonts.load('400 40px "Dela Gothic One"'), document.fonts.load('700 20px "Chakra Petch"'), warmMerch()]), sleep(2200)]); } catch (e) { /* fonts optional */ }
+  await progress(16);
   let renderer;
-  try { renderer = new THREE.WebGLRenderer({ antialias: false, alpha: false, stencil: true, powerPreference: 'high-performance' }); } catch (e) { $('load-t').textContent = 'この端末ではWebGLを開始できませんでした。別のブラウザでお試しください。'; return; }
+  try { renderer = new THREE.WebGLRenderer({ antialias: false, alpha: false, stencil: true, powerPreference: 'high-performance' }); } catch (e) { eclipseLoading.fail('この端末ではWebGLを開始できませんでした。別のブラウザでお試しください。'); return; }
   const isTouch = matchMedia('(pointer: coarse)').matches;
   if (isTouch) document.body.classList.add('touch');
   G.qname = store.get('quality', isTouch ? 'mid' : 'high'); if (!QUAL[G.qname]) G.qname = 'high';
@@ -101,25 +108,22 @@ async function boot(hot) {
   G.cam = new GameCamera(G.camera);
   resize();
   window.addEventListener('resize', resize); window.addEventListener('resize', () => G.fitModes && G.fitModes());
-  await sleep(30);
-  progress(0.2, '街を読み込み中');
+  await progress(21, '街を読み込み中');
   G.flow = new Flow(G);
-  await sleep(30);
+  await progress(26);
   G.flow.loadStage(0);
-  progress(0.4, '人物を読み込み中');
-  await sleep(40);
+  await progress(43, '人物を読み込み中');
   G.player = new Player(G);
   G.player.h.jiggleGain = G.jiggle;
   G.player.place(0, 0, 0);
+  await progress(62);
   G.companion = new Companion(G.scene);
   // target marker on the ground
   G.reticle = new THREE.Mesh(new THREE.RingGeometry(0.86, 1.0, 48, 1), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { uTime: GU.uTime }, vertexShader: 'varying vec2 vP; void main(){ vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'precision highp float; uniform float uTime; varying vec2 vP; void main(){ float a = atan(vP.y, vP.x); float seg = step(0.35, fract(a * 1.2732 + uTime * 0.5)); gl_FragColor = vec4(vec3(1.3, 0.5, 0.9) * seg * 1.3, 1.0); }' }));
   G.reticle.rotation.x = -Math.PI / 2; G.reticle.layers.set(1); G.reticle.visible = false; G.scene.add(G.reticle);
-  progress(0.72, '舞台を読み込み中');
-  await sleep(40);
+  await progress(69, '舞台を読み込み中');
   prewarmAndroid();
-  progress(0.88, '描画の準備中');
-  await sleep(30);
+  await progress(78);
   G.duels = new DuelMode(G);
   G.skirmish = new SkirmishMode(G);
   G.opening=opening(G);
@@ -128,12 +132,20 @@ async function boot(hot) {
   G.custom = new Custom(G, store);
   G.custom.onClose = () => showModes(true);
   wireUI();
+  await progress(85, '描画の準備中');
   renderPortraits();
+  await progress(92);
   // compile shaders with one hidden frame
   G.flow.titleScene();
+  await progress(96);
   frame(performance.now());
-  progress(1, '準備完了');
-  await sleep(350);
+  eclipseLoading.progress(100, '準備完了');
+  // The last frame is a standing wink. Leave the feet cycling until the
+  // progress marker reaches the end of the path.
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!reduced) await sleep(240);
+  $('loading').classList.add('arrived');
+  await sleep(reduced ? 200 : 380);
   $('loading').classList.add('hidden');
   $('splash').classList.remove('entering');
   $('splash-go').disabled = false;
@@ -974,7 +986,7 @@ G.dbgSpawn = () => {
 G.photo = (pos, tgt, fov = 40) => G.cam.play(() => ({ pos, tgt, fov }));
 
 // ------------------------------------------------------------------ start (hot-reload aware)
-const start = (data) => boot(data || {}).catch((e) => { console.error(e); $('load-t').textContent = '起動に失敗しました：' + (e && e.message ? e.message : e); });
+const start = (data) => boot(data || {}).catch((e) => { console.error(e); eclipseLoading.fail('起動に失敗しました：' + (e && e.message ? e.message : e)); });
 if (window.claude && window.claude.hot) {
   window.claude.hot.snapshot(() => ({ act: G.act || 1 }));
   if (window.claude.hot.ready) window.claude.hot.ready(start); else start(window.claude.hot.data || {});

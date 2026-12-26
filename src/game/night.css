@@ -19,10 +19,6 @@
 #splash .cover-how:hover{color:#f8d6ff;border-color:currentColor}
 #splash.entering{cursor:progress}
 #splash.entering #splash-go,#splash.entering .cover-how,body:has(#splash.entering) #topbar{display:none}
-#splash #loading{position:relative;width:100%;background:none;display:block;padding:0}
-#loading .bar{width:100%;margin:auto}
-#loading .bar p{color:#f1f0ff;text-shadow:0 2px 3px #000;font:700 15px var(--font-jp);letter-spacing:.12em}
-#loading .bar i::after{background:linear-gradient(90deg,#bba2fc,#ecdefc,#ffcedd)}
 #topbar{gap:10px}
 .tb,.tb-menu{color:#eff5ff;border-color:#e2ccff70;background:#130d2bcc;box-shadow:0 2px 10px #02062640;border-radius:3px}
 .tb{height:42px;min-width:42px;padding:0 10px;font-size:15px}
@@ -107,7 +103,6 @@ html[lang="en"] #cutin.show .nm{font-size:min(3.22vw,6vh)}
 @media (prefers-reduced-motion:reduce){#cutin.show .nm{transform:translateY(-50%)}#cutin .release{display:none}}
 #splash.turning{cursor:grabbing}
 #splash .edition{position:absolute;top:max(24px,4.5vh);left:3.5vw;font:600 clamp(14px,1.08vw,19px) var(--font-ui);letter-spacing:.13em;color:#eee7ff;text-shadow:0 1px 7px #030525}
-#splash.entering{background:radial-gradient(ellipse at 68% 46%,#262151,#0e1230 44%,#05071a)}
 #splash .masthead{pointer-events:none}
 #splash #lens{position:absolute;right:3.1%;bottom:max(4vh,env(safe-area-inset-bottom));display:flex;align-items:center;gap:4px;z-index:3}
 #splash #lens button{font:700 14px var(--font-jp);letter-spacing:.13em;padding:0 15px;height:41px;color:#e6eaff;background:#130d2bbd;border:1px solid #babfed7a;border-radius:2px;backdrop-filter:blur(5px)}

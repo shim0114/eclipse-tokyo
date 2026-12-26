@@ -1,4 +1,5 @@
 import {districtView} from './district_view.js';
+import { MoonRun } from './moon_run.js';
 import { TankBoss } from './boss_tank.js';
 import { YataBoss } from './boss_yata.js';
 // The city courses and two single-encounter boss stages share the retry and result flow.
@@ -12,16 +13,19 @@ import css from './skirmish.css';
 
 const troop = (n, at = 0, r = 8.5) => ({ k: 'trooper', n, at, r, gap: 2.2 });
 const unit = (k, n = 1, at = 0, r = 11) => ({ k, n, at, r, gap: 3.2 });
-const enemyNames = { tank:'土蜘蛛', yata:'八咫烏', trooper: '刀兵', gunner: '銃兵', shield: '盾兵', elite: '近衛機', heavy: '重装機' };
+const enemyNames = { rival:'ミカゲ', ninja:'忍機', tank:'土蜘蛛', yata:'八咫烏', trooper: '刀兵', gunner: '銃兵', shield: '盾兵', elite: '近衛機', heavy: '重装機' };
 const countWave = (w) => w.groups.reduce((sum, group) => sum + group.n, 0);
 const COURSE_DATA = [
   { id: 'moon', stage: 6, number: '00', name:'月下演武', en:'LUNAR TIDE', accent:'#c7b6ff',
-    summary:'全三戦　開幕から奥義が使えます', description:'東京湾の水上舞台。機兵が三度に分かれて現れる。',
-    hint:'白く光ったら弾いて！',
-    waves:[
-      {name:'波紋',groups:[troop(4,0,6.8)],tip:'四体、来ます。まとめて奥義で！'},
-      {name:'花吹雪',groups:[troop(3,21,7),unit('elite',1,-24,8)],tip:'白く光ったら弾いて！'},
-      {name:'残月',groups:[troop(3,-18,8),unit('heavy',1,19,9),unit('gunner',1,2,12)],tip:'大槌が赤く光ったら、すぐに回避！'},
+    summary: '五つの波の先に',
+    description: '東京湾の水上舞台。機兵の群れを抜け、ミカゲとの手合わせへ。',
+    hint: '白い光に合わせてパリィ。赤い攻撃は直前に回避。',
+    waves: [
+      { name: '初太刀', groups: [troop(3, 0, 6.4)] },
+      { name: '白刃の閃き', groups: [unit('elite', 1, 0, 6.4)] },
+      { name: '大槌の隙', groups: [unit('heavy', 1, 0, 6.45)] },
+      { name: '乱れ波', groups: [troop(4, 0, 6.85), unit('elite', 1, 0, 9.6)] },
+      { name: '月下の手合わせ', groups: [unit('rival', 1, 0, 6.9)] },
     ] },
   { id: 'shibuya', stage: 1, number: '01', name: '渋谷・交差点突破', en: 'SCRAMBLE SWEEP', accent: '#c9df96',
     summary: '刀兵をまとめて斬り、包囲の隙間を駆け抜ける。',
@@ -94,14 +98,21 @@ export function skirmishSpawnPlan(G, wave) {
 const $ = (id) => document.getElementById(id);
 const conceal = (id, on = true) => { const e = $(id); if (e) e.classList.toggle('hidden', on); };
 const DIFF_NAMES = { easy: '優しめ', normal: '標準', hard: '修羅' };
+// Keep three-wave records intact, but rank the five-wave course separately.
 const STORE = 'gessyoku.skirmish.v1';
+const MOON_STORE = 'lunar-five-v2-guard.skirmish.v1';
 const num = (v) => Number.isFinite(v) && v >= 0 ? v : 0;
+function loadStore(store) {
+  try {
+    const source = JSON.parse(localStorage.getItem(store) || '{}');
+    if (source && typeof source === 'object' && !Array.isArray(source)) return source;
+  } catch (_) { /* storage is optional */ }
+  return {};
+}
 function readRecords() {
-  let source; try { source = JSON.parse(localStorage.getItem(STORE) || '{}'); } catch (_) { return {}; }
-  if (!source || typeof source !== 'object' || Array.isArray(source)) return {};
-  const out = {};
+  const city = loadStore(STORE), moon = loadStore(MOON_STORE), out = {};
   for (const diff of ['easy', 'normal', 'hard']) for (const c of SKIRMISH_COURSES) {
-    const key = diff + ':' + c.id, r = source[key]; if (!r || typeof r !== 'object') continue;
+    const key = diff + ':' + c.id, r = (c.id === 'moon' ? moon : city)[key]; if (!r || typeof r !== 'object') continue;
     out[key] = { clears: Math.floor(num(r.clears)), attempts: Math.floor(num(r.attempts)), bestTime: num(r.bestTime) || null, bestCombo: Math.floor(num(r.bestCombo)),
       last: r.last && typeof r.last === 'object' ? { won: !!r.last.won, time: num(r.last.time), kills: Math.floor(num(r.last.kills)), hits: Math.floor(num(r.last.hits)), parries: Math.floor(num(r.last.parries)), waves: Math.floor(num(r.last.waves)) } : null };
   }
@@ -114,6 +125,7 @@ export class SkirmishMode {
     this.records = readRecords(); this.elapsed = 0; this.waveIndex = 0; this.cleared = 0; this.plan = []; this.waveEnemies = [];
     if (!$('skirmish-style')) { const style = document.createElement('style'); style.id = 'skirmish-style'; style.textContent = css; document.head.appendChild(style); }
     this.makeUI();
+    this.tide = new MoonRun(this);
   }
   get on() { return this.G.mode === 'skirmish'; }
   get visible() { return this.screen === 'select' || this.screen === 'result'; }
@@ -121,7 +133,13 @@ export class SkirmishMode {
   get course() { return skirmishCourse(this.id); }
   diff() { return this.G.pendingDiff || this.G.diff.name; }
   record(id = this.id, diff = this.diff()) { return this.records[diff + ':' + id] || { clears: 0, attempts: 0, bestTime: null, bestCombo: 0, last: null }; }
-  save() { try { localStorage.setItem(STORE, JSON.stringify(this.records)); } catch (_) { /* play remains available without local storage */ } }
+  save() {
+    const store = this.id === 'moon' ? MOON_STORE : STORE;
+    const key = this.matchDifficulty + ':' + this.id;
+    const records = loadStore(store);
+    records[key] = this.records[key];
+    try { localStorage.setItem(store, JSON.stringify(records)); } catch (_) { /* storage is optional */ }
+  }
   completedCount() { return this.courses.filter((c) => Object.entries(this.records).some(([key, r]) => key.endsWith(':' + c.id) && r.clears > 0)).length; }
   applyPending() { const G = this.G; G.setDiff(G.pendingDiff || G.diff.name); G.pendingDiff = null; }
   makeUI() {
@@ -140,10 +158,16 @@ export class SkirmishMode {
     result.innerHTML = `<article class="sk-result-card"><span class="sk-eyebrow" data-result-en></span><h1 id="sk-result-heading" data-outcome></h1><p data-result-course></p><div class="sk-result-stats"><div><small>TIME</small><strong data-time></strong></div><div><small>撃破</small><strong data-kills></strong></div><div><small>最大連撃</small><strong data-max-combo></strong></div><div><small>被弾 / 弾き</small><strong data-hits></strong></div></div><p class="sk-result-message" data-message></p><div class="sk-result-actions"><button class="sk-primary" data-retry>再挑戦</button><button class="sk-secondary" data-next>次の区画へ</button><button class="sk-secondary" data-select>区画を選び直す</button><button class="sk-secondary" data-lobby>ロビーへ戻る</button></div></article>`;
     document.body.appendChild(result); this.resultEl = result;
     result.querySelector('[data-retry]').addEventListener('click', () => this.retry()); result.querySelector('[data-select]').addEventListener('click', () => this.open()); result.querySelector('[data-lobby]').addEventListener('click', () => this.leave());
-    result.querySelector('[data-next]').addEventListener('click', () => { const i = this.courses.findIndex((c) => c.id === this.id); this.id = this.courses[(i + 1) % this.courses.length].id; this.open(); });
+    result.querySelector('[data-next]').addEventListener('click', () => {
+      if (this.id === 'moon') { this.leave(); this.G.openStory(); return; }
+      const i = this.courses.findIndex((c) => c.id === this.id);
+      this.id = this.courses[(i + 1) % this.courses.length].id;
+      this.open();
+    });
   }
   hideUI() { this.walk.close(); conceal('skirmish-select'); conceal('skirmish-result'); }
   clear() {
+    this.tide.close();
     const G = this.G; G.flow.stopAll(); G.flow.clearWorld(); this.plan.length = 0; this.waveEnemies.length = 0; this.previewId = null;
     G.tokenMax.melee = 2; G.tokenMax.ranged = 2; G.captain = null;
   }
@@ -187,7 +211,9 @@ export class SkirmishMode {
     const G = this.G, p = G.player; this.id = skirmishCourse(id).id; this.prepare(); this.hideUI(); this.clear();
     const c = this.course; G.flow.loadStage(c.stage); G.flow.syncSculpt();
     if(c.Boss && G.stage.setAltitude){ G.stage.climb=0; G.stage.altMax=1; G.stage.setAltitude(1); }
-    if(!c.Boss) for (const kind of new Set(c.waves.flatMap((w) => w.groups.map((g) => g.k)))) prewarmAndroidKind(kind);
+    if (!c.Boss) for (const kind of new Set(c.waves.flatMap((w) => w.groups.map((g) => g.k)))) {
+      if (kind !== 'rival') prewarmAndroidKind(kind);
+    }
     G.state = 'play'; G.mode = 'skirmish'; G.act = c.id === 'moon' ? 1 : c.stage; G.resumeAct = 0; G.cinematic = false; G.worldFreeze = false; G.playerFrozen = false;
     p.reset(); p.setWeapon('katana'); p.place(G.stage.cx, G.stage.cz - 5, 0); p.ult = c.Boss || c.id === 'moon' ? p.ultMax : 50; p.skillCD = 0; p.target = null; p.exprLock = 0; p.combat = true; p.control = true; p.invuln = .5; p.h.setExpression(FACE.battle); p.h.setVisible(true); p.h.bladeTarget = 1; p.syncHud();
     if (G.companion) G.companion.setVisible(true);
@@ -195,6 +221,7 @@ export class SkirmishMode {
     G.cam.stopCine(); G.cam.snapBehind(0); G.cam.pitch = c.id === 'moon' ? .085 : .24; G.cam.focusW = 0; G.cam.dist = G.cam.distT = 5.1; G.cam.target.set(p.pos.x, p.pos.y + 1.28, p.pos.z);
     G.audio.music(c.Boss?'boss':'battle'); G.input.wantLock = true; G.input.flush();
     this.screen = 'intro'; this.intro = .7; this.elapsed = 0; this.clockTick = 0; this.waveIndex = 0; this.cleared = 0; this.matchDifficulty = G.diff.name; this.baseStats = { ...p.stats };
+    if (this.id === 'moon') this.tide.start();
     const key = this.matchDifficulty + ':' + this.id, r = this.record(this.id, this.matchDifficulty); this.records[key] = { ...r, attempts: r.attempts + 1 }; this.save();
     if(c.Boss)this.beginMachine(c);
   }
@@ -217,10 +244,12 @@ export class SkirmishMode {
     // Remove only finished enemies; no active opponent is silently cleared.
     for (let i = G.enemies.length - 1; i >= 0; i--) if (!G.enemies[i].alive) { G.enemies[i].dispose(); G.enemies.splice(i, 1); }
     G.captain = null; G.tokens.melee = G.tokens.ranged = 0; G.tokenMax.melee = 2; G.tokenMax.ranged = 1; G.dir.reset();
-    this.waveEnemies = []; this.plan = skirmishSpawnPlan(G, wave); if(this.id==='moon' && this.waveIndex===0) for(const q of this.plan) q.at=.62;
+    this.waveEnemies = []; this.plan = skirmishSpawnPlan(G, wave);
+    if (this.id === 'moon') this.tide.wave();
     this.waveClock = 0; this.arrivalPaused = false; this.screen = 'fight';
-    G.hud.toast(`WAVE ${this.waveIndex + 1} / ${this.course.waves.length} — ${wave.name}`); G.hud.say('イナバ', wave.tip, 4.4);
-    G.audio.sfx('alarm', .35, 1.3);
+    G.hud.toast(`WAVE ${this.waveIndex + 1} / ${this.course.waves.length} — ${wave.name}`);
+    if (this.id !== 'moon') G.hud.say('イナバ', wave.tip, 4.4);
+    G.audio.sfx('alarm', this.id === 'moon' ? .115 : .35, 1.3);
     for (const q of this.plan) { const at = new THREE.Vector3(q.x, G.stage.groundY + .05, q.z); const ring = G.vfx.ring(at, .28, .92, [.6, 1.25, 1.7], q.at); if (ring) ring.lin = true; }
     this.updateObjective();
   }
@@ -249,17 +278,22 @@ export class SkirmishMode {
       return;
     }
     if (this.screen !== 'fight') return;
+    if (this.id === 'moon') this.tide.frame();
     const complete = this.plan.length > 0 && this.plan.every((q) => q.spawned) && this.waveEnemies.every((e) => !e.alive);
     if (complete) {
       if (G.flow.ultActive) return;
       if(this.course.Boss && !this.waveEnemies[0].remove && G.enemies.includes(this.waveEnemies[0]))return;
+      if (this.id === 'moon' && this.waveIndex === 4 && !this.tide.farewell(raw)) return;
       this.cleared++;
       if (this.cleared === this.course.waves.length) { this.finish(true); return; }
       G.projectiles.length = 0; if (G.stage.clearTele) G.stage.clearTele(); p.target = null;
       const before = p.hp; p.heal(p.maxHp * .16); const recovered = Math.round(p.hp - before);
       G.hud.toast(recovered > 0 ? `WAVE CLEAR · HP +${recovered}` : 'WAVE CLEAR');
       G.hud.objective(undefined, undefined, `${this.cleared}/${this.course.waves.length} 波 制圧 · 次の一団に備えよう`);
-      if (G.audio.sting) G.audio.sting('clear'); this.screen = 'rest'; this.rest = 2.2; return;
+      if (G.audio.sting) G.audio.sting('clear'); this.screen = 'rest';
+      this.rest = this.id === 'moon' ? 1.35 : 2.2;
+      this.tide.hide();
+      return;
     }
     this.elapsed += raw;
     // While an ultimate owns the world, the arrival clock also pauses. New
@@ -277,7 +311,9 @@ export class SkirmishMode {
       this.waveClock += raw;
       for (const q of this.plan) if (!q.spawned && this.waveClock >= q.at) {
         q.spawned = true;
-        const e = spawnEnemy(G, q.kind, q.x, q.z); e.cool = Math.max(e.cool, .8); this.waveEnemies.push(e);
+        const e = this.id === 'moon' ? this.tide.spawn(q) : spawnEnemy(G, q.kind, q.x, q.z);
+        if (this.id !== 'moon' || this.waveIndex !== 3) e.cool = Math.max(e.cool, .8);
+        this.waveEnemies.push(e);
       }
     } else this.arrivalPaused = true;
     if ((this.clockTick -= raw) <= 0) { this.clockTick = .15; this.updateObjective(); }
@@ -304,6 +340,7 @@ export class SkirmishMode {
       set('outcome',won?'撃破':'敗北');
       set('message',won?(best?'最速記録を更新しました。':c.name+'をクリアしました。'):c.hint);
     }
+    this.tide.result(won);
     this.resultEl.querySelector('[data-next]').classList.toggle('hidden', !won); G.input.flush();
   }
   retry() { this.start(this.id); }

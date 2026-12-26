@@ -326,7 +326,7 @@ export class RivalBoss extends Enemy {
         const thresholds = this.duel.phaseThresholds || [.66, .33];
         if (ph < thresholds.length && this.hp <= this.maxHp * thresholds[ph]) this.duelPhase(ph + 1);
       }
-    } else if (ph === 0 && this.alive && this.hp <= this.maxHp * 0.66 && calm && !G.cinematic) { this.hp = this.maxHp * 0.66; this.startClash(); }
+    } else if (!this.tideSpar && ph === 0 && this.alive && this.hp <= this.maxHp * 0.66 && calm && !G.cinematic) { this.hp = this.maxHp * 0.66; this.startClash(); }
     else if (ph === 1 && this.alive && this.hp <= this.maxHp * 0.33 && calm && !G.cinematic) { this.hp = this.maxHp * 0.33; this.startEclipse(); }
     const artDt = this.dragonActive ? this.art.combatDelta(dt) : dt;
     this.hazards?.tick(artDt);
