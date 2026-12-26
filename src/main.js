@@ -140,8 +140,7 @@ async function boot(hot) {
   await progress(96);
   frame(performance.now());
   eclipseLoading.progress(100, '準備完了');
-  // The last frame is a standing wink. Leave the feet cycling until the
-  // progress marker reaches the end of the path.
+  // Inaba winks once the progress marker has reached the end of the bar.
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (!reduced) await sleep(240);
   $('loading').classList.add('arrived');

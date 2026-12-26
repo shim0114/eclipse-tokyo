@@ -1,52 +1,18 @@
-/* Boot only. The existing vector title sits above the pixel scenery until
-   the first 3D frame is ready. Keep the horizon at 62% on both layouts. */
+/* Boot only. The indigo backdrop hides the stage until its first frame. */
 #splash.entering {
-  --cell:min(.46vh,.297vw);
-  --moon-x:calc(50% + 123 * var(--cell));
-  --moon-y:calc(62% - 71 * var(--cell));
-  --skyline:@city@;
-  --city-w:820;
   --dot:4px;
   overflow:hidden;
-  background:
-    radial-gradient(circle at var(--moon-x) var(--moon-y), #ffe7cb88, #ff99ba38 calc(27 * var(--cell)), transparent calc(58 * var(--cell))),
-    linear-gradient(#070823, #17143e 19%, #443174 40%, #a05ba1 52%, #ffabac 61.9%, #0b0b20 62%);
+  background:radial-gradient(ellipse at 50% 34%, #211943 0%, #110f29 48%, #080819 100%);
 }
-#splash.entering::before {
-  background:@stars@ center top / 470px 275px repeat;
-  opacity:.75;
-  image-rendering:pixelated;
-  mask-image:linear-gradient(black 28%,transparent 55%);
-}
-#splash.entering .edition {display:none}
+#splash.entering::before,#splash.entering .edition {display:none}
 #splash.entering .masthead {
-  top:27%;
+  top:31%;
   left:50%;
-  width:min(55vh,53vw,600px);
+  width:min(54vh,54vw,600px);
   filter:drop-shadow(0 6px 10px #0f0526a6) drop-shadow(0 0 34px #a778fe36);
 }
-#splash .bay {display:none}
-#splash.entering .bay {
-  position:absolute;
-  display:block;
-  top:calc(62% - 100 * var(--cell));
-  width:100%;
-  height:calc(168 * var(--cell));
-  background:var(--skyline) center top / calc(var(--city-w) * var(--cell)) 100% repeat-x;
-  image-rendering:pixelated;
-  pointer-events:none;
-}
-.bay::before,.bay::after {
-  content:"";position:absolute;bottom:98%;left:21%;
-  width:3px;height:3px;background:#fff8eb;
-  box-shadow:0 -3px #ffcee9,0 3px #ffcee9,3px 0 #ffcee9,-3px 0 #ffcee9,
-    -12vw 12vh #ffcee9, 6vw 5vh white, 48vw -4vh #cab2ff, 68vw 9vh #eadbff, 3vw 16vh #fff;
-  animation:bayGlint 1.65s ease-in-out infinite alternate;
-}
-.bay::after {left:73%;bottom:108%;animation-delay:-1.2s}
-@keyframes bayGlint {from{opacity:.36}to{opacity:1}}
 #splash.entering .entry {
-  left:50%;top:77%;width:min(69vw,840px,calc(100vw - var(--dot) * 55));
+  left:50%;top:74%;width:min(68vw,760px,calc(100vw - var(--dot) * 44));
   transform:translateX(-50%);filter:none;min-width:0;
 }
 #loading {--p:0;--travel:230ms;position:relative;width:100%;text-shadow:0 2px 4px #08051e}
@@ -79,18 +45,19 @@
   transform:translate(-50%,-50%) rotate(45deg);background:#fffbea;
   box-shadow:0 0 0 2px #ffbbe2,0 0 13px 4px #f382fc;
 }
-#loading .runner {
-  position:absolute;overflow:hidden;bottom:calc(100% + 4px);left:calc(-28 * var(--dot));
-  width:calc(48 * var(--dot));height:calc(36 * var(--dot));
-  filter:drop-shadow(0 3px 1px #11093188) drop-shadow(0 0 8px #ad84fa63);
+#loading .inaba {
+  position:absolute;overflow:hidden;bottom:calc(100% + 2 * var(--dot));left:calc(-20 * var(--dot));
+  width:calc(40 * var(--dot));height:calc(40 * var(--dot));
+  filter:drop-shadow(0 0 8px #9981f54d);
 }
+/* Twelve hovering frames followed by one completion pose. */
 #loading .poses {
-  display:block;width:900%;height:100%;background:@runner@ left top / 100% 100% no-repeat;
+  display:block;width:1300%;height:100%;background:@inaba@ left top / 100% 100% no-repeat;
   image-rendering:pixelated;
-  will-change:transform;animation:kaguyaStride .54s steps(8,end) infinite;
+  will-change:transform;animation:inabaHover 1s steps(12,end) infinite;
 }
-@keyframes kaguyaStride {to{transform:translate3d(-88.888888889%,0,0)}}
-#loading.arrived .poses {animation:none;transform:translate3d(-88.888888889%,0,0)}
+@keyframes inabaHover {to{transform:translate3d(calc(-1200% / 13),0,0)}}
+#loading.arrived .poses {animation:none;transform:translate3d(calc(-1200% / 13),0,0)}
 #loading.arrived .track::after {background:#ffdaf0}
 #loading .readout {
   display:flex;align-items:baseline;justify-content:space-between;gap:1em;
@@ -106,18 +73,19 @@
 #loading.failed .readout{margin:0;justify-content:center}
 #loading.failed #load-t{text-align:center;overflow-wrap:anywhere}
 @media (max-aspect-ratio:11/10) {
-  #splash.entering {
-    --cell:min(.45vh,.55vw);--city-w:360;--skyline:@compact@;
-    --moon-x:calc(50% + 63 * var(--cell));--moon-y:calc(62% - 63 * var(--cell));
-  }
-  #splash.entering .masthead {width:min(72vw,49vh);top:26%}
-  #splash.entering .entry{top:76%}
+  #splash.entering .masthead {width:min(70vw,48vh);top:33%}
+  #splash.entering .entry {top:72%;width:min(74vw,calc(100vw - var(--dot) * 44))}
 }
-@media (min-width:1700px) and (min-height:1020px){#splash.entering{--dot:5px}}
-@media (max-height:800px),(max-width:850px){#splash.entering{--dot:3px}}
-@media (max-height:550px),(max-width:520px){#splash.entering{--dot:2px}}
-@media (max-height:360px){#splash.entering{--dot:1.5px}#splash.entering .entry{top:74%}}
+@media (max-aspect-ratio:2/3) {
+  #splash.entering .masthead {top:34%}
+  #splash.entering .entry {top:max(68%,calc(36vh + 25.54vw + 42 * var(--dot)))}
+}
+@media (min-width:1700px) and (min-height:1080px){#splash.entering{--dot:5px}}
+@media (max-height:820px),(max-width:850px){#splash.entering{--dot:3px}}
+@media (max-height:620px),(max-width:490px){#splash.entering{--dot:2px}}
+@media (max-height:400px){#splash.entering{--dot:1.5px}}
+@media (max-height:300px){#splash.entering{--dot:1px}}
 @media (prefers-reduced-motion:reduce) {
-  #loading .poses,.bay::before,.bay::after {animation:none}
+  #loading .poses {animation:none}
   #loading .ink,#loading .pace {transition:none}
 }
