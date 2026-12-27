@@ -236,6 +236,16 @@ export class AudioSys {
       if (m[4]) this._dip(m[4] * Math.min(1, v), t);
     } catch (e) { this.lastErr = name + ': ' + e; /* a sound must never break the game (but the tests look here) */ }
   }
+  // an effect run backwards (time is being turned back: moon_rewind.js)
+  back(name, v = 1, pitch = 1) {
+    try {
+      const m = MIX[name]; if (!m || !this.live || !this.channels.se) return;
+      const b = this._sfxBuf(name)?.find(Boolean); if (!b) return;
+      if (!b._rv) { b._rv = this.ctx.createBuffer(b.numberOfChannels, b.length, b.sampleRate); for (let c = 0; c < b.numberOfChannels; c++) b._rv.getChannelData(c).set(Float32Array.from(b.getChannelData(c)).reverse()); }
+      const s = this.ctx.createBufferSource(), g = this.ctx.createGain(); s.buffer = b._rv; s.playbackRate.value = pitch; g.gain.value = v * m[0]; s.connect(g); g.connect(this.sfxBus);
+      s.onended = () => { try { g.disconnect(); } catch (e) { /* gone */ } }; s.start(this.now()); this.nodes += 2;
+    } catch (e) { this.lastErr = name + ' (back): ' + e; }
+  }
   // stop every voice of one effect (a charge let go, a loop that must end now)
   cut(name) { const vs = this.voices[name]; if (!vs || !this.ctx) return; const t = this.now(); for (const vo of vs.slice()) this._steal(vo, t); }
   _steal(vo, t) {

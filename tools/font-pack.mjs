@@ -37,6 +37,7 @@ src, dest, extra = sys.argv[1:]
 text = extra + ''.join(f.read_text(encoding='utf8') for f in Path('src').rglob('*')
     if f.suffix in ('.js', '.html', '.css') and f.name != 'i18n_data.js')
 text += ''.join(row.split('\t')[0] for row in Path('tools/i18n/translations.tsv').read_text(encoding='utf8').splitlines())
+text += ''.join(row.split('\t')[1] for row in Path('tools/i18n/labels.tsv').read_text(encoding='utf8').splitlines())
 wanted = set(map(ord, text)) | set(range(32, 127)) | set(range(0x3041, 0x30ff)) | set(range(0xff01, 0xff5f))
 font = TTFont(src, recalcTimestamp=False)
 # The packages disagree on the Unicode code for the wave dash and the horizontal bar.

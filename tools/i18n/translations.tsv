@@ -1,6 +1,16 @@
 ja	en	zh-Hans	ko
-五つの波の先に	Beyond the fifth wave	五波之后	다섯 번째 파도 너머
-東京湾の水上舞台。機兵の群れを抜け、ミカゲとの手合わせへ。	Fight through the machines on Tokyo Bay and cross blades with Mikage.	在东京湾的水上舞台突破机兵的包围，与御影切磋。	도쿄만의 수상 무대에서 기계병을 돌파한 뒤 미카게와 겨뤄 보자.
+斬る、弾く、弾丸を返す、避ける。東京湾の水上舞台で一段ずつ身につけたら、ミカゲとの手合わせへ。	Slash, parry, send bullets back, dodge. Learn one move at a time on Tokyo Bay, then cross blades with Mikage.	斩击、招架、弹回子弹、闪避。在东京湾的水上舞台逐段掌握，再与御影切磋。	베기, 받아넘기기, 총알 되쏘기, 회피. 도쿄만의 수상 무대에서 하나씩 익히고 미카게와 겨뤄 보자.
+会得	Learned	领会	터득
+一ノ段	Step 1	第一段	제1단
+二ノ段	Step 2	第二段	제2단
+三ノ段	Step 3	第三段	제3단
+四ノ段	Step 4	第四段	제4단
+五ノ段	Step 5	第五段	제5단
+できるまで何度でも	Practice until it clicks	学会为止，可反复重来	익힐 때까지 몇 번이든
+銃口が光ったら、弾をパリィ	Parry the bullet when the muzzle flashes	枪口一亮，就招架子弹	총구가 번쩍이면 총알을 받아넘기기
+結界は斬れない。弾をパリィで返そう	You can’t cut the barrier. Parry its shots back	结界斩不断。用招架把子弹弹回去	결계는 벨 수 없다. 총알을 받아넘겨 되돌리자
+一度離して、白い光に合わせて押す	Release, then press on the white flash	先松开，再配合白光按下	한 번 떼고, 하얀 빛에 맞춰 누르기
+ミカゲの刃も、白い光に合わせてパリィ。	Mikage’s blade flashes white too. Parry on the flash.	御影的刀也会亮起白光。看准白光招架。	미카게의 칼도 하얗게 빛난다. 빛에 맞춰 받아넘기자.
 白刃の閃き	Flash of steel	白刃闪光	칼날의 섬광
 大槌の隙	The hammer falls	重锤的破绽	망치의 빈틈
 乱れ波	Riptide	乱潮	거센 물결
@@ -724,6 +734,7 @@ K/右クリック	K / Right click	K/右键单击	K/우클릭
 主まで	Until the lord:	距离主出现	주인까지
 新記録	New record	新纪录	신기록
 撃破	Kills	击破	격파
+result:撃破	Target Destroyed	击破	격파
 波 突破	waves cleared	波 突破	웨이브 돌파
 無傷 ◆ +	No damage ◆ +	无伤 ◆ +	무상 ◆ +
 無限月蝕 —	Endless Eclipse —	无限月蚀 —	무한 월식 —
@@ -1146,7 +1157,6 @@ cu:翠×金	Green × Gold	翠×金	비취×금
 最後の一団。大槌の赤い予兆は回避しよう。	Last wave. Dodge the hammer when the red warning appears.	最后一波。红色预警时闪避大锤。	마지막 부대입니다. 붉은 예고가 뜨면 망치를 피하세요.
 残月	Setting Moon	残月	잔월
 花吹雪	Petal Storm	落花如雪	꽃보라
-月蝕トーキョー | ECLIPSE TOKYO · Version Astra 6.3	Eclipse Tokyo · Version Astra 6.3	月蚀东京 · Astra 6.3 版	월식 도쿄 · Astra 6.3 버전
 作戦経路	Mission Route	行动路线	작전 경로
 最上階	Top Floor	顶层	최상층
 東京の封鎖を解くため、防衛網を突破して天ノ柱を目指す。	Break through the defenses and reach the Pillar of Heaven to lift the lockdown on Tokyo.	突破防线，前往天之柱，解除东京封锁。	방어망을 뚫고 하늘의 기둥에 도달해 도쿄의 봉쇄를 해제하자.

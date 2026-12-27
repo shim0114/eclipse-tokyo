@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>ECLIPSE TOKYO — OpenGame Edition</title>
-<meta name="description" content="Fight through an eclipsed Tokyo as Kaguya. Learn the blade in five waves on Tokyo Bay, then take on the Lunar Empire in a six-act campaign.">
+<meta name="description" content="Fight through an eclipsed Tokyo as Kaguya. Learn the blade step by step on Tokyo Bay and spar with Mikage, then take on the Lunar Empire in a six-act campaign.">
 <style>/*__FONTS__*/</style>
 <style>
 :root {
@@ -263,6 +263,7 @@ body.cine #warn { display: none; }
 #hud.tutoring #toast { top: 36%; }
 @media (max-aspect-ratio: 4/5) { #tut { top: 92px; } }
 @media (max-height: 520px) { #hud.tutoring #obj .wave { display: none; } #tut { left: 53%; padding: 6px 14px 8px; width: min(54vw, 460px); } #tut .tt { font-size: 18px; margin-top: 1px; } #tut .tx { font-size: 14.5px; line-height: 1.4; } #tut .keys { margin-top: 4px; } #tut .pg { margin-top: 5px; } #hud.tutoring #toast { top: 44%; } #tut-now { top: 50%; } }
+@media (max-aspect-ratio: 4/5) { #tut-now { gap: 14px; } #tut-now span { font-size: min(6.4vw, 36px); letter-spacing: .2em; } }      /* (upright phones: the whole cue has to fit across) */
 @media (prefers-reduced-motion: reduce) { #tut-now kbd, .ab.hl, #tut.in { animation: none; } }
 #prompt { left: 50%; top: 62%; transform: translate(-50%, -50%); text-align: center; font-family: var(--font-display); font-size: clamp(21.5px, 4vh, 36px); letter-spacing: .4em; text-shadow: 0 0 20px var(--gold); }
 #prompt .pb { width: min(60vw, 360px); height: 10px; margin: 10px auto 0; border: 1px solid var(--gold); position: relative; }
@@ -2072,7 +2073,7 @@ THE SOFTWARE.
   </div>
   <div class="lb-say" id="lb-say" aria-live="polite"><b id="lb-who">カグヤ</b><p id="lb-txt" data-noi18n></p></div>
   <div class="lb-modes" id="lb-modes" aria-label="プレイモード">
-    <button class="md main" id="m-moon"><span>月下演武</span><small data-noi18n lang="en">QUICK START</small><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M25 23A13 13 0 0 1 12 4 13 13 0 1 0 25 23ZM22 3l2 7 6 2-6 2-2 6-2-6-7-2 7-2Z"/></svg></button>
+    <button class="md main" id="m-moon"><span>月下演武</span><small>QUICK START · TUTORIAL</small><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M25 23A13 13 0 0 1 12 4 13 13 0 1 0 25 23ZM22 3l2 7 6 2-6 2-2 6-2-6-7-2 7-2Z"/></svg></button>
     <button class="md play main" id="m-start"><span>ストーリー</span><small id="m-start-s"></small><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 8c-3-3-8-3-11-2v19c3-1 8-1 11 2 3-3 8-3 11-2V6c-3-1-8-1-11 2Zm0 0v19"/></svg></button>
     <button class="md play tile" id="m-endless" aria-label="無限モード：倒れるまで戦い続ける"><span>無限</span><small id="m-endless-s">生き残り戦</small><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 16c-5-8-12-9-12 0s7 8 12 0 12-9 12 0-7 8-12 0Z"/></svg></button>
     <button class="md play tile" id="m-duels"><span>一騎討ち</span><small>相手を選ぶ</small><svg viewBox="0 0 32 32" aria-hidden="true"><path d="m7 5 20 20M5 7l2-2 5 1 14 14-6 6L6 12 5 7Zm20-2L5 25M27 7l-2-2-5 1M12 20l-6 6M20 12l6-6M3 23l6 6M23 3l6 6"/></svg></button>

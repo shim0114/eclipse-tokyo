@@ -236,7 +236,12 @@ G.t = tr; G.setLang = setLang; G.getLang = getLang; G.bodyMode = BODY_MODE;
 G.hitStop = (d) => { G.hitStopT = Math.max(G.hitStopT, d); };
 G.slowMo = (scale, dur) => { G.slowScale = scale; G.slowT = dur; };
 G.canUlt = () => G.state === 'play' && !G.cinematic && G.enemies.some((e) => e.alive && e.hittable && Math.hypot(e.pos.x - G.player.pos.x, e.pos.z - G.player.pos.z) < 18);
-G.onEnemyKilled = (e) => { if (G.stats) G.stats.kills++; G.player.gainUlt(e.isBoss ? 0 : 4); if (G.meta && G.state === 'play') G.meta.onKill(e); if (G.flow) G.flow.onKill(e); };
+G.onEnemyKilled = (e) => {
+  // What a keeper still had in the air goes out with it. (The spider has no death scene to clear it: a volley already on its way
+  // could kill her after the win.)
+  if (e.isBoss) for (const b of G.projectiles) if (b.owner === 'enemy') b.dead = true;
+  if (G.stats) G.stats.kills++; G.player.gainUlt(e.isBoss ? 0 : 4); if (G.meta && G.state === 'play') G.meta.onKill(e); if (G.flow) G.flow.onKill(e);
+};
 G.onPlayerDead = () => { if (G.flow) G.flow.onPlayerDead(); };
 G.collidePlayer = (p) => {
   const st = G.stage;
@@ -258,7 +263,7 @@ G.collidePlayer = (p) => {
   if (d > R) { p.pos.x = st.cx + dx / d * R; p.pos.z = st.cz + dz / d * R; }
 };
 G.spawnBolt = (pos, dir, speed, dmg, owner, color, o = {}) => {
-  G.projectiles.push({ pos: pos.clone(), vel: dir.clone().multiplyScalar(speed), speed, dmg, shooter: owner, owner: 'enemy', color, life: o.life || 3, cuttable: true, homing: o.homing || 0, size: o.size || 0.26, dead: false, t: 0 });
+  G.projectiles.push({ pos: pos.clone(), vel: dir.clone().multiplyScalar(speed), speed, dmg, shooter: owner, owner: 'enemy', color, life: o.life || 3, cuttable: !o.mild, homing: o.homing || 0, size: o.size || 0.26, cued: !!o.cued, mild: !!o.mild, dead: false, t: 0 });
 };
 G.spawnCrescent = (pos, yaw, dmg, o = {}) => {
   const dir = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
@@ -296,7 +301,7 @@ function updateProjectiles(dt) {
       const dx = b.pos.x - p.hitPos.x, dz = b.pos.z - p.hitPos.z;
       if (Math.hypot(dx, dz) < (b.wide || 0.55) + b.size * 0.5 && Math.abs(b.pos.y - (p.pos.y + 1.0)) < 1.3) {
         _v.copy(b.pos).addScaledVector(b.vel, -0.05);
-        const r = p.tryHit({ dmg: b.dmg, from: _v, projectile: b, owner: b.shooter, knock: 3.5 });
+        const r = p.tryHit({ dmg: b.mild ? 0 : b.dmg, from: _v, projectile: b, owner: b.shooter, knock: 3.5 });      // (mild: a practice shot, moon_run.js)
         if (r === 'parried') {
           // send it back
           b.owner = 'player'; b.dmg *= 3.2; b.reflected = true; b.color = [0.9, 0.55, 1.6]; b.speed *= 1.7; b.homing = 0; b.life = 2.5;
@@ -312,7 +317,7 @@ function updateProjectiles(dt) {
         if (b.hitSet && b.hitSet.has(e)) continue;
         const dx = b.pos.x - e.pos.x, dz = b.pos.z - e.pos.z;
         if (Math.hypot(dx, dz) < e.radius + (b.wide || 0.45)) {
-          const res = e.takeHit({ dmg: b.dmg, from: _v.copy(b.pos).addScaledVector(b.vel, -0.1), poise: (b.reflected ? 30 : 22) / (b.reflected && e.poiseMul ? e.poiseMul : 1), heavy: true });
+          const res = e.takeHit({ dmg: b.dmg, from: _v.copy(b.pos).addScaledVector(b.vel, -0.1), poise: (b.reflected ? 30 : 22) / (b.reflected && e.poiseMul ? e.poiseMul : 1), heavy: true, home: b.shooter === e });
           if (res !== 'none') {
             _v.set(e.pos.x, e.pos.y + (e.hitHeight || 1.1), e.pos.z);
             G.vfx.sparks(_v, _v2.set(0, 1, 0), 14, { speed: 9, color: [1.9, 1.1, 3.0] }); G.vfx.flare(_v, 2, [2.2, 1.6, 3.0], 0.12);
@@ -372,8 +377,9 @@ function frame(now) {
   if (G.fixedDt) raw = G.fixedDt;
   const inp = G.input, post = G.post, pu = post.u;
   inp.poll(raw); G.rawDt = raw;
-  if (shown('splash') && !$('splash-go').disabled && !shown('p-opt') && !shown('p-how') && !shown('tb-lang-menu') && inp.anyPress && !document.activeElement?.closest('#lens,#cast') && G.state === 'title' && !$('splash').classList.contains('out')) { G.flow.enterLobby(); inp.flush(); }      // (a pad button, a key: the title lets her in)
+  // (the menus look at the pad first: the press that lets her in from the title page is then already spent when the lobby opens)
   if (G.nav && G.nav.update(raw)) inp.flush();      // (a pad press that worked a menu is not also a dodge)
+  if (shown('splash') && !$('splash-go').disabled && !shown('p-opt') && !shown('p-how') && !shown('tb-lang-menu') && inp.anyPress && !document.activeElement?.closest('#lens,#cast') && G.state === 'title' && !$('splash').classList.contains('out')) { G.flow.enterLobby(); inp.flush(); }      // (a pad button, a key: the title lets her in)
   if (G.bot) bot(raw);
   if (G.dbgHook) G.dbgHook();
   if (inp.b.pause.pressed) uiBack();
@@ -400,7 +406,8 @@ function frame(now) {
     const p = G.player;
     // Keep the player on the input clock during her perfect evade. Boss
     // breaks and authored slow motion keep their original relative speed.
-    const tempo = p.moonT > 0 && G.slowT > 0 ? 1 :
+    // (evenSlow: a lesson's decisive moment goes by slowly for both of them, so that the timing learnt is the real one — moon_lessons.js)
+    const tempo = p.moonT > 0 && G.slowT > 0 ? 1 : G.evenSlow ? G.timeScale :
       Math.min(1, G.timeScale * (G.timeScale < .95 ? 3.4 : 1));
     const pdt = p.state === 'ult' || G.worldFreeze ? raw : free * tempo + held * .02;
     if (p.state !== 'ult' && p.trail.cinemaClock) p.trail.cinemaClock = false;
