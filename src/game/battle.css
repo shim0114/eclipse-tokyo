@@ -126,6 +126,12 @@ body.cine #hud #boss { opacity:0; }
 #pad .ab svg { position:absolute; width:50%; height:50%; top:11%; left:25%; filter:drop-shadow(0 1px 2px #020318b3); pointer-events:none; }
 #pad .ab .cd { z-index:1; }
 #hud #pad .ab span { position:absolute; top:62%; font-size:clamp(13px,1.85vh,18px); text-shadow:var(--shade); white-space:nowrap; }
+/* (an English name is wider than the disc is down there: it sits nearer the middle, under a smaller mark) */
+html[lang="en"] body.touch #pad .ab:not(#b-atk) svg { width:45%; height:45%; left:27.5%; }
+html[lang="en"] body.touch #pad #b-ult svg { width:41%; height:41%; left:29.5%; }
+html[lang="en"] body.touch #hud #pad .ab:not(#b-atk) span { top:58%; font-size:clamp(12px,2.1vh,17px); letter-spacing:0!important; }
+html[lang="en"] body.touch #hud #pad #b-ult:not(#b-atk) span { top:53%; letter-spacing:-.035em!important; }
+@media (orientation:portrait) { html[lang="en"] body.touch #hud #pad .ab:not(#b-atk) span { font-size:clamp(12px,3.1vw,15px); } }
 #skill-time { position:absolute; z-index:2; align-self:center; color:white; font-size:clamp(14px,1.9vh,19px); text-shadow:var(--shade); }
 #b-skill:has(#skill-time:not(:empty)) :is(svg,span) { opacity:.18; }
 body:not(.touch) #hud #pad, body #hud #pad.using-pad {
@@ -174,6 +180,7 @@ body.cine.qte #say { opacity:0; }
   #hud #boss .bn { font-size:16px; grid-template-columns:minmax(max-content,1fr) minmax(0,auto) minmax(max-content,1fr); }
   #hud #boss-name { justify-self:center; max-width:100%; }
   #hud #obj { max-width:calc(100vw - 64px); }
+  #hud #obj > :not(.wave) { max-width:calc(100vw - 140px); }      /* (the language and pause buttons stand in the other corner) */
   #hud #pad, body:not(.touch) #hud #pad, body #hud #pad.using-pad {
     bottom:calc(var(--hud-floor) + 77px); --key-d:clamp(45px,14vw,60px);
   }
@@ -193,9 +200,12 @@ body.cine.qte #say { opacity:0; }
   #hud #prompt { bottom:11%; width:48vw; }
   #hud #pad, body:not(.touch) #hud #pad, body #hud #pad.using-pad { bottom:var(--hud-floor); --key-d:45px; }
   #hud #status .bars { width:180px; }
-  #hud #say { width:54%; bottom:19%; padding:5px 12px; }
+  #hud #say { width:54%; bottom:max(19%,68px); padding:5px 12px; }
   #hud #say .txt { font-size:14px; }
 }
+/* Touch screens: what is said keeps clear of the buttons (it was under the ultimate on phones of the usual height, held upright). */
+@media(orientation:portrait) { body.touch:not(.cine) #hud #say { bottom:max(clamp(250px,36vh,330px),calc(var(--hud-floor) + 81px + .96*clamp(190px,52vw,250px))); } }
+@media(orientation:landscape) and (min-height:541px) { body.touch:not(.cine) #hud #say { width:min(86vw,720px,calc(100vw + 76px - 2*(clamp(10px,2.4vw,30px) + .9*clamp(190px,34vh,290px)))); } }
 @media(prefers-reduced-motion:reduce) {
   #hud #status .bar i, #hud #boss .bar i { transition:none; }
   #hud #status.low #hpbar { animation:none; }
@@ -229,12 +239,16 @@ body.cine.qte #say { opacity:0; }
 #hud.tide #boss { visibility:hidden; }
 #hud.tide #toast { top:max(8px,env(safe-area-inset-top,0px)); }
 
-/* 月下演武 */
+/* 月下演武: its card in the lobby says what it is, the quick start and the tutorial. Where the card is narrow the line has its whole width. */
 #title #m-moon small {
   display:block; font-family:'Chakra Petch',var(--font-jp);
-  letter-spacing:.075em;
+  letter-spacing:.045em;
 }
 #title #m-moon.nosub small {font-size:12px;letter-spacing:.025em}
+@media (max-height:540px) and (orientation:landscape), (min-width:621px) and (max-width:1200px), (max-width:350px) {
+  #title #m-moon small {grid-column:1 / -1; letter-spacing:.01em}
+  #title #m-moon > svg {grid-row:1}
+}
 #hud #moon-guide {
   --hint-ink:#dcd3fc;
   position:absolute; left:50%; bottom:20%; transform:translateX(-50%);
@@ -295,3 +309,43 @@ body.cine.qte #say { opacity:0; }
 @media (orientation:portrait) {
   #hud #moon-guide {bottom:32%; font-size:clamp(13px,3.4vw,19px); letter-spacing:0; padding:.5em 1.25em}
 }
+/* Touch screens: the line keeps clear of the buttons and of her gauges. Upright, there is no place down there that would not hide her:
+   it stands under the moons, and the messages and the combo counter make room for it. */
+@media (pointer:coarse) and (orientation:landscape) {
+  #hud #moon-guide {bottom:max(16%,70px); max-width:min(53vw,calc(100vw - 2*(clamp(10px,2.4vw,30px) + .74*clamp(190px,34vh,290px) + 6px)))}
+}
+@media (orientation:portrait) {
+  body.touch #hud #moon-guide {top:max(136px,calc(env(safe-area-inset-top,0px) + 128px)); bottom:auto}
+  body.touch #hud.moonrun #toast {top:max(198px,22vh)}
+  body.touch #hud.moonrun #combo {top:max(224px,25%)}
+}
+
+/* 月下演武: its five steps as five moons. A moon is lit by the move its step asks for, and by nothing else: a fight won without it
+   begins to fill the disc, and the light runs out again while time is turned back (moon_lessons.js). */
+#hud #tide-moons {
+  position:absolute; left:50%; top:max(clamp(14px,2.7vh,28px),env(safe-area-inset-top,0px)); transform:translateX(-50%);
+  display:flex; align-items:center; height:30px; pointer-events:none; z-index:4;
+}
+#hud #tide-moons[hidden], body.cine #hud #tide-moons { display:none; }
+#tide-moons i {
+  position:relative; width:19px; height:19px; margin:0 7px; border-radius:50%; overflow:hidden; opacity:.72;
+  background:radial-gradient(circle at 36% 34%,#fff 0%,#fff4d2 34%,#ffdf9f 66%,#d6a6ff 100%);
+  box-shadow:0 0 0 1.5px #cfc4f3b0,0 1px 6px #02030fcc; transition:margin .7s ease,opacity .5s ease,box-shadow .5s ease,transform .3s ease;
+}
+#tide-moons i::after {      /* the night side: it slides off to the left, and what is uncovered is a crescent first */
+  content:""; position:absolute; inset:-1px; border-radius:50%; background:radial-gradient(circle at 60% 40%,#2a2553,#12102b 72%);
+  transition:transform .9s cubic-bezier(.3,0,.25,1);
+}
+#tide-moons i.now { opacity:1; transform:scale(1.36); box-shadow:0 0 0 1.5px #f4ecff,0 0 12px #b79bff; animation:tideNow 1.7s ease-in-out infinite; }
+#tide-moons i.try::after { transform:translateX(-46%); transition-duration:.45s; }
+#tide-moons i.lit { opacity:1; box-shadow:0 0 0 1.5px #fff1c9,0 0 14px 2px #ffd48fb8; }
+#tide-moons i.lit::after { transform:translateX(-116%); transition-duration:.38s; }
+#tide-moons.full i { margin:0 -9.5px; opacity:.9; }
+@keyframes tideNow { 50% { box-shadow:0 0 0 1.5px #f4ecff,0 0 20px 3px #c9b1ff; } }
+/* tried once and not made: the line that says what is asked for is what there is to see */
+#hud #moon-guide.again { font-size:clamp(17px,3vmin,29px); }
+#hud #moon-guide.again kbd { animation:tideKey .8s ease-in-out infinite; }
+@keyframes tideKey { 50% { transform:translateY(2px); border-bottom-width:1.5px; } }
+@media (pointer:coarse) and (orientation:landscape) { #hud #moon-guide.again { font-size:clamp(13px,3.7vmin,20px); } }
+@media (orientation:portrait) { #hud #moon-guide.again { font-size:clamp(14px,3.9vw,22px); } #hud #tide-moons { top:max(98px,calc(env(safe-area-inset-top,0px) + 90px)); } }
+@media (prefers-reduced-motion:reduce) { #tide-moons i.now, #hud #moon-guide.again kbd { animation:none; } }

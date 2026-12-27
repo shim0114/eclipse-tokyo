@@ -228,6 +228,7 @@ export class DuelMode {
       if (this._shownDiff !== this.diff()) { this._shownDiff = this.diff(); this.draw(); if (this.recordView) this.showRecords(true); }
       return;
     }
+    if (p.dead && (this.screen === 'intro' || this.screen === 'fight')) { this.finish(false); return; }
     if (this.screen === 'intro') {
       this.intro -= dt;
       if (this.shot) {
@@ -253,7 +254,6 @@ export class DuelMode {
       return;
     }
     if (this.screen === 'fight') {
-      if (p.dead) { this.finish(false); return; }
       if (this.boss && !this.boss.alive) { if (!G.flow.ultActive) this.finish(true); return; }
       this.elapsed += dt;
       if (this.elapsed > 4 && (this.hudClock -= dt) <= 0) {
@@ -269,7 +269,9 @@ export class DuelMode {
       if (this.screen === 'ending' && (this.resultDelay-=dt) <= 0) { this.screen='result'; conceal('duel-result',false); }
     }
   }
-  onPlayerDead() { if (this.on && (this.screen === 'fight' || this.screen === 'intro')) { this.finish(false); return true; } return false; }
+  // (the match is ended by update(), at the top of the next frame: she may fall under a loop that is still walking the arena's
+  // hazards, and finish() clears them)
+  onPlayerDead() { return this.on && (this.screen === 'fight' || this.screen === 'intro'); }
   finish(won) {
     if (this.screen !== 'fight' && this.screen !== 'intro') return;
     this.closeOpening();

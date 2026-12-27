@@ -1,5 +1,5 @@
 import {districtView} from './district_view.js';
-import { MoonRun } from './moon_run.js';
+import { MoonRun, BOUT, stepName } from './moon_run.js';
 import { TankBoss } from './boss_tank.js';
 import { YataBoss } from './boss_yata.js';
 // The city courses and two single-encounter boss stages share the retry and result flow.
@@ -15,17 +15,19 @@ const troop = (n, at = 0, r = 8.5) => ({ k: 'trooper', n, at, r, gap: 2.2 });
 const unit = (k, n = 1, at = 0, r = 11) => ({ k, n, at, r, gap: 3.2 });
 const enemyNames = { rival:'ミカゲ', ninja:'忍機', tank:'土蜘蛛', yata:'八咫烏', trooper: '刀兵', gunner: '銃兵', shield: '盾兵', elite: '近衛機', heavy: '重装機' };
 const countWave = (w) => w.groups.reduce((sum, group) => sum + group.n, 0);
+const steps = (c) => c.waves.filter((w) => !w.bout).length;      // (the bout that closes 月下演武 is not counted among its steps)
 const COURSE_DATA = [
   { id: 'moon', stage: 6, number: '00', name:'月下演武', en:'LUNAR TIDE', accent:'#c7b6ff',
-    summary: '五つの波の先に',
-    description: '東京湾の水上舞台。機兵の群れを抜け、ミカゲとの手合わせへ。',
+    summary: 'QUICK START · TUTORIAL',
+    description: '斬る、弾く、弾丸を返す、避ける。東京湾の水上舞台で一段ずつ身につけたら、ミカゲとの手合わせへ。',
     hint: '白い光に合わせてパリィ。赤い攻撃は直前に回避。',
-    waves: [
+    waves: [      // (what each of them teaches: moon_run.js)
       { name: '初太刀', groups: [troop(3, 0, 6.4)] },
       { name: '白刃の閃き', groups: [unit('elite', 1, 0, 6.4)] },
+      { name: '弾丸返し', groups: [unit('gunner', 1, 13, 7.6)] },
       { name: '大槌の隙', groups: [unit('heavy', 1, 0, 6.45)] },
-      { name: '乱れ波', groups: [troop(4, 0, 6.85), unit('elite', 1, 0, 9.6)] },
-      { name: '月下の手合わせ', groups: [unit('rival', 1, 0, 6.9)] },
+      { name: '乱れ波', groups: [troop(3, 0, 6.85), unit('gunner', 1, 34, 11.5), unit('elite', 1, -6, 9.6), unit('heavy', 1, 8, 10.5)] },
+      { name: '月下の手合わせ', bout: true, groups: [unit('rival', 1, 0, 6.9)] },
     ] },
   { id: 'shibuya', stage: 1, number: '01', name: '渋谷・交差点突破', en: 'SCRAMBLE SWEEP', accent: '#c9df96',
     summary: '刀兵をまとめて斬り、包囲の隙間を駆け抜ける。',
@@ -98,9 +100,10 @@ export function skirmishSpawnPlan(G, wave) {
 const $ = (id) => document.getElementById(id);
 const conceal = (id, on = true) => { const e = $(id); if (e) e.classList.toggle('hidden', on); };
 const DIFF_NAMES = { easy: '優しめ', normal: '標準', hard: '修羅' };
-// Keep three-wave records intact, but rank the five-wave course separately.
+// Keep the records of the three-wave and five-wave courses intact, but rank the five steps separately. That the course was
+// cleared before still counts; its times do not compare.
 const STORE = 'gessyoku.skirmish.v1';
-const MOON_STORE = 'lunar-five-v2-guard.skirmish.v1';
+const MOON_STORE = 'lunar-steps.skirmish.v1', MOON_BEFORE = 'lunar-five-v2-guard.skirmish.v1';
 const num = (v) => Number.isFinite(v) && v >= 0 ? v : 0;
 function loadStore(store) {
   try {
@@ -111,6 +114,7 @@ function loadStore(store) {
 }
 function readRecords() {
   const city = loadStore(STORE), moon = loadStore(MOON_STORE), out = {};
+  for (const [key, r] of Object.entries(loadStore(MOON_BEFORE))) if (r && typeof r === 'object') moon[key] ??= { ...r, bestTime: null, last: null };
   for (const diff of ['easy', 'normal', 'hard']) for (const c of SKIRMISH_COURSES) {
     const key = diff + ':' + c.id, r = (c.id === 'moon' ? moon : city)[key]; if (!r || typeof r !== 'object') continue;
     out[key] = { clears: Math.floor(num(r.clears)), attempts: Math.floor(num(r.attempts)), bestTime: num(r.bestTime) || null, bestCombo: Math.floor(num(r.bestCombo)),
@@ -146,16 +150,16 @@ export class SkirmishMode {
     const e = document.createElement('section'); e.id = 'skirmish-select'; e.className = 'skirmish-screen hidden'; e.setAttribute('role', 'dialog'); e.setAttribute('aria-modal', 'true'); e.setAttribute('aria-labelledby', 'skirmish-heading');
     e.innerHTML = `<header class="sk-top"><button class="sk-back" data-back>ロビーへ</button><div><span class="sk-eyebrow">CITY OPERATIONS</span><h1 id="skirmish-heading">市街戦</h1></div><button type="button" data-walk>街を見る</button></header>
       <aside class="sk-courses"><div class="sk-section-label">出撃する区画を選ぶ</div><div data-courses></div><p class="sk-course-note">市街戦では一団を倒すたびに体力が回復します。土蜘蛛と八咫烏は一騎討ちです。</p></aside>
-      <article class="sk-detail"><span class="sk-eyebrow" data-en></span><h2 data-name></h2><p class="sk-summary" data-summary></p><p class="sk-description" data-description></p><div class="sk-facts"><span><b data-waves></b> WAVES</span><span><b data-enemies></b> ENEMIES</span><span data-benefit>波間回復 <b>16%</b></span></div><ol class="sk-wave-list" data-wave-list></ol><p class="sk-tip" data-tip></p><div class="sk-best"><span>BEST CLEAR <b data-best>—</b></span><span>CLEAR <b data-clears>0</b></span><span>MAX COMBO <b data-combo>0</b></span></div><button class="sk-primary" data-start>この区画に出撃</button><div class="sk-footer"><span data-controls>J 攻撃 / K 弾き / Space 回避</span><b data-diff></b></div></article>`;
+      <article class="sk-detail"><span class="sk-eyebrow" data-en></span><h2 data-name></h2><p class="sk-summary" data-summary></p><p class="sk-description" data-description></p><div class="sk-facts"><span><b data-waves></b> <span data-unit>WAVES</span></span><span><b data-enemies></b> ENEMIES</span><span data-benefit>波間回復 <b>16%</b></span></div><ol class="sk-wave-list" data-wave-list></ol><p class="sk-tip" data-tip></p><div class="sk-best"><span>BEST CLEAR <b data-best>—</b></span><span>CLEAR <b data-clears>0</b></span><span>MAX COMBO <b data-combo>0</b></span></div><button class="sk-primary" data-start>この区画に出撃</button><div class="sk-footer"><span data-controls>J 攻撃 / K 弾き / Space 回避</span><b data-diff></b></div></article>`;
     document.body.appendChild(e); this.selectEl = e; this.walk=districtView(this);
     for (const c of this.courses) {
       const b = document.createElement('button'); b.className = 'sk-course'; b.dataset.course = c.id; b.style.setProperty('--sk-accent', c.accent); b.setAttribute('aria-pressed', 'false');
-      b.innerHTML = `<span class="sk-course-number">${c.number}</span><span class="sk-course-copy"><small>${c.en}</small><strong>${c.name}</strong><em>${c.Boss?'大型機との対決':c.waves.length+' 波 · '+c.enemies+' 体'}</em></span><span class="sk-course-clear"></span>`;
+      b.innerHTML = `<span class="sk-course-number">${c.number}</span><span class="sk-course-copy"><small>${c.en}</small><strong>${c.name}</strong><em>${c.Boss?'大型機との対決':c.id==='moon'?'TUTORIAL':c.waves.length+' 波 · '+c.enemies+' 体'}</em></span><span class="sk-course-clear"></span>`;
       b.addEventListener('click', () => this.select(c.id)); e.querySelector('[data-courses]').appendChild(b);
     }
     e.querySelector('[data-start]').addEventListener('click', () => this.start()); e.querySelector('[data-back]').addEventListener('click', () => this.leave());
     const result = document.createElement('section'); result.id = 'skirmish-result'; result.className = 'skirmish-screen sk-result-screen hidden'; result.setAttribute('role', 'dialog'); result.setAttribute('aria-modal', 'true'); result.setAttribute('aria-labelledby', 'sk-result-heading');
-    result.innerHTML = `<article class="sk-result-card"><span class="sk-eyebrow" data-result-en></span><h1 id="sk-result-heading" data-outcome></h1><p data-result-course></p><div class="sk-result-stats"><div><small>TIME</small><strong data-time></strong></div><div><small>撃破</small><strong data-kills></strong></div><div><small>最大連撃</small><strong data-max-combo></strong></div><div><small>被弾 / 弾き</small><strong data-hits></strong></div></div><p class="sk-result-message" data-message></p><div class="sk-result-actions"><button class="sk-primary" data-retry>再挑戦</button><button class="sk-secondary" data-next>次の区画へ</button><button class="sk-secondary" data-select>区画を選び直す</button><button class="sk-secondary" data-lobby>ロビーへ戻る</button></div></article>`;
+    result.innerHTML = `<article class="sk-result-card"><span class="sk-eyebrow" data-result-en></span><h1 id="sk-result-heading" data-outcome data-i18n="result"></h1><p data-result-course></p><div class="sk-result-stats"><div><small>TIME</small><strong data-time></strong></div><div><small>撃破</small><strong data-kills></strong></div><div><small>最大連撃</small><strong data-max-combo></strong></div><div><small>被弾 / 弾き</small><strong data-hits></strong></div></div><p class="sk-result-message" data-message></p><div class="sk-result-actions"><button class="sk-primary" data-retry>再挑戦</button><button class="sk-secondary" data-next>次の区画へ</button><button class="sk-secondary" data-select>区画を選び直す</button><button class="sk-secondary" data-lobby>ロビーへ戻る</button></div></article>`;
     document.body.appendChild(result); this.resultEl = result;
     result.querySelector('[data-retry]').addEventListener('click', () => this.retry()); result.querySelector('[data-select]').addEventListener('click', () => this.open()); result.querySelector('[data-lobby]').addEventListener('click', () => this.leave());
     result.querySelector('[data-next]').addEventListener('click', () => {
@@ -182,8 +186,10 @@ export class SkirmishMode {
   }
   open() {
     const G = this.G; this.prepare(); this.hideUI(); G.state = 'skirmish-select'; G.mode = 'skirmish'; this.screen = 'select';
-    G.input.wantLock = false; G.input.exitLock(); this.select(this.id); conceal('skirmish-select', false); G.input.flush();
+    G.input.wantLock = false; G.input.exitLock(); this.select(this.id); conceal('skirmish-select', false); this.showChosen(); G.input.flush();
   }
+  // (on a phone the districts are a row, or a column, longer than the screen)
+  showChosen() { this.selectEl.querySelector('.sk-course.selected')?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }); }
   select(id) {
     if (this.screen !== 'select') return;
     const G = this.G, p = G.player, c = skirmishCourse(id); this.id = c.id;
@@ -197,17 +203,18 @@ export class SkirmishMode {
       });
       G.audio.music('calm');
     }
-    G.state = 'skirmish-select'; this.draw();
+    G.state = 'skirmish-select'; this.draw(); this.showChosen();
   }
   draw() {
     const c = this.course, r = this.record(), e = this.selectEl, set = (k, v) => { e.querySelector(`[data-${k}]`).textContent = v; };
     e.style.setProperty('--sk-accent', c.accent);
     for (const b of e.querySelectorAll('[data-course]')) { const active = b.dataset.course === c.id; b.classList.toggle('selected', active); b.setAttribute('aria-pressed', String(active)); b.querySelector('.sk-course-clear').textContent = this.record(b.dataset.course).clears > 0 ? '✓' : ''; }
-    set('benefit',c.Boss?'奥義使用可':'波間回復 16%');
-    set('en', c.en); set('name', c.name); set('summary', c.summary); set('description', c.description); set('waves', c.waves.length); set('enemies', c.enemies); set('tip', c.hint); set('best', duelTime(r.bestTime)); set('clears', r.clears); set('combo', r.bestCombo); set('controls', this.G.input.touch ? '画面のボタンで攻撃・弾き・回避' : 'J 攻撃 / K 弾き / Space 回避'); set('diff', `難易度 ${DIFF_NAMES[this.diff()] || this.diff()}`);
-    e.querySelector('[data-wave-list]').innerHTML = c.waves.map((w, i) => `<li><span>${String(i + 1).padStart(2, '0')}</span><div><strong>${w.name}</strong><small>${w.groups.map((g) => `${enemyNames[g.k]} ${g.n}`).join(' · ')}</small></div><b>${countWave(w)}体</b></li>`).join('');
+    set('benefit',c.Boss?'奥義使用可':c.id==='moon'?'できるまで何度でも':'波間回復 16%');
+    set('en', c.en); set('name', c.name); set('summary', c.summary); set('description', c.description); set('waves', steps(c)); set('unit', c.id === 'moon' ? 'LESSONS' : 'WAVES'); set('enemies', c.enemies); set('tip', c.hint); set('best', duelTime(r.bestTime)); set('clears', r.clears); set('combo', r.bestCombo); set('controls', this.G.input.touch ? '画面のボタンで攻撃・弾き・回避' : 'J 攻撃 / K 弾き / Space 回避'); set('diff', `難易度 ${DIFF_NAMES[this.diff()] || this.diff()}`);
+    e.querySelector('[data-wave-list]').classList.toggle('steps', c.id === 'moon'); e.querySelector('[data-wave-list]').innerHTML = c.waves.map((w, i) => `<li><span>${w.bout ? 'VS' : String(i + 1).padStart(2, '0')}</span><div><strong>${w.name}</strong><small>${w.groups.map((g) => `${enemyNames[g.k]} ${g.n}`).join(' · ')}</small></div><b>${countWave(w)}体</b></li>`).join('');
   }
-  start(id = this.id) {
+  // from: the wave to begin with (月下演武 only: lost to Mikage, she is fought again, not the steps before her)
+  start(id = this.id, from = 0) {
     const G = this.G, p = G.player; this.id = skirmishCourse(id).id; this.prepare(); this.hideUI(); this.clear();
     const c = this.course; G.flow.loadStage(c.stage); G.flow.syncSculpt();
     if(c.Boss && G.stage.setAltitude){ G.stage.climb=0; G.stage.altMax=1; G.stage.setAltitude(1); }
@@ -217,11 +224,12 @@ export class SkirmishMode {
     G.state = 'play'; G.mode = 'skirmish'; G.act = c.id === 'moon' ? 1 : c.stage; G.resumeAct = 0; G.cinematic = false; G.worldFreeze = false; G.playerFrozen = false;
     p.reset(); p.setWeapon('katana'); p.place(G.stage.cx, G.stage.cz - 5, 0); p.ult = c.Boss || c.id === 'moon' ? p.ultMax : 50; p.skillCD = 0; p.target = null; p.exprLock = 0; p.combat = true; p.control = true; p.invuln = .5; p.h.setExpression(FACE.battle); p.h.setVisible(true); p.h.bladeTarget = 1; p.syncHud();
     if (G.companion) G.companion.setVisible(true);
-    G.flow.resetStats(); G.hud.show(true); G.hud.objective(c.id === 'moon' ? 'TOKYO BAY' : 'CITY ' + c.number, c.name, c.Boss ? c.hint : '出現する光の輪を確認しよう');
+    G.flow.resetStats(); G.hud.show(true); G.hud.objective(c.id === 'moon' ? 'TUTORIAL' : 'CITY ' + c.number, c.name, c.Boss ? c.hint : '出現する光の輪を確認しよう');
     G.cam.stopCine(); G.cam.snapBehind(0); G.cam.pitch = c.id === 'moon' ? .085 : .24; G.cam.focusW = 0; G.cam.dist = G.cam.distT = 5.1; G.cam.target.set(p.pos.x, p.pos.y + 1.28, p.pos.z);
     G.audio.music(c.Boss?'boss':'battle'); G.input.wantLock = true; G.input.flush();
-    this.screen = 'intro'; this.intro = .7; this.elapsed = 0; this.clockTick = 0; this.waveIndex = 0; this.cleared = 0; this.matchDifficulty = G.diff.name; this.baseStats = { ...p.stats };
-    if (this.id === 'moon') this.tide.start();
+    this.screen = 'intro'; this.intro = .7; this.elapsed = 0; this.clockTick = 0; this.waveIndex = this.cleared = from; this.matchDifficulty = G.diff.name; this.baseStats = { ...p.stats };
+    if (from) { const was = this.tide.lessons.before; this.elapsed = was.elapsed; G.stats.kills = was.kills; this.baseStats.hitsTaken -= was.hits; this.baseStats.parry -= was.parries; }
+    if (this.id === 'moon') this.tide.start(from);
     const key = this.matchDifficulty + ':' + this.id, r = this.record(this.id, this.matchDifficulty); this.records[key] = { ...r, attempts: r.attempts + 1 }; this.save();
     if(c.Boss)this.beginMachine(c);
   }
@@ -245,9 +253,9 @@ export class SkirmishMode {
     for (let i = G.enemies.length - 1; i >= 0; i--) if (!G.enemies[i].alive) { G.enemies[i].dispose(); G.enemies.splice(i, 1); }
     G.captain = null; G.tokens.melee = G.tokens.ranged = 0; G.tokenMax.melee = 2; G.tokenMax.ranged = 1; G.dir.reset();
     this.waveEnemies = []; this.plan = skirmishSpawnPlan(G, wave);
-    if (this.id === 'moon') this.tide.wave();
+    if (this.id === 'moon') { this.tide.wave(); G.hud.objective(wave.bout ? 'TOKYO BAY' : 'TUTORIAL'); }
     this.waveClock = 0; this.arrivalPaused = false; this.screen = 'fight';
-    G.hud.toast(`WAVE ${this.waveIndex + 1} / ${this.course.waves.length} — ${wave.name}`);
+    G.hud.toast(this.id !== 'moon' ? `WAVE ${this.waveIndex + 1} / ${this.course.waves.length} — ${wave.name}` : wave.bout ? wave.name : `${stepName(this.waveIndex)} — ${wave.name}`);
     if (this.id !== 'moon') G.hud.say('イナバ', wave.tip, 4.4);
     G.audio.sfx('alarm', this.id === 'moon' ? .115 : .35, 1.3);
     for (const q of this.plan) { const at = new THREE.Vector3(q.x, G.stage.groundY + .05, q.z); const ring = G.vfx.ring(at, .28, .92, [.6, 1.25, 1.7], q.at); if (ring) ring.lin = true; }
@@ -259,7 +267,8 @@ export class SkirmishMode {
       this.G.hud.objective(undefined,undefined,duelTime(this.elapsed));
       return;
     }
-    this.G.hud.objective(undefined, undefined, `WAVE ${this.waveIndex + 1}/${this.course.waves.length} · 残り ${pending + alive} · ${duelTime(this.elapsed)}`);
+    const count = this.id !== 'moon' ? `WAVE ${this.waveIndex + 1}/${this.course.waves.length} · ` : this.waveIndex < BOUT ? stepName(this.waveIndex) + ' · ' : '';
+    this.G.hud.objective(undefined, undefined, count + (count ? `残り ${pending + alive} · ` : '') + duelTime(this.elapsed));
   }
   update(raw) {
     if (!this.on || this.G.paused) return;
@@ -270,6 +279,7 @@ export class SkirmishMode {
       if (this.screen === 'ending' && (this.resultDelay -= raw) <= 0) { this.screen = 'result'; conceal('skirmish-result', false); }
       return;
     }
+    if (p.dead && this.id === 'moon' && this.screen === 'fight' && this.tide.lessons.fell(raw)) return;      // (a step is not lost: time is turned back)
     if (p.dead) { this.finish(false); return; }
     if (this.screen === 'intro') { this.intro -= raw; if (this.intro <= 0) this.beginWave(); return; }
     if (this.screen === 'rest') {
@@ -278,18 +288,18 @@ export class SkirmishMode {
       return;
     }
     if (this.screen !== 'fight') return;
-    if (this.id === 'moon') this.tide.frame();
+    if (this.id === 'moon') { if (this.tide.lessons.frame(raw)) return; this.tide.frame(); }
     const complete = this.plan.length > 0 && this.plan.every((q) => q.spawned) && this.waveEnemies.every((e) => !e.alive);
     if (complete) {
       if (G.flow.ultActive) return;
       if(this.course.Boss && !this.waveEnemies[0].remove && G.enemies.includes(this.waveEnemies[0]))return;
-      if (this.id === 'moon' && this.waveIndex === 4 && !this.tide.farewell(raw)) return;
+      if (this.id === 'moon' && !this.tide.cleared(raw)) return;
       this.cleared++;
       if (this.cleared === this.course.waves.length) { this.finish(true); return; }
       G.projectiles.length = 0; if (G.stage.clearTele) G.stage.clearTele(); p.target = null;
       const before = p.hp; p.heal(p.maxHp * .16); const recovered = Math.round(p.hp - before);
-      G.hud.toast(recovered > 0 ? `WAVE CLEAR · HP +${recovered}` : 'WAVE CLEAR');
-      G.hud.objective(undefined, undefined, `${this.cleared}/${this.course.waves.length} 波 制圧 · 次の一団に備えよう`);
+      if (this.id === 'moon') { if (recovered > 0) G.hud.toast(`HP +${recovered}`); G.hud.objective(undefined, undefined, duelTime(this.elapsed)); }
+      else { G.hud.toast(recovered > 0 ? `WAVE CLEAR · HP +${recovered}` : 'WAVE CLEAR'); G.hud.objective(undefined, undefined, `${this.cleared}/${this.course.waves.length} 波 制圧 · 次の一団に備えよう`); }
       if (G.audio.sting) G.audio.sting('clear'); this.screen = 'rest';
       this.rest = this.id === 'moon' ? 1.35 : 2.2;
       this.tide.hide();
@@ -312,13 +322,15 @@ export class SkirmishMode {
       for (const q of this.plan) if (!q.spawned && this.waveClock >= q.at) {
         q.spawned = true;
         const e = this.id === 'moon' ? this.tide.spawn(q) : spawnEnemy(G, q.kind, q.x, q.z);
-        if (this.id !== 'moon' || this.waveIndex !== 3) e.cool = Math.max(e.cool, .8);
+        if (this.id !== 'moon') e.cool = Math.max(e.cool, .8);
         this.waveEnemies.push(e);
       }
     } else this.arrivalPaused = true;
     if ((this.clockTick -= raw) <= 0) { this.clockTick = .15; this.updateObjective(); }
   }
-  onPlayerDead() { if (this.on && ['intro', 'fight', 'rest'].includes(this.screen)) { this.finish(false); return true; } return false; }
+  // She may fall in the middle of the frame, under a loop that is still walking the enemies or the shots. Nothing is put away
+  // there: update() sees that she is down at the top of the next frame and ends the match, as it does for a win.
+  onPlayerDead() { return this.on && ['intro', 'fight', 'rest'].includes(this.screen); }
   finish(won) {
     if (!['intro', 'fight', 'rest'].includes(this.screen)) return;
     const G = this.G, p = G.player, c = this.course, base = this.baseStats;
@@ -343,7 +355,7 @@ export class SkirmishMode {
     this.tide.result(won);
     this.resultEl.querySelector('[data-next]').classList.toggle('hidden', !won); G.input.flush();
   }
-  retry() { this.start(this.id); }
+  retry() { this.start(this.id, this.id === 'moon' && this.waveIndex === BOUT && this.cleared === BOUT ? BOUT : 0); }
   back() { if(this.walk.close())return true; if (this.screen === 'select') { this.leave(); return true; } if (this.screen === 'result' || this.screen === 'ending') { this.open(); return true; } return false; }
   leave() {
     const G = this.G; this.hideUI(); this.screen = null; G.mode = null; G.state = 'title'; this.applyPending(); this.clear(); G.input.wantLock = false;

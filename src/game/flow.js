@@ -674,6 +674,7 @@ export class Flow {
       G.checkpoint = { act: n, from: 'w' + i };
       if (w.say) G.hud.say(w.say[0], w.say[1], w.say[2] || 3.2);
       yield* this.wave(w, `WAVE ${i + 1} / ${W.length}`);
+      if (G.player.dead) yield () => false;      // (she fell before the last of them did: the act waits here for the retry)
       const heal = (w.heal !== undefined ? w.heal : 150) * (G.diff.heal || 1);
       if (heal > 0) G.player.heal(heal);
     }
@@ -797,7 +798,8 @@ export class Flow {
     boss.state = 'idle'; boss.hittable = true; boss.targetable = true; boss.cool = 1.2;
     hud.say('カグヤ', '大きいだけの鉄屑ね。——脚から落とす。', 3.0);
     hud.say('イナバ', '脚が地面に刺さったらチャンスです。赤い円には入らないで！', 6.6);
-    yield () => !boss.alive;
+    yield () => !boss.alive || p.dead;
+    if (p.dead) return;      // (she fell first: a crescent of hers that lands afterwards does not turn the defeat into a win)
     yield () => !this.ultActive;
     G.slowMo(0.25, 1.4); G.audio.music(null);
     yield () => boss.remove || !G.enemies.includes(boss);
@@ -868,7 +870,8 @@ export class Flow {
     cam.stopCine(); cam.snapBehind(p.dirTo(boss.pos)); G.cinematic = false; hud.bars(false);
     boss.begin();
     if (D.hint) hud.say('イナバ', D.hint, 7.0);
-    yield () => !boss.alive;
+    yield () => !boss.alive || p.dead;
+    if (p.dead) return;
     yield () => !this.ultActive;
     G.audio.music(null);
     if (boss.deathScene) yield* boss.deathScene(this);

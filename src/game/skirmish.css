@@ -17,6 +17,9 @@
 @media(max-width:759px){.sk-eyebrow,.sk-top .sk-eyebrow,.sk-fixed,.sk-section-label,.sk-course-copy em,.sk-wave-list small,.sk-wave-list li>b,.sk-best,.sk-footer,.sk-result-stats small{font-size:12px}.sk-fixed{max-width:118px}.sk-course-copy strong{font-size:14px}.sk-courses{height:164px}.sk-course{min-height:131px}.sk-detail{top:278px}.sk-summary{font-size:15px}.sk-description,.sk-tip,.sk-wave-list strong,.sk-result-card>p{font-size:14px}.sk-result-message{font-size:14px!important}.sk-facts,.sk-facts span:last-child{font-size:12px}.sk-best{gap:17px}.sk-footer{font-size:12px}.sk-result-actions button{font-size:14px!important}.sk-top{gap:11px}.sk-back{padding:9px 11px!important}}
 @media(max-width:759px) and (orientation:landscape){.sk-top{height:50px}.sk-top h1{font-size:22px}.sk-fixed{max-width:none}.sk-courses{top:76px;height:auto}.sk-course{min-height:88px}.sk-detail{top:76px}.sk-detail h2{font-size:23px}.sk-summary{font-size:15px}.sk-description,.sk-tip,.sk-wave-list strong{font-size:14px}.sk-primary,.sk-result-actions button{font-size:14px!important;min-height:44px}.sk-result-card>p,.sk-result-message{font-size:14px!important}.sk-section-label{margin-bottom:12px}.sk-course-number{width:21px}.sk-courses .sk-course-copy strong{font-size:14px}.sk-course-copy em{font-size:12px}.sk-footer>span{display:block}.sk-footer{justify-content:flex-start}}
 
+/* 月下演武: six fights, a line each, so that the last of them is in the picture */
+.sk-wave-list.steps li>div{flex:1;flex-flow:row wrap;align-items:baseline;gap:0 14px}
+
 /* Location view */
 .sk-top [data-walk]{margin-left:auto;min-width:104px;padding:11px 17px;font-size:14px;color:var(--sk-accent);background:#121723ac;border:1px solid currentColor}
 .sk-top [data-walk]:hover{background:#2c3344}
@@ -36,3 +39,18 @@
 .sv-controls [data-point]{font-size:14px;min-width:180px}
 .street-view [data-fight]{background:var(--sk-accent);color:#0b0e1c;min-width:97px}
 @media(max-width:600px){.sv-head,.sv-foot{left:8px}.sv-foot{gap:5px;right:8px;bottom:13px}.sv-controls [data-point]{min-width:118px;font-size:11px;padding:0 4px}.sv-controls button,.street-view [data-fight]{min-width:32px;padding:0 7px;height:39px}.street-view [data-fight]{min-width:51px}.sk-top [data-walk]{font-size:12px;min-width:76px;padding:9px}}
+
+/* The settings and language buttons stand in the top right corner of every page: 街を見る keeps clear of them. */
+.sk-top{padding-right:176px}
+@media(max-width:560px){.sk-top{padding-right:92px}}
+/* Where the start button stays at the foot, nothing shows under it. */
+@media(max-width:759px),(max-height:740px){.sk-detail{padding-bottom:0}}
+/* Upright phones: the page is a column. The six districts are one row that swipes sideways (two rows of them ran under the text). */
+@media(max-width:759px) and (orientation:portrait){
+#skirmish-select{display:flex;flex-direction:column;gap:14px;padding:max(13px,env(safe-area-inset-top)) 16px max(15px,env(safe-area-inset-bottom));box-sizing:border-box}
+#skirmish-select>.sk-top,#skirmish-select>.sk-courses,#skirmish-select>.sk-detail{position:relative;inset:auto;width:auto;height:auto;margin:0}
+#skirmish-select>.sk-courses{flex:none;overflow:visible}
+#skirmish-select [data-courses]{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:max(31%,112px);overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;padding:3px}
+#skirmish-select>.sk-detail{flex:1;min-height:0}
+#skirmish-select .sk-top .sk-eyebrow{display:none}
+}
