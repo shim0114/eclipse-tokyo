@@ -124,7 +124,7 @@ export class Enemy {
   }
   dropToken() { if (this.token) { this.G.tokens[this.token]--; this.token = null; } }
   spawnFx() {
-    const G = this.G;
+    const G = this.G; if (G.still) return;      // (time is being turned back: it does not arrive, it was here — moon_rewind.js)
     _a.set(this.pos.x, this.pos.y + 0.05, this.pos.z);
     G.vfx.ring(_a, 0.2, 1.8, this.glow, 0.5);
     _b.set(this.pos.x, this.pos.y + 14, this.pos.z);
@@ -137,9 +137,10 @@ export class Enemy {
     const G = this.G;
     let dmg = o.dmg * this.dmgMul * (this.broken > 0 ? 1.5 : 1) * (G.dbgDmg || 1) * (G.pow ? G.pow.dmg * G.meta.dyn() : 1);      // (G.pow: bought strengths, the weapon and boons; dyn: what the moment adds — meta.js)
     // under a lantern's barrier: the blow is all but turned (kill the lantern first)
+    // (moon_run.js: a barrier that lets nothing through but the machine's own shot, sent home)
     const w = this.ward;
-    if (w && w.alive && w.links.indexOf(this) >= 0 && !(G.flow && G.flow.ultActive)) {
-      this.hp -= dmg * 0.15; w.wardHit(this, o);
+    if (w && w.alive && w.links.indexOf(this) >= 0 && !(G.flow && G.flow.ultActive) && !(w.home && o.home)) {
+      this.hp -= dmg * (w.leak ?? 0.15); w.wardHit(this, o);
       if (this.hp <= 0) { this.kill(o); return 'kill'; }
       return 'blocked';
     }
@@ -333,10 +334,11 @@ export class AndroidEnemy extends Enemy {
         const hot = k > 0.82;
         G.vfx.beam(this.wt, _a, hot ? 0.09 : 0.035, hot ? [3, 3, 3] : [1.6, 0.25, 0.2], hot ? 1 : 0.5 + 0.3 * Math.sin(this.t * 30));
         M.setCharge(k);
-        if (this.t >= 0.95) { this.set('fire'); this.shots = 0; this.shotT = 0; }
+        if (this.t >= 0.95) { this.set('fire'); this.shots = 0; this.shotT = 0; this.lit = false; }
         break;
       }
       case 'fire': {
+        if (this.even) { this.evenFire(dt); break; }
         this.shotT -= dt;
         if (this.shotT <= 0 && this.shots < 3) {
           this.shots++; this.shotT = 0.16;
@@ -350,7 +352,7 @@ export class AndroidEnemy extends Enemy {
           G.vfx.flare(this.wt, 0.9, [2.4, 1.2, 0.5], 0.08);
           this.anim.add.fill(0);
         }
-        if (this.shots >= 3 && this.shotT <= -0.25) { M.setCharge(0); this.dropToken(); this.cool = this.rest(1.6, 2.8); this.set('chase'); this.anim.play('aimIdle', { blend: 0.2 }); }
+        if (this.shots >= 3 && this.shotT <= -0.25) this.endFire();
         break;
       }
       case 'hit': {
@@ -422,11 +424,39 @@ export class AndroidEnemy extends Enemy {
     this.strafeT -= dt; if (this.strafeT <= 0) { this.strafeDir *= -1; this.strafeT = rand(1.5, 3.5); }
     let moving = true;
     if (this.tut && this.tut.mode === 'idle') { this.dropToken(); this.anim.play('aimIdle', { blend: 0.2 }); return; }
-    if (d < 7.5) this.move(dirP + Math.PI, this.speed, dt);
+    const stand = this.tut && this.tut.mode === 'stand';      // (moon_run.js: it neither circles nor gives ground — one clear line of fire)
+    if (stand && d <= 14 && this.cool > 0) moving = false;
+    else if (d < 7.5 && !stand) this.move(dirP + Math.PI, this.speed, dt);
     else if (d > 14) this.move(dirP, this.speed, dt);
     else if (this.cool <= 0 && this.takeToken('ranged')) { this.set('aim'); this.anim.play('aim', { blend: 0.15 }); this.G.audio.sfx('warn', 0.35, 1.3); return; }
     else { this.move(dirP + Math.PI / 2 * this.strafeDir, this.speed * 0.55, dt); }
     this.anim.play(moving ? 'walk' : 'aimIdle', { blend: 0.2 });
+  }
+  endFire() { this.model.setCharge(0); this.dropToken(); this.cool = this.rest(1.6, 2.8); this.set('chase'); this.anim.play('aimIdle', { blend: 0.2 }); }
+  // The same burst on the cue's clock (this.even: the gun troopers of 月下演武). Its first shot lands PARRY_LEAD after the glint from any
+  // distance, as the marksman's slug does (enemy_sniper.js); otherwise that is a quarter of a second up close and half of one far off.
+  evenFire(dt) {
+    const G = this.G, p = G.player, drill = !!this.tut;
+    this.model.weaponWorld(this.wb, this.wt);
+    // (a shot strikes within 0.68 m of her — 0.64 leaves it well inside — and moves once in the very frame it is born: allow for both)
+    const lead = PARRY_LEAD + (G.dt || 0.016), run = Math.max(0, Math.hypot(p.pos.x - this.wt.x, p.pos.z - this.wt.z) - 0.64);
+    const v = Math.min(26, Math.max(9, run / lead));
+    if (!this.lit) { this.lit = true; this.shotT = Math.max(0, lead - run / v); G.vfx.glint(this.wt, PARRY_LEAD); G.audio.sfx('glint', 0.8, 1.12); }
+    else this.shotT -= dt;
+    if (this.shotT <= 0 && this.shots < 3) {
+      this.shots++; this.shotT = 0.16;
+      const ahead = drill ? 0 : 0.14 * this.shots;
+      _a.set(p.pos.x + p.vel.x * ahead, p.pos.y + 1.05, p.pos.z + p.vel.z * ahead).sub(this.wt).normalize();
+      const far = Math.max(0, run - v * lead);                                  // (from far off it is only real for its last stretch)
+      _b.copy(this.wt).addScaledVector(_a, far);
+      if (far > 0.2) G.vfx.beam(this.wt, _b, 0.1, [2.4, 1.2, 0.5], 0.8);
+      // (a practice shot takes no health, is not to be cut down, and follows her a little: only a dodge makes it miss)
+      G.spawnBolt(_b, _a, v, 42 * G.diff.dmg, this, [1.2, 0.5, 0.2], { cued: true, mild: drill, homing: drill ? 5 : 0, life: drill ? 0.8 : 3 });
+      G.audio.sfx('shot', 0.7, 0.9 + Math.random() * 0.2);
+      G.vfx.flare(this.wt, 0.9, [2.4, 1.2, 0.5], 0.08);
+      this.anim.add.fill(0);
+    }
+    if (this.shots >= 3 && this.shotT <= -0.25) this.endFire();
   }
   beginAttack(kind, wind) {
     const G = this.G;

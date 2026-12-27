@@ -1,6 +1,14 @@
+// 月下演武: five steps, each a lesson in one move, and then a bout with Mikage.
+//   一ノ段 斬る / 二ノ段 弾く / 三ノ段 弾丸を弾く / 四ノ段 避ける / 五ノ段 実践 / 月下の手合わせ
+// Whether a move has been learnt, and how a step begins again when it has not: moon_lessons.js.
 import { spawnEnemy } from './enemies.js';
 import { RivalBoss } from './boss_rival.js';
+import { MoonLessons } from './moon_lessons.js';
 import { FACE } from '../char/face_tex.js';
+
+export const BOUT = 5;      // the waves before this one are the steps
+export const stepName = (n) => '一二三四五'[n] + 'ノ段';
+const BARRIER = [.5, 2, 2.6];
 
 // Bound to the existing skirmish controller. This class observes the player's
 // inputs and cooldowns. It never queues attacks or grants energy or cooldowns.
@@ -16,6 +24,7 @@ export class MoonRun {
     this.key=g.appendChild(document.createElement('kbd'));
     this.label=g.appendChild(document.createElement('span'));
     this.G.hud.el.appendChild(g);
+    this.lessons=new MoonLessons(this);
     const duel=this.duelButton=document.createElement('button');
     duel.type='button';
     duel.className='sk-secondary hidden';
@@ -25,24 +34,34 @@ export class MoonRun {
     const mark=duel.appendChild(document.createElement('small'));
     mark.textContent='1 vs 1';
     duel.addEventListener('click',()=>{
-      if(this.sk.id!=='moon' || this.sk.screen!=='result' || this.sk.cleared!==5)return;
+      if(this.sk.id!=='moon' || this.sk.screen!=='result' || this.sk.cleared!==BOUT+1)return;
       // The regular 1-on-1 route handles skirmish cleanup and starts Act V
       // in its standalone mode. No campaign checkpoint is written.
       this.G.duels.start('mikage');
     });
     sk.resultEl.querySelector('[data-select]').before(duel);
   }
-  start() {
+  // from: BOUT when she lost to Mikage and tries again. The steps are not asked for twice.
+  start(from=0) {
     this.active=true;
+    this.G.hud.el.classList.toggle('moonrun',true);
     this.ultUsed=false;
     this.heavyFlag=this.G.toldHeavy;
     this.ninjaFlag=this.G.toldNinja;
+    // What a machine does is learnt from the machine here. Its card is kept
+    // for the first meeting in the city.
+    this.seen=this.G.hud.seen;
+    if(this.seen)this.G.hud.seen={has:()=>true};
+    this.lessons.start(from);
   }
   close() {
     if(!this.active) return;
     this.active=false;
+    this.G.hud.el.classList.toggle('moonrun',false);
     this.hide();
     this.endSpar();
+    this.lessons.close();
+    if(this.seen)this.G.hud.seen=this.seen;
     this.G.toldHeavy=this.heavyFlag;
     this.G.toldNinja=this.ninjaFlag;
   }
@@ -56,31 +75,52 @@ export class MoonRun {
     anchor.before(panel.querySelector('[data-retry]'));
     next.textContent=go?'物語を始める':'次の区画へ';
     if(go)panel.querySelector('[data-message]').textContent='物語の終盤、第五幕「天ノ柱」でミカゲと再び刃を交える。';
+    else if(this.sk.id==='moon')panel.querySelector('[data-message]').textContent='ミカゲの刃も、白い光に合わせてパリィ。';
   }
   wave() {
     this.hide();
     const G=this.G, w=this.sk.waveIndex;
-    this.opened=false;
-    // Wave 4 uses the normal story crowd limits and attack director.
-    G.tokenMax.melee=G.tokenMax.ranged=w===3 ? 2 : 1;
-    G.toldHeavy=w===2?1:this.heavyFlag;
+    G.toldHeavy=w===3 || w===4?1:this.heavyFlag;
     G.toldNinja=w===1 && this.sk.plan[0]?.kind==='ninja'?1:this.ninjaFlag;
     this.sk.plan.forEach((q,i)=>{
-      q.at=w===4 ? .82 : .5+.07*i;
-      if(w===3) q.at=q.kind==='elite' ? 2.15 : .48+.16*i;
+      q.at=w===BOUT ? .82 : .5+.07*i;
+      // The real fight: the swordsmen, then the gun trooper, then the two big ones.
+      if(w===4) q.at=[.48,.64,.80,1.5,2.6,5.2][i];
     });
+    this.lessons.wave();
+  }
+  // A try at the fight begins. The fifth step uses the normal story crowd
+  // limits and attack director; fought again, they come one at a time.
+  fresh(again) {
+    const G=this.G;
+    this.opened=false;
+    this.barrierT=this.pulseT=0;
+    G.tokenMax.melee=G.tokenMax.ranged=this.sk.waveIndex===4 && !again ? 2 : 1;
+    this.guide.classList.toggle('again',again>0);
+  }
+  // Everyone is down. Mikage takes her leave first; a step asks whether its
+  // move was made.
+  cleared(dt) {
+    return this.sk.waveIndex===BOUT ? this.farewell(dt) : this.lessons.cleared();
   }
   spawn(q) {
     if(q.kind==='rival')return this.spar(q);
     const e=spawnEnemy(this.G,q.kind,q.x,q.z), w=this.sk.waveIndex;
-    // In wave four, bring back the lighter swordsmen and stagger their first
-    // attacks. The guard keeps story moves, stance and difficulty scaling.
-    if(w===3) {
+    e.q=q;
+    // In the real fight, bring back the lighter swordsmen and stagger their
+    // first attacks. The guard keeps story moves, stance and difficulty scaling.
+    if(w===4) {
       if(e.kind==='trooper') {
         e.hp=e.maxHp=138;
         e.cool=1.6+.47*this.sk.waveEnemies.length;
       } else if(e.kind==='elite') {
         e.hp=e.maxHp=700*this.G.diff.hp;
+      } else if(e.kind==='heavy') {
+        e.hp=e.maxHp=800*this.G.diff.hp;
+        e.cool=1.4;
+      } else {
+        // Its shots keep the timing she has just learnt (enemies.js, evenFire).
+        e.even=true;
       }
       return e;
     }
@@ -114,6 +154,8 @@ export class MoonRun {
       };
       this.lighten(e,.6);
     } else if(w===2) {
+      this.prepareShotLesson(e);
+    } else if(w===3) {
       // Even a close-range follow-up uses the same red disc. Preserve the
       // native wind-up, tracking, impact, shockwave and punish window.
       e.beginSweep=e.beginSlam;
@@ -146,6 +188,33 @@ export class MoonRun {
       swing.call(this);
       this.combo=0;
     };
+  }
+  // One gun trooper, alone. It stands and fires; nothing gets through its
+  // barrier but one of its own shots, sent home. They take no health, cannot
+  // be cut down, and the first of a volley lands PARRY_LEAD after its glint
+  // from any distance: this is where the timing is learnt.
+  prepareShotLesson(e) {
+    const G=this.G, way=new THREE.Vector3(), at=new THREE.Vector3();
+    e.hp=e.maxHp=1;
+    e.even=true;
+    e.tut={mode:'stand',cool:1.1};
+    e.cool=.5;
+    e.ward={alive:true,links:[e],leak:0,home:true,wardHit:(_,hit)=>{
+      way.set(hit.from.x-e.pos.x,0,hit.from.z-e.pos.z);
+      at.set(e.pos.x,e.pos.y+e.hitHeight,e.pos.z);
+      G.vfx.flare(at,1.8,BARRIER,.12);
+      G.vfx.ring(at,.3,1.3,BARRIER,.25,false,way);
+      G.audio.sfx('clash',.7,1.5);
+      this.barrierT=G.rawTime+2.4;
+    }};
+  }
+  // the barrier's pulse round its feet
+  showBarrier(e) {
+    const G=this.G;
+    if(!e || e.state==='spawn' || G.time<(this.pulseT||0))return;
+    this.pulseT=G.time+.55;
+    const ring=G.vfx.ring(e.pos.clone().setY(e.pos.y+.07),e.radius+1.05,e.radius+.5,BARRIER,.5);
+    if(ring)ring.lin=true;
   }
   hide() {
     if(this.guide.hidden && this.guide.dataset.action==='')return;
@@ -181,7 +250,7 @@ export class MoonRun {
     }
     // No other tutorials during the two free fights. Let Mikage finish her
     // entrance line before displaying the key.
-    if(w>=3){
+    if(w>=4){
       if(this.ultUsed || p.ult<p.ultMax || p.state==='hit' ||
          (p.state==='skill' && !p.skillReady?.()) ||
          G.hud.sayCur || G.hud.sayQ?.length || !G.canUlt())return this.hide();
@@ -190,8 +259,18 @@ export class MoonRun {
     const e=this.sk.waveEnemies[0];
     if(w===0)return this.hint('slash','近づいて連続で斬る');
     if(e && !e.alive)return this.hide();
+    // A guard that is simply held up turns nothing. Say so where it matters.
+    const stuck=!this.lessons.done[w] && G.input.b?.guard.down && p.state==='guard' && p.guardT>.45;
+    if(w===2){
+      if(this.lessons.done[w])return this.hide();
+      this.showBarrier(e);
+      if(stuck)return this.hint('parry','一度離して、白い光に合わせて押す');
+      if(e?.state==='fire' && e.lit)return this.hint('parry','今、パリィ！',true);
+      return this.hint('parry',this.barrierT>G.rawTime?'結界は斬れない。弾をパリィで返そう':'銃口が光ったら、弾をパリィ');
+    }
     if(w===1){
       if(e?.state==='broken')return this.hint('slash','体勢が崩れた！　反撃しよう',true);
+      if(stuck)return this.hint('parry','一度離して、白い光に合わせて押す');
       if(e?.kind==='elite'){
         const flash=e.cueFired && (e.state==='wind' || (e.state==='strike' && !e.hitDone));
         const prompt=e.poise<=e.maxPoise-60 ? 'もう一度、パリィ！' : '今、パリィ！';
@@ -293,6 +372,7 @@ export class MoonRun {
     G.hud.clearSay();
     G.hud.sayGap = 0;
     G.hud.say('ミカゲ', 'さあ、腕を見せて。', 2.2);
+    this.lessons.moons.hidden = true;
     return b;
   }
 

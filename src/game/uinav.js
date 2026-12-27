@@ -48,7 +48,7 @@ export class UiNav {
   first(layer, list) {
     const a = document.activeElement;
     if (a && list.includes(a)) return a;
-    return list.find((b) => b.matches('.boon, .sortie, .st-go')) || list.find((b) => b.matches('.mbtn')) || list[0] || null;
+    return list.find((b) => b.matches('.boon, .sortie, .st-go, .md.main, .sk-primary')) || list.find((b) => b.matches('.mbtn')) || list[0] || null;
   }
   current(layer, list) {
     if (this.cur && list.includes(this.cur)) return this.cur;
