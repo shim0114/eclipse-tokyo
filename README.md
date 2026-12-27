@@ -2,15 +2,15 @@
 
 **[Play on OpenGame](https://opengame.io/g/f63x59wciq)** · [日本語](README.ja.md) · [Main edition](https://github.com/shim0114/eclipse-tokyo/tree/main)
 
-Version 1.0 · Released December 17, 2026 · [Game Jam #1](https://opengame.io/jam/1)
+Version 1.1 · Updated December 27, 2026 (first released December 17) · [Game Jam #1](https://opengame.io/jam/1)
 
-Start with **Lunar Tide**, a five-wave encounter on Tokyo Bay. Parry the white flash and dodge red strikes at the last moment to slow time. The six-act story follows Kaguya from Shibuya to the Moon.
+Start with **Lunar Tide**, the quick start and tutorial on Tokyo Bay. Learn to slash, parry, send bullets back and dodge, one step at a time, then cross blades with Mikage. Parry the white flash and dodge red strikes at the last moment to slow time. The six-act story follows Kaguya from Shibuya to the Moon.
 
 Play on a desktop or laptop with 3D graphics. The game supports keyboard and mouse or a controller.
 
 ## Play the archived release
 
-[Download the OpenGame Edition ZIP](https://github.com/shim0114/eclipse-tokyo/archive/refs/heads/opengame-edition.zip), extract it, and open [index.html](index.html) in a desktop browser with WebGL enabled. Select **Lunar Tide** for a quick start. No build step is required.
+[Download the OpenGame Edition ZIP](https://github.com/shim0114/eclipse-tokyo/archive/refs/heads/opengame-edition.zip), extract it, and open [index.html](index.html) in a desktop browser with WebGL enabled. Select **Lunar Tide** for a quick start. No build step is required. The archive is version 1.0. Play 1.1 on OpenGame, or build it as described below.
 
 This branch preserves [OpenGame version 1.0](https://opengame.io/g/f63x59wciq#updates) from before the voice tests. It includes the original music and sound effects. The game is a single HTML file recovered from the published release. Only the two scripts OpenGame injects when serving it were removed. The original upload ZIP and the exact source commit remain unverified.
 
@@ -18,7 +18,7 @@ This branch preserves [OpenGame version 1.0](https://opengame.io/g/f63x59wciq#up
 
 The editable [source](src/) was restored by comparing [site revision 46](https://github.com/shim0114/eclipse-tokyo/tree/a236841780b80381367b7d7c5f99690ae47a9b9f) with the published game. The minified build of the [restored source](https://github.com/shim0114/eclipse-tokyo/tree/779b8815e42f9d6ffa704ffab840578f7104dbe1) matches all 7,836,502 bytes of the archive.
 
-`src/` now holds the next version, **1.1 (not released yet)**. **Lunar Tide** became five steps that each teach one move, followed by a bout with Mikage. Section 4 of the [change log](notes/SESSION_CHANGES_ALPHA.md) lists the changes and the checks (in Japanese).
+`src/` holds the live version, **1.1**. **Lunar Tide** became five steps that each teach one move, followed by a bout with Mikage. Section 4 of the [change log](notes/SESSION_CHANGES_ALPHA.md) lists the changes and the checks (in Japanese).
 
 Use Node.js 24. If you have already extracted the ZIP, run the last two commands from its root directory.
 
@@ -49,7 +49,7 @@ Only translation edits require Python 3 with `opencc-python-reimplemented==0.1.7
 
 ## Related source snapshots
 
-Both site revisions below have the five-wave encounter. Their builds differ from the OpenGame release.
+Both site revisions below still have the five-wave encounter of 1.0. Their builds differ from the OpenGame release.
 
 | Site revision | Loading screen | Source |
 | --- | --- | --- |
