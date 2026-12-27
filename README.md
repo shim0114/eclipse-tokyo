@@ -14,6 +14,36 @@ Play on a desktop or laptop with 3D graphics. The game supports keyboard and mou
 
 This branch preserves [OpenGame version 1.0](https://opengame.io/g/f63x59wciq#updates) from before the voice tests. It includes the original music and sound effects. The game is a single HTML file recovered from the published release. Only the two scripts OpenGame injects when serving it were removed. The original upload ZIP and the exact source commit remain unverified.
 
+## Develop the OpenGame Edition
+
+The editable [source](src/) was restored by comparing [site revision 46](https://github.com/shim0114/eclipse-tokyo/tree/a236841780b80381367b7d7c5f99690ae47a9b9f) with the published game. The restored minified build matches all 7,836,502 bytes of the archive.
+
+Use Node.js 24. If you have already extracted the ZIP, run the last two commands from its root directory.
+
+```sh
+git clone --single-branch --branch opengame-edition https://github.com/shim0114/eclipse-tokyo.git
+cd eclipse-tokyo
+npm ci
+npm run dev
+```
+
+Open [http://127.0.0.1:5173/](http://127.0.0.1:5173/). Save your changes and refresh the browser to rebuild. The build writes to `dist/index.html` and leaves the archived `index.html` at the repository root untouched.
+
+| Area | Files |
+| --- | --- |
+| Main loop and interface | [src/main.js](src/main.js) · [src/index.html](src/index.html) |
+| Combat and Lunar Tide | [player.js](src/game/player.js) · [moon_run.js](src/game/moon_run.js) · [skirmish.js](src/game/skirmish.js) |
+| Characters, stages and effects | [src/char/](src/char/) · [src/world/](src/world/) · [src/fx/](src/fx/) |
+| Music and sound effects | [audio_songs.js](src/game/audio_songs.js) · [audio_sfx.js](src/game/audio_sfx.js) · [audio.js](src/game/audio.js) |
+| OpenGame pause, mute and fullscreen | [opengame.js](src/game/opengame.js) |
+| Inaba on the loading screen | [loading-art.mjs](tools/loading-art.mjs) · [loading.css](src/game/loading.css) |
+
+- `npm run build` produces a readable build. Use `npm run build:min` for the minified game or `npm run build:all` to include a character preview in `dist/preview.html`.
+- `npm test` runs checks for combat, languages, audio settings and other systems.
+- `npm run verify:release` builds the minified game, checks the archive's SHA-256 and compares the two files byte for byte. Expect a mismatch after changes that affect the output.
+
+Only translation edits require Python 3 with `opencc-python-reimplemented==0.1.7`. Update the [translation sheet](tools/i18n/translations.tsv) and run `npm run i18n` to regenerate the dictionary and list potential missing entries.
+
 ## Related source snapshots
 
 Both site revisions below have the five-wave encounter. Their builds differ from the OpenGame release.

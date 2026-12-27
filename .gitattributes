@@ -1,1 +1,6 @@
 /index.html -text
+src/** text=auto eol=lf
+tools/** text=auto eol=lf
+vendor/*.js text eol=lf
+vendor/fonts/*.txt text eol=lf
+vendor/fonts/*.woff2 binary

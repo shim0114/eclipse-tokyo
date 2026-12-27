@@ -1,0 +1,91 @@
+// Spring-driven secondary motion for soft body parts (bust, hips).
+// Each part is a point mass tethered to its bone's animated rest point. Whatever the body does - a step, a turn,
+// a slash, a landing - the mass lags behind and then overshoots; that lag is put back on the bone as a small
+// offset, tilt and squash, so the skinned flesh follows through for a beat or two instead of moving like armour.
+const _t = new THREE.Vector3(), _d = new THREE.Vector3(), _x = new THREE.Vector3();
+const _q = new THREE.Quaternion(), _e = new THREE.Euler();
+
+export class Jiggle {
+  // o: { freq (Hz), damp (ratio), soft (m: visible travel saturates here), max (m: hard safety limit of the simulated lag), vmax,
+  //      axis [x,y,z], move, tilt [pitch, yaw] (rad per m), squash, front (+1 bust / -1 hips) }
+  constructor(rig, name, o) {
+    this.bone = rig.b(name);
+    this.rest = rig.restPos[rig.index[name]];
+    this.freq = o.freq; this.damp = o.damp; this.max = o.max || 0.08; this.soft = o.soft || 0.025;
+    this.vmax = o.vmax || 0;            // m/s: faster anchor motion than this is carried along instead of felt
+    this.axis = o.axis || [1, 1, 1];
+    this.move = o.move !== undefined ? o.move : 0.6;
+    this.tilt = o.tilt || [0, 0];
+    this.squash = o.squash || 0;
+    this.front = o.front || 1;
+    this.p = new THREE.Vector3(); this.v = new THREE.Vector3(); this.tp = new THREE.Vector3();
+    this.drive = new THREE.Vector3();   // extra parent-space offset of the rest point (e.g. a thigh swinging under a hip)
+    this.lag = new THREE.Vector3();     // last lag in parent space (kept for tuning / tests)
+    this.ready = false;
+  }
+  reset() { this.ready = false; }
+  shift(dx, dy, dz) { this.p.x += dx; this.p.y += dy; this.p.z += dz; this.tp.x += dx; this.tp.y += dy; this.tp.z += dz; }
+  // carry the spring state around a vertical axis through (cx, cz): used so an instant change of facing is not felt as a blow
+  turn(cx, cz, ang) {
+    const c = Math.cos(ang), s = Math.sin(ang);
+    for (const v of [this.p, this.tp]) { const x = v.x - cx, z = v.z - cz; v.x = cx + x * c + z * s; v.z = cz - x * s + z * c; }
+    const vx = this.v.x, vz = this.v.z; this.v.x = vx * c + vz * s; this.v.z = -vx * s + vz * c;
+  }
+  // parent world matrices must be current. gain: 0 = off, 1 = standard.
+  update(dt, gain) {
+    const b = this.bone, par = b.parent;
+    _t.copy(this.rest).add(this.drive).applyMatrix4(par.matrixWorld);
+    // a jump of the anchor faster than any real move (a teleport, a cut) restarts the spring at rest
+    const lim = Math.max(0.3, 45 * dt);
+    if (!this.ready || this.tp.distanceToSquared(_t) > lim * lim) { this.p.copy(_t); this.tp.copy(_t); this.v.set(0, 0, 0); this.ready = true; }
+    if (dt > 1e-6) {
+      // a sword swing whips the torso several times faster than a footfall; cap how much of that the spring feels,
+      // so a slash gives one clear bounce instead of slamming the part against its limit
+      if (this.vmax) {
+        const dx = _t.x - this.tp.x, dy = _t.y - this.tp.y, dz = _t.z - this.tp.z, sp = Math.hypot(dx, dy, dz) / dt;
+        if (sp > this.vmax) { const f = 1 - this.vmax / sp; this.shift(dx * f, dy * f, dz * f); }
+      }
+      const w = Math.PI * 2 * this.freq, k = w * w, c = 2 * this.damp * w;
+      const n = Math.max(1, Math.min(10, Math.ceil(dt / 0.006)));
+      const h = dt / n;
+      // anchor velocity over this frame: the damper works against motion relative to the body, so steady travel leaves no lag
+      const ax = (_t.x - this.tp.x) / dt, ay = (_t.y - this.tp.y) / dt, az = (_t.z - this.tp.z) / dt;
+      for (let i = 1; i <= n; i++) {
+        // the anchor glides from where it was last frame to where it is now (sampled at the start of each sub-step,
+        // like the mass, so travelling at a steady speed leaves exactly no offset)
+        _x.copy(this.tp).lerp(_t, (i - 1) / n);
+        this.v.x += (k * (_x.x - this.p.x) - c * (this.v.x - ax)) * h;
+        this.v.y += (k * (_x.y - this.p.y) - c * (this.v.y - ay)) * h;
+        this.v.z += (k * (_x.z - this.p.z) - c * (this.v.z - az)) * h;
+        this.p.addScaledVector(this.v, h);
+      }
+    }
+    this.tp.copy(_t);
+    // lag behind the anchor, with a soft limit
+    _d.copy(this.p).sub(_t);
+    const l = _d.length();
+    if (l > this.max) {
+      _d.multiplyScalar(this.max / l);
+      this.p.copy(_t).add(_d);
+      const vn = this.v.dot(_d) / (this.max * this.max);
+      if (vn > 0) this.v.addScaledVector(_d, -vn);
+    }
+    par.getWorldQuaternion(_q).invert();
+    _d.applyQuaternion(_q);
+    if (this.debugLag) _d.copy(this.debugLag);   // tuning aid: pin the lag to inspect the deformation
+    this.lag.copy(_d);
+    // what shows is a soft-saturated version of the lag: big moves round off instead of clipping
+    const ll = _d.length();
+    if (ll > 1e-6) _d.multiplyScalar((this.soft * Math.tanh(ll / this.soft)) / ll);
+    const lx = _d.x * this.axis[0] * gain, ly = _d.y * this.axis[1] * gain, lz = _d.z * this.axis[2] * gain;
+    const dk = gain > 0 ? Math.min(1, gain) : 0;
+    b.position.set(this.rest.x + this.drive.x * dk + lx * this.move, this.rest.y + this.drive.y * dk + ly * this.move, this.rest.z + this.drive.z * dk + lz * this.move);
+    _e.set(-this.front * ly * this.tilt[0], this.front * lx * this.tilt[1], 0, 'YXZ');
+    b.quaternion.setFromEuler(_e);
+    // hanging low stretches, bouncing up squashes (volume roughly kept)
+    const sy = 1 - Math.max(-1, Math.min(1, ly / this.soft)) * this.squash;
+    const sx = 1 / Math.sqrt(sy);
+    const sz = this.size || 1;   // chosen build (customiser): scales the soft part about its root
+    b.scale.set(sx * sz, sy * sz, sx * sz);
+  }
+}
