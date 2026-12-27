@@ -6,12 +6,12 @@
 </p>
 
 <p align="center">
-    <b>🌙 Astra 6.3:ブラウザでそのまま遊べます 🌙</b>
+    <b>🌙 Opus 5.6:ブラウザでそのまま遊べます 🌙</b>
 </p>
 
 <p align="center">
-    <a href="https://eclipse-tokyo-afterglow.funnypenny1.chatgpt.site/">
-      <img alt="Astra 6.3 を遊ぶ" src="https://img.shields.io/badge/%E2%96%B6%20Play-Astra%206.3-d9ff58.svg">
+    <a href="https://claude.ai/artifact/67DNDN2VTnVJnSBueRRadS">
+      <img alt="ブラウザ版 (Opus 5.6) を遊ぶ" src="https://img.shields.io/badge/%E2%96%B6%20Play-Opus%205.6-d9ff58.svg">
     </a>
     <a href="https://opengame.io/g/f63x59wciq">
       <img alt="OpenGame Edition を遊ぶ" src="https://img.shields.io/badge/%E2%96%B6%20Play-OpenGame%20Edition-c7b6ff.svg">
@@ -21,9 +21,6 @@
     </a>
     <a href="README.md">
       <img alt="README in English" src="https://img.shields.io/badge/%F0%9F%8C%90%20README-English-blue.svg">
-    </a>
-    <a href="https://github.com/shim0114/eclipse-tokyo/tree/20261212-claude-fable-5.2">
-      <img alt="初代の Fable 5.2 版" src="https://img.shields.io/badge/Fable%205.2-%E5%88%9D%E4%BB%A3-lightgrey.svg">
     </a>
 </p>
 
@@ -38,20 +35,21 @@
 </div>
 
 <p align="center">
-  <sub>プレビューです。<a href="docs/media/eclipse-tokyo-astra-main-1080p.mp4?raw=true">音つきのメイン動画をダウンロード</a> (1080p mp4・36 秒・47 MB)</sub>
+  <sub>プレビューです(Astra 6.3 版で撮影)。<a href="docs/media/eclipse-tokyo-astra-main-1080p.mp4?raw=true">音つきのメイン動画をダウンロード</a> (1080p mp4・36 秒・47 MB)</sub>
 </p>
 
 月が欠けきった瞬間、カグヤが斬り込む。月面帝政に封鎖された東京を、雨の渋谷から〈天ノ柱〉の上まで斬り進みます。
 五人の騎士との一騎討ちに直接挑むこともできます。ゲーム全体が 8 MB 未満の HTML ファイル 1 つ(three.js r128 を同梱)。
-Claude Fable 5.2 で作った初代を、GPT-6.3 Astra でリメイクした版です。
+Claude Fable 5.2 で作った初代を GPT-6.3 Astra でリメイクし、月下演武を Claude Opus 5.6 で作り直した版です。
 
-## 🌙 3 つの版
+## 🌙 4 つの版
 
 | 版 | 遊ぶ | ソース |
 | --- | --- | --- |
-| **Astra 6.3**:GPT-6.3 Astra によるリメイク(キャラクターと街の造形、攻防のテンポ、月蝕から入る奥義の演出) | [リメイク版を遊ぶ](https://eclipse-tokyo-afterglow.funnypenny1.chatgpt.site/) | このブランチ ・ [制作ノート](notes/ASTRA_6_3.md) |
-| **OpenGame Edition**:OpenGame で公開している版(Game Jam #1 の参加作品) | [OpenGame で遊ぶ](https://opengame.io/g/f63x59wciq) | — |
-| **Fable 5.2** (Alpha 16):Claude Fable 5.2 による初代 | [初代を遊ぶ](https://claude.ai/artifact/StXe8pLTTrnpY9w539RQvL) | [`20261212-claude-fable-5.2`](https://github.com/shim0114/eclipse-tokyo/tree/20261212-claude-fable-5.2) |
+| **Opus 5.6**(最新のブラウザ版):Claude Opus 5.6 が、月下演武を五段の稽古とミカゲとの手合わせに作り直した版 | [ブラウザで遊ぶ](https://claude.ai/artifact/67DNDN2VTnVJnSBueRRadS) | [`20261227-claude-opus-5.6`](https://github.com/shim0114/eclipse-tokyo/tree/20261227-claude-opus-5.6) ・ [変更記録](notes/SESSION_CHANGES_ALPHA.md) |
+| **OpenGame Edition** (1.1):OpenGame で公開している版(Game Jam #1 の参加作品)。新しい月下演武も入っています | [OpenGame で遊ぶ](https://opengame.io/g/f63x59wciq) | [`opengame-edition`](https://github.com/shim0114/eclipse-tokyo/tree/opengame-edition) |
+| **Astra 6.3**:GPT-6.3 Astra によるリメイク(キャラクターと街の造形、攻防のテンポ、月蝕から入る奥義の演出) | — | [`20261214-gpt-6.3-astra`](https://github.com/shim0114/eclipse-tokyo/tree/20261214-gpt-6.3-astra) ・ [最後の公開版46](https://github.com/shim0114/eclipse-tokyo/tree/ef64cd829fdd1b7c3f934d0f0c70491359466d5c) ・ [制作ノート](notes/ASTRA_6_3.md) |
+| **Fable 5.2** (Alpha 16):Claude Fable 5.2 による初代 | — | [`20261212-claude-fable-5.2`](https://github.com/shim0114/eclipse-tokyo/tree/20261212-claude-fable-5.2) |
 
 ## ⚔️ アクション
 
@@ -89,7 +87,7 @@ Claude Fable 5.2 で作った初代を、GPT-6.3 Astra でリメイクした版�
 </div>
 
 - **ストーリー**:全 6 幕。渋谷、秋葉原、浅草、東京タワー、〈天ノ柱〉、静かの海。
-- **月下演武**:東京湾での三連戦。最初から奥義が使えます。
+- **月下演武**:クイックスタート兼チュートリアル。東京湾で、斬る、弾く、弾丸を返す、避けるを一段ずつ覚え、最後にミカゲと手合わせします。
 - **無限**:街を巡りながら、倒れるまで続く波状戦。
 - **1 vs 1**:五人の騎士から一人を選んで一騎討ち。騎士はそれぞれ 3 つの形態を持ちます。
 
@@ -141,9 +139,8 @@ npm run build:min    # dist/index.html(圧縮版:公開しているファイル)
 
 ## 以前の版
 
-- 初代の Fable 5.2 版 (Alpha 16):[遊ぶ](https://claude.ai/artifact/StXe8pLTTrnpY9w539RQvL)、
-  または [README・コード・動画を見る](https://github.com/shim0114/eclipse-tokyo/tree/20261212-claude-fable-5.2)
-- さらに前の Beta 版:[Beta 版を遊ぶ](https://claude.ai/artifact/CyjqtkvLjsEodbUcUfVP6B)
+- GPT-6.3 Astra 版:[README・コード・動画を見る](https://github.com/shim0114/eclipse-tokyo/tree/20261214-gpt-6.3-astra)
+- 初代の Fable 5.2 版 (Alpha 16) と、さらに前の Beta 版:[README・コード・動画を見る](https://github.com/shim0114/eclipse-tokyo/tree/20261212-claude-fable-5.2)
 
 ## クレジットとライセンス
 

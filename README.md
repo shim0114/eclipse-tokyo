@@ -6,12 +6,12 @@
 </p>
 
 <p align="center">
-    <b>🌙 Astra 6.3: plays in your browser, nothing to install 🌙</b>
+    <b>🌙 Opus 5.6: plays in your browser, nothing to install 🌙</b>
 </p>
 
 <p align="center">
-    <a href="https://eclipse-tokyo-afterglow.funnypenny1.chatgpt.site/">
-      <img alt="Play Astra 6.3" src="https://img.shields.io/badge/%E2%96%B6%20Play-Astra%206.3-d9ff58.svg">
+    <a href="https://claude.ai/artifact/67DNDN2VTnVJnSBueRRadS">
+      <img alt="Play the browser edition (Opus 5.6)" src="https://img.shields.io/badge/%E2%96%B6%20Play-Opus%205.6-d9ff58.svg">
     </a>
     <a href="https://opengame.io/g/f63x59wciq">
       <img alt="Play the OpenGame Edition" src="https://img.shields.io/badge/%E2%96%B6%20Play-OpenGame%20Edition-c7b6ff.svg">
@@ -21,9 +21,6 @@
     </a>
     <a href="README.ja.md">
       <img alt="README in Japanese" src="https://img.shields.io/badge/%F0%9F%8C%90%20README-%E6%97%A5%E6%9C%AC%E8%AA%9E-blue.svg">
-    </a>
-    <a href="https://github.com/shim0114/eclipse-tokyo/tree/20261212-claude-fable-5.2">
-      <img alt="The Fable 5.2 edition, the original" src="https://img.shields.io/badge/Fable%205.2-the%20original-lightgrey.svg">
     </a>
 </p>
 
@@ -38,21 +35,22 @@
 </div>
 
 <p align="center">
-  <sub>Preview. <a href="docs/media/eclipse-tokyo-astra-main-1080p.mp4?raw=true">Download the main video with sound</a> (1080p mp4, 36 s, 47 MB)</sub>
+  <sub>Preview, filmed in the Astra 6.3 edition. <a href="docs/media/eclipse-tokyo-astra-main-1080p.mp4?raw=true">Download the main video with sound</a> (1080p mp4, 36 s, 47 MB)</sub>
 </p>
 
 The moon goes dark, and Kaguya draws her blade. Tokyo is locked down by the Lunar Empire: cut your way from rainy
 Shibuya up the Pillar of Heaven, or go straight to a duel with one of five knights. The whole game is one HTML file of
-under 8 MB with three.js r128 inside it. It was first built with Claude Fable 5.2; this edition is its remake by
-GPT-6.3 Astra.
+under 8 MB with three.js r128 inside it. It was first built with Claude Fable 5.2 and remade by GPT-6.3 Astra. In this
+edition, Claude Opus 5.6 rebuilt Lunar Tide.
 
-## 🌙 Three editions
+## 🌙 Four editions
 
 | Edition | Play | Source |
 | --- | --- | --- |
-| **Astra 6.3**: the remake by GPT-6.3 Astra (characters, city, the timing of combat, the eclipse that opens the ultimate) | [Play the remake](https://eclipse-tokyo-afterglow.funnypenny1.chatgpt.site/) | This branch · [notes in Japanese](notes/ASTRA_6_3.md) |
-| **OpenGame Edition**: the edition published on OpenGame, entered in its Game Jam #1 | [Play on OpenGame](https://opengame.io/g/f63x59wciq) | — |
-| **Fable 5.2** (Alpha 16): the original, by Claude Fable 5.2 | [Play the original](https://claude.ai/artifact/StXe8pLTTrnpY9w539RQvL) | [`20261212-claude-fable-5.2`](https://github.com/shim0114/eclipse-tokyo/tree/20261212-claude-fable-5.2) |
+| **Opus 5.6** (the latest browser edition): Claude Opus 5.6 rebuilt Lunar Tide as five lessons and a bout with Mikage | [Play in your browser](https://claude.ai/artifact/67DNDN2VTnVJnSBueRRadS) | [`20261227-claude-opus-5.6`](https://github.com/shim0114/eclipse-tokyo/tree/20261227-claude-opus-5.6) · [change log in Japanese](notes/SESSION_CHANGES_ALPHA.md) |
+| **OpenGame Edition** (1.1): the edition published on OpenGame, entered in its Game Jam #1. It has the new Lunar Tide too | [Play on OpenGame](https://opengame.io/g/f63x59wciq) | [`opengame-edition`](https://github.com/shim0114/eclipse-tokyo/tree/opengame-edition) |
+| **Astra 6.3**: the remake by GPT-6.3 Astra (characters, city, the timing of combat, the eclipse that opens the ultimate) | — | [`20261214-gpt-6.3-astra`](https://github.com/shim0114/eclipse-tokyo/tree/20261214-gpt-6.3-astra) · [its last revision, 46](https://github.com/shim0114/eclipse-tokyo/tree/ef64cd829fdd1b7c3f934d0f0c70491359466d5c) · [notes in Japanese](notes/ASTRA_6_3.md) |
+| **Fable 5.2** (Alpha 16): the original, by Claude Fable 5.2 | — | [`20261212-claude-fable-5.2`](https://github.com/shim0114/eclipse-tokyo/tree/20261212-claude-fable-5.2) |
 
 ## ⚔️ Actions
 
@@ -91,7 +89,8 @@ Touch controls and gamepads work too.
 </div>
 
 - **Story**: six acts. Shibuya, Akihabara, Asakusa, Tokyo Tower, the Pillar of Heaven, the Sea of Tranquility.
-- **Lunar Tide**: three waves on Tokyo Bay, with the ultimate ready from the start.
+- **Lunar Tide**: the quick start and the tutorial. Learn to slash, parry, send bullets back and dodge, one step at a time
+  on Tokyo Bay, then cross blades with Mikage.
 - **Endless**: wave after wave through the wards, until you fall.
 - **1 vs 1**: duel one of five knights. Each has three forms.
 
@@ -143,9 +142,9 @@ The game speaks 日本語, English, 简体中文, 繁體中文 and 한국어. Th
 
 ## Earlier editions
 
-- Fable 5.2 (Alpha 16), the original: [play it](https://claude.ai/artifact/StXe8pLTTrnpY9w539RQvL), or read its
+- GPT-6.3 Astra: its [README, source and videos](https://github.com/shim0114/eclipse-tokyo/tree/20261214-gpt-6.3-astra).
+- Fable 5.2 (Alpha 16), the original, and the Beta before it: their
   [README, source and videos](https://github.com/shim0114/eclipse-tokyo/tree/20261212-claude-fable-5.2).
-- The Beta before it: [play the Beta](https://claude.ai/artifact/CyjqtkvLjsEodbUcUfVP6B).
 
 ## Credits and licence
 
